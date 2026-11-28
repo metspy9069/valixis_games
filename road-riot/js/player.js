@@ -169,7 +169,8 @@ export const VEHICLE_ROSTER = {
     paint: 0xd71920, // Valixis Apex Red
     glow: 0x00d9ff,
     cost: 0,
-    unlocked: true
+    unlocked: true,
+    engineProfile: 'v8'
   },
   venom: {
     id: 'venom',
@@ -181,7 +182,8 @@ export const VEHICLE_ROSTER = {
     paint: 0x9d4edd, // Cyber Purple
     glow: 0xff2a85,
     cost: 800,
-    unlocked: false
+    unlocked: false,
+    engineProfile: 'v10'
   },
   phantom: {
     id: 'phantom',
@@ -193,7 +195,8 @@ export const VEHICLE_ROSTER = {
     paint: 0xffb800, // Electric Gold
     glow: 0xff8800,
     cost: 1500,
-    unlocked: false
+    unlocked: false,
+    engineProfile: 'v8'
   },
   interceptor: {
     id: 'interceptor',
@@ -205,7 +208,8 @@ export const VEHICLE_ROSTER = {
     paint: 0x0c121e, // Stealth Midnight
     glow: 0x00d9ff,
     cost: 2400,
-    unlocked: false
+    unlocked: false,
+    engineProfile: 'v8'
   },
   titan: {
     id: 'titan',
@@ -217,7 +221,8 @@ export const VEHICLE_ROSTER = {
     paint: 0x1e2d3d, // Battleship Slate
     glow: 0x00ff88,
     cost: 3500,
-    unlocked: false
+    unlocked: false,
+    engineProfile: 'turbo_i4'
   },
   hyperion: {
     id: 'hyperion',

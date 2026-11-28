@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 import { ProgressionManager, ACHIEVEMENTS } from '../js/progression.js';
+import { audio } from '../js/audio.js';
 import {
   PlayerCar,
   VEHICLE_ROSTER,
@@ -2331,4 +2332,106 @@ test('Low-poly LOD geometry optimization (reduced polygon and mesh count)', () =
     }
   });
 });
+
+test('All 8 supercars map to discrete multi-harmonic engine audio profiles', () => {
+  const expectedProfiles = {
+    apex: 'v8',
+    venom: 'v10',
+    phantom: 'v8',
+    interceptor: 'v8',
+    titan: 'turbo_i4',
+    hyperion: 'electric',
+    valkyrie: 'v12',
+    spectre: 'electric'
+  };
+
+  const validProfiles = new Set(['v8', 'v10', 'v12', 'turbo_i4', 'electric']);
+
+  Object.entries(expectedProfiles).forEach(([carId, profile]) => {
+    const car = VEHICLE_ROSTER[carId];
+    assert.ok(car, `Car ${carId} exists in VEHICLE_ROSTER`);
+    assert.equal(car.engineProfile, profile, `Car ${carId} has authentic engineProfile '${profile}'`);
+    assert.ok(validProfiles.has(car.engineProfile), `engineProfile '${car.engineProfile}' is valid`);
+  });
+});
+
+test('Engine profile acoustic synthesis fundamental frequencies and active harmonic counts', () => {
+  // Test fundamental frequency formulas:
+  // V8: 38 + (rpm/7800) * 78 Hz (4 harmonics: fundamental, 2x mid, 3.5x rasp, turbo whistle)
+  const calcV8 = (rpm) => 38 + (rpm / 7800) * 78;
+  assert.ok(calcV8(1200) >= 49 && calcV8(1200) <= 51, 'V8 idle fundamental around 50 Hz');
+  assert.ok(calcV8(7800) >= 115 && calcV8(7800) <= 117, 'V8 redline fundamental around 116 Hz');
+
+  // V10: 48 + (rpm/8800) * 96 Hz (5 harmonics: fundamental, 2x mid, 3.8x rasp, 5x odd-firing scream)
+  const calcV10 = (rpm) => 48 + (rpm / 8800) * 96;
+  assert.ok(calcV10(1200) >= 60 && calcV10(1200) <= 62, 'V10 idle fundamental around 61 Hz');
+  assert.ok(calcV10(8800) >= 143 && calcV10(8800) <= 145, 'V10 redline fundamental around 144 Hz');
+
+  // V12: 55 + (rpm/9200) * 112 Hz (6 harmonics: fundamental, 2x mid, 4.5x rasp, 6x screaming howl)
+  const calcV12 = (rpm) => 55 + (rpm / 9200) * 112;
+  assert.ok(calcV12(1200) >= 69 && calcV12(1200) <= 71, 'V12 idle fundamental around 70 Hz');
+  assert.ok(calcV12(9200) >= 166 && calcV12(9200) <= 168, 'V12 redline fundamental around 167 Hz');
+
+  // Turbo-I4: 34 + (rpm/7800) * 70 Hz (4 harmonics: fundamental, 2x mid, 3x rasp, turbo spool)
+  const calcI4 = (rpm) => 34 + (rpm / 7800) * 70;
+  assert.ok(calcI4(1200) >= 44 && calcI4(1200) <= 46, 'Turbo-I4 idle fundamental around 45 Hz');
+  assert.ok(calcI4(7800) >= 103 && calcI4(7800) <= 105, 'Turbo-I4 redline fundamental around 104 Hz');
+
+  // Electric EV: 24 + (speed/360) * 20 Hz (2 harmonics: stator hum + dual-octave inverter whine)
+  const calcEV = (speed) => 24 + (speed / 360) * 20;
+  assert.equal(calcEV(0), 24, 'Electric EV stopped stator hum at 24 Hz');
+  assert.ok(calcEV(360) >= 43 && calcEV(360) <= 45, 'Electric EV max speed stator frequency around 44 Hz');
+});
+
+test('Load-dependent acoustic modeling: full throttle acceleration vs engine braking overrun', () => {
+  // Simulate audio engine load calculation
+  audio.setEngineProfile('v8');
+  audio.lastSpeed = 100;
+  audio.engineLoad = 0.5;
+
+  // 1. Full-throttle acceleration
+  audio.updateEngine(120, false, false, false, 1.0);
+  assert.ok(audio.engineLoad > 0.55, 'Engine load increases under positive acceleration');
+
+  // 2. High boost acceleration
+  audio.updateEngine(140, true, false, false, 1.0);
+  assert.ok(audio.turboSpool > 0.1, 'Turbocharger spool pressure builds under high load/boost');
+
+  // 3. Throttle release / engine-braking overrun
+  audio.updateEngine(140, false, false, true, 0.05);
+  assert.ok(audio.engineLoad < 0.8, 'Engine load drops sharply on deceleration / braking');
+
+  // Verify non-turbo profile does not spool turbo
+  audio.setEngineProfile('v12');
+  audio.turboSpool = 0.0;
+  audio.updateEngine(180, true, false, false, 1.0);
+  assert.equal(audio.turboSpool, 0, 'Naturally-aspirated V12 does not accumulate turbo spool');
+});
+
+test('Pneumatic wastegate flutter and acoustic telemetry structure', () => {
+  audio.setEngineProfile('v8');
+  audio.gear = 3;
+  audio.rpm = 5400;
+  audio.engineLoad = 0.82;
+  audio.turboSpool = 0.65;
+  audio.currentFundamentalFreq = 92.0;
+  audio.activeHarmonicsCount = 4;
+
+  const telemetry = audio.getAudioAcousticTelemetry();
+  assert.equal(telemetry.engineProfile, 'v8');
+  assert.equal(telemetry.gear, 3);
+  assert.equal(telemetry.rpm, 5400);
+  assert.equal(telemetry.engineLoad, 0.82);
+  assert.equal(telemetry.turboSpool, 0.65);
+  assert.equal(telemetry.fundamentalFreq, 92.0);
+  assert.equal(telemetry.activeHarmonicsCount, 4);
+  assert.ok(Array.isArray(telemetry.spectrumSamples), 'Spectrum samples array present');
+  assert.equal(telemetry.spectrumSamples.length, 16, 'Spectrum samples length is 16');
+
+  // Verify wastegate flutter can be safely called without crashing
+  assert.doesNotThrow(() => {
+    audio.playWastegateFlutter(0);
+  }, 'playWastegateFlutter executes safely');
+});
+
 

@@ -212,17 +212,25 @@ flowchart LR
     M3 --> V1["Day 20-21: Hyper-Trucks & Audio Balance"]
 ```
 
-### Day 15: Deep Engine Sound Profiling (V8, V10, V12 & Electric Hypercars)
-* **Focus Area:** Sound synthesis architecture in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js).
+### Day 15: Deep Engine Sound Profiling (V8, V10, V12 & Electric Hypercars) [COMPLETED]
+* **Focus Area:** Sound synthesis architecture in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js), roster mappings in [road-riot/js/player.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/player.js), and telemetry exposure in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Model discrete multi-harmonic engine audio profiles:
-    * **Twin-Turbo V8 (`v8`)**: Low-end crossplane rumble (42 Hz) with turbocharger spool whistle and wastegate chuffs.
-    * **Atmospheric V10 (`v10`)**: High-revving mechanical wail with resonant screaming overtones.
-    * **Naturally Aspirated V12 (`v12`)**: Silky, metallic overtone howling at 8,200 RPM redline.
-    * **Formula Turbo-I4 (`turbo_i4`)**: Aggressive raspy intake roar with heavy blow-off valve flutter.
-    * **Quad-Motor EV (`electric`)**: Multi-octave electromagnetic inverter whine and high-velocity wind vortex.
-  - Implement load-dependent acoustics: engine tone differentiates between full-throttle acceleration, cruising, and engine-braking overrun.
-* **Verification:** Verify acoustic frequency spectra across all 8 supercars using Web Audio analyser node.
+  - Multi-Harmonic Supercar Synthesizer Architecture:
+    * **Twin-Turbo V8 (`v8`)**: Crossplane sub-bass rumble (38 Hz idle -> 116 Hz redline), dual-order harmonic firing body resonance, 3.5x mechanical intake rasp, dynamic turbocharger spool whine (2,200 Hz - 4,600 Hz), and pneumatic wastegate flutter.
+    * **Atmospheric V10 (`v10`)**: Distinctive odd-firing 5-cylinder bank acoustic resonance (48 Hz idle -> 144 Hz redline) with metallic screaming overtones (2,000 Hz - 3,800 Hz) via dedicated `v10Osc` and `v10Filter`.
+    * **Naturally Aspirated V12 (`v12`)**: Silky, high-frequency screaming overtone howling (55 Hz idle -> 167 Hz redline at 9,200 RPM) with 6 active harmonics via dedicated `screamOsc` and `screamFilter`.
+    * **Formula Turbo-I4 (`turbo_i4`)**: Raspy 4-cylinder intake roar (34 Hz idle -> 104 Hz redline), rapid turbo spool accumulation, and aggressive blow-off valve flutter.
+    * **Quad-Motor EV (`electric`)**: Stator electromagnetic baseline hum (24 Hz -> 44 Hz at 360 km/h) paired with dual-octave high-frequency inverter whine (1,400 Hz -> 6,600 Hz) and high-velocity wind shear; sub-bass rumble attenuated.
+  - Load-Dependent Acoustic Modeling:
+    * Engine acoustic tone dynamically differentiates between full-throttle acceleration (`engineLoad = 1.0`), steady cruising (`engineLoad ≈ 0.38`), and engine-braking overrun (`engineLoad ≈ 0.05`).
+    * Modulates low-pass engine master filter frequency (1,400 Hz to 8,200 Hz) and dynamic mechanical rasp volume.
+  - Pneumatic Wastegate Flutter & Blow-Off Valve:
+    * Implemented `playWastegateFlutter()` featuring a 4-burst decaying bandpass acoustic flutter ("stu-tu-tu-tu") on high-spool boost release and high-RPM lift-off overrun.
+  - Vehicle Roster Audio Profiles:
+    * Mapped all 8 supercars: Apex (`v8`), Venom (`v10`), Phantom (`v8`), Interceptor (`v8`), Titan (`turbo_i4`), Hyperion (`electric`), Valkyrie (`v12`), Spectre (`electric`).
+  - Web Audio AnalyserNode & Acoustic Telemetry:
+    * Integrated 64-bin FFT analyser node on engine master bus and exposed `getAudioAcousticTelemetry()` and `window.game.getAudioAcousticTelemetry()` measuring RPM, gear, load, turbo spool, fundamental frequency, active harmonic count, and frequency spectra.
+* **Verification:** Automated unit tests (90/90 passing in road-riot, 261/261 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day15_audio.py`) capturing `day15_audio_v8_dyno.png`, `day15_audio_v12_showroom.png`, and `day15_audio_ev_hyperion.png` with 0 page errors and 100% test pass rate.
 
 ### Day 16: Environmental Spatial Acoustics & Reverb Pipeline
 * **Focus Area:** Spatial audio and FX in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js).

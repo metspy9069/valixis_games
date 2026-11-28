@@ -34,12 +34,14 @@ export {
   SHOWROOM_CAMERA_PRESETS,
   buildShowroomTurntableMesh,
   calculateVehicleLod,
-  buildLowPolyVehicleMesh
+  buildLowPolyVehicleMesh,
+  audio
 };
 
 class RoadRiotGame {
   constructor() {
     this.canvas = document.querySelector('#game-canvas');
+    this.audio = audio;
     this.mobileDevice = matchMedia('(max-width: 768px), (pointer: coarse)').matches;
 
     // Three.js Core with High-Precision Native Multi-Sampling & Anti-Aliasing
@@ -448,6 +450,10 @@ class RoadRiotGame {
 
   getTrafficLodTelemetry() {
     return this.traffic ? this.traffic.getLodTelemetry() : null;
+  }
+
+  getAudioAcousticTelemetry() {
+    return audio.getAudioAcousticTelemetry ? audio.getAudioAcousticTelemetry() : null;
   }
 
   buildTurntableMesh() {
@@ -1749,6 +1755,7 @@ class RoadRiotGame {
       progression.data.selectedPaint,
       progression.data.selectedGlow
     );
+    audio.setEngineProfile(car.engineProfile || 'v8');
 
     this.ui.garageCoins.textContent = progression.data.coins.toLocaleString();
     this.ui.garageCarTitle.textContent = car.name;
@@ -3588,6 +3595,7 @@ export { RoadRiotGame };
 function bootGame() {
   if (!window.game) {
     window.progression = progression;
+    window.audio = audio;
     window.game = new RoadRiotGame();
   }
 }

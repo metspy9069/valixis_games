@@ -39,7 +39,7 @@ class RoadAudioEngine {
     };
 
     // Engine Synthesizer State (6-Speed Dual-Clutch Supercar Model)
-    this.engineProfile = 'v8'; // 'v8', 'v12', 'electric', 'turbo_i6', 'heavy'
+    this.engineProfile = 'v8'; // 'v8', 'v10', 'v12', 'turbo_i4', 'electric', 'heavy'
     this.gear = 1;
     this.rpm = 1200; // 1000 to 7800 RPM
     this.targetRpm = 1200;
@@ -56,6 +56,14 @@ class RoadAudioEngine {
     this.engineSampleGain = null;
     this.windNode = null;
     this.windGain = null;
+
+    // Day 15: Acoustic Modeling & Engine Telemetry State
+    this.engineLoad = 0.5; // 0.0 (overrun / braking) to 1.0 (full throttle acceleration)
+    this.lastEngineLoad = 0.5;
+    this.turboSpool = 0.0; // 0.0 to 1.0 (boost pressure)
+    this.currentFundamentalFreq = 38;
+    this.activeHarmonicsCount = 4;
+    this.engineAnalyser = null;
 
     // Realistic SFX State: Police Siren, Slipstream Vortex, Backfire Pops
     this.policeSiren = null;
@@ -101,6 +109,11 @@ class RoadAudioEngine {
       this.engineFilter.frequency.value = 2400;
       this.engineFilter.connect(this.engineGain);
       this.engineGain.connect(this.masterGain);
+
+      // Acoustic Spectrum Analyser (Day 15)
+      this.engineAnalyser = this.ctx.createAnalyser();
+      this.engineAnalyser.fftSize = 64;
+      this.engineGain.connect(this.engineAnalyser);
 
       this.preloadSamples();
     } catch (e) {
@@ -317,6 +330,40 @@ class RoadAudioEngine {
     screamFilter.connect(screamGain);
     screamGain.connect(this.engineFilter);
 
+    // 4b. Atmospheric V10 Screaming Overtones (Day 15: Odd-firing 5-cylinder bank resonance)
+    const v10Osc = this.ctx.createOscillator();
+    v10Osc.type = 'sawtooth';
+    v10Osc.frequency.setValueAtTime(190, t);
+
+    const v10Filter = this.ctx.createBiquadFilter();
+    v10Filter.type = 'bandpass';
+    v10Filter.frequency.setValueAtTime(2100, t);
+    v10Filter.Q.setValueAtTime(4.2, t);
+
+    const v10Gain = this.ctx.createGain();
+    v10Gain.gain.setValueAtTime(0.0, t);
+
+    v10Osc.connect(v10Filter);
+    v10Filter.connect(v10Gain);
+    v10Gain.connect(this.engineFilter);
+
+    // 4c. Turbocharger Spool Whistle (Day 15: High-frequency compressor whine 2.2k - 4.8k Hz)
+    const turboOsc = this.ctx.createOscillator();
+    turboOsc.type = 'sine';
+    turboOsc.frequency.setValueAtTime(2400, t);
+
+    const turboFilter = this.ctx.createBiquadFilter();
+    turboFilter.type = 'bandpass';
+    turboFilter.frequency.setValueAtTime(3100, t);
+    turboFilter.Q.setValueAtTime(5.5, t);
+
+    const turboGain = this.ctx.createGain();
+    turboGain.gain.setValueAtTime(0.0, t);
+
+    turboOsc.connect(turboFilter);
+    turboFilter.connect(turboGain);
+    turboGain.connect(this.engineFilter);
+
     // 5. Electric Jet Turbine & High-Frequency Inverter Whine (Cyber EV / Spectre Profile)
     const evOsc = this.ctx.createOscillator();
     evOsc.type = 'sine';
@@ -357,7 +404,9 @@ class RoadAudioEngine {
     subOsc.start(t);
     midOsc.start(t);
     highOsc.start(t);
+    v10Osc.start(t);
     screamOsc.start(t);
+    turboOsc.start(t);
     evOsc.start(t);
 
     this.proceduralEngine = {
@@ -365,9 +414,15 @@ class RoadAudioEngine {
       midOsc,
       highOsc,
       highGain,
+      v10Osc,
+      v10Filter,
+      v10Gain,
       screamOsc,
       screamFilter,
       screamGain,
+      turboOsc,
+      turboFilter,
+      turboGain,
       evOsc,
       evFilter,
       evGain,
@@ -450,7 +505,9 @@ class RoadAudioEngine {
         this.proceduralEngine.subOsc.stop();
         this.proceduralEngine.midOsc.stop();
         if (this.proceduralEngine.highOsc) this.proceduralEngine.highOsc.stop();
+        if (this.proceduralEngine.v10Osc) this.proceduralEngine.v10Osc.stop();
         if (this.proceduralEngine.screamOsc) this.proceduralEngine.screamOsc.stop();
+        if (this.proceduralEngine.turboOsc) this.proceduralEngine.turboOsc.stop();
         if (this.proceduralEngine.evOsc) this.proceduralEngine.evOsc.stop();
         this.proceduralEngine.subGain.disconnect();
       } catch (e) {}
@@ -476,7 +533,21 @@ class RoadAudioEngine {
     }
   }
 
-  updateEngine(speedKmh, isBoosting, isDrifting = false, isBraking = false) {
+  updateEngine(speedKmh, isBoosting, isDrifting = false, isBraking = false, throttleLoad = undefined) {
+    // Load-dependent acoustic state (0.0 overrun/braking to 1.0 full-throttle acceleration)
+    const isAccel = speedKmh > (this.lastSpeed || 0) + 0.05 || isBoosting;
+    const targetLoad = throttleLoad !== undefined
+      ? Math.max(0, Math.min(1, throttleLoad))
+      : (isBraking ? 0.05 : (isAccel ? (isBoosting ? 1.0 : 0.85) : (speedKmh > 10 ? 0.38 : 0.12)));
+    this.engineLoad += (targetLoad - this.engineLoad) * 0.22;
+    this.lastSpeed = speedKmh;
+
+    // Turbocharger Spool Pressure Dynamics (V8 & Turbo-I4)
+    const hasTurbo = this.engineProfile === 'v8' || this.engineProfile === 'turbo_i4';
+    const targetSpool = hasTurbo ? (this.engineLoad * 0.78 + (isBoosting ? 0.22 : 0)) : 0.0;
+    const spoolRate = targetSpool > this.turboSpool ? 0.18 : 0.35;
+    this.turboSpool += (targetSpool - this.turboSpool) * spoolRate;
+
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
 
@@ -519,7 +590,7 @@ class RoadAudioEngine {
       this.shiftCooldown -= 0.016;
     }
 
-    // Upshift Detection: 45ms Dual-Clutch Shift Cut & Exhaust Pop
+    // Upshift Detection: 45ms Dual-Clutch Shift Cut, Pop & Pneumatic Flutter
     if (targetGear > this.gear && !this.isShifting && this.shiftCooldown <= 0) {
       this.gear = targetGear;
       this.isShifting = true;
@@ -527,6 +598,9 @@ class RoadAudioEngine {
       this.shiftCooldown = 0.12;
       this.play('gear_shift');
       this.synthBackfire(now, 1);
+      if (hasTurbo && this.turboSpool > 0.4) {
+        this.playWastegateFlutter(now + 0.02);
+      }
     } else if (targetGear < this.gear && this.shiftCooldown <= 0) {
       // Downshift: Automated Throttle Blip Rev-Matching & Crackles!
       this.gear = targetGear;
@@ -535,7 +609,14 @@ class RoadAudioEngine {
       this.synthBackfire(now, Math.floor(Math.random() * 2) + 2);
     }
 
-    // Deceleration lift-off backfire
+    // Deceleration lift-off backfire & turbo wastegate flutter
+    const wasHeavyLoad = (this.lastEngineLoad || 0.5) > 0.65;
+    const isThrottleDrop = wasHeavyLoad && this.engineLoad < 0.25 && this.rpm > 4200;
+    if (isThrottleDrop) {
+      this.synthBackfire(now, Math.floor(Math.random() * 2) + 1);
+      if (hasTurbo) this.playWastegateFlutter(now);
+    }
+
     if (isBraking && !this.lastBraking && this.rpm > 4600) {
       this.synthBackfire(now, Math.floor(Math.random() * 2) + 2);
     }
@@ -554,8 +635,10 @@ class RoadAudioEngine {
     // Turbo blow-off valve detection on boost release
     if (this.lastBoosting && !isBoosting) {
       this.play('blowoff');
+      this.playWastegateFlutter(now);
     }
     this.lastBoosting = isBoosting;
+    this.lastEngineLoad = this.engineLoad;
 
     // Calculate RPM inside current gear (1200 idle to 7800 redline)
     const gearSpan = Math.max(20, gearMaxSpeed - gearMinSpeed);
@@ -582,44 +665,96 @@ class RoadAudioEngine {
       this.engineSampleNode.playbackRate.setTargetAtTime(targetRate, now, 0.04);
     }
 
-    // Sub-Bass Acoustic Exhaust Pulse & Mechanical Rasp (Engine Profile Tuning)
+    // Multi-Harmonic Supercar Synthesizer (V8, V10, V12, Turbo-I4, EV)
     if (this.proceduralEngine) {
+      const isV8 = this.engineProfile === 'v8';
+      const isV10 = this.engineProfile === 'v10';
       const isV12 = this.engineProfile === 'v12';
+      const isTurbo4 = this.engineProfile === 'turbo_i4';
       const isEV = this.engineProfile === 'electric';
       const isHeavy = this.engineProfile === 'heavy';
 
-      const pulseFreq = (isV12 ? 46 : (isHeavy ? 30 : 38)) + (this.rpm / 7800) * (isV12 ? 110 : 85);
+      let pulseFreq;
+      let activeHarmonics = 4;
+
+      if (isEV) {
+        pulseFreq = 24 + (speedKmh / 360) * 20;
+        activeHarmonics = 2;
+      } else if (isV12) {
+        pulseFreq = 55 + (this.rpm / 9200) * 112;
+        activeHarmonics = 6;
+      } else if (isV10) {
+        pulseFreq = 48 + (this.rpm / 8800) * 96;
+        activeHarmonics = 5;
+      } else if (isTurbo4) {
+        pulseFreq = 34 + (this.rpm / 7800) * 70;
+        activeHarmonics = 4;
+      } else if (isHeavy) {
+        pulseFreq = 30 + (this.rpm / 7800) * 65;
+        activeHarmonics = 4;
+      } else {
+        // v8 default: 42 Hz base crossplane rumble
+        pulseFreq = 38 + (this.rpm / 7800) * 78;
+        activeHarmonics = 4;
+      }
+
+      this.currentFundamentalFreq = pulseFreq;
+      this.activeHarmonicsCount = activeHarmonics;
+
+      // 1. Fundamental sub-bass rumble
       this.proceduralEngine.subOsc.frequency.setTargetAtTime(pulseFreq, now, 0.04);
+      // 2. 2nd order harmonic (firing body resonance)
       this.proceduralEngine.midOsc.frequency.setTargetAtTime(pulseFreq * 2.0, now, 0.04);
 
+      // 3. High-RPM mechanical intake rasp
       if (this.proceduralEngine.highOsc) {
-        this.proceduralEngine.highOsc.frequency.setTargetAtTime(pulseFreq * (isV12 ? 4.5 : 3.5), now, 0.04);
-        const raspGain = isEV ? 0.01 : (0.04 + (this.rpm / 7800) * (isV12 ? 0.18 : 0.14) + (isBoosting ? 0.08 : 0));
+        const mult = isV12 ? 4.5 : (isV10 ? 3.8 : (isTurbo4 ? 3.0 : 3.5));
+        this.proceduralEngine.highOsc.frequency.setTargetAtTime(pulseFreq * mult, now, 0.04);
+        const raspGain = isEV ? 0.01 : (0.04 + (this.rpm / 7800) * (isV12 ? 0.18 : 0.14) + this.engineLoad * 0.08);
         this.proceduralEngine.highGain.gain.setTargetAtTime(raspGain, now, 0.04);
       }
 
-      // V12 High-RPM Screaming Resonance
-      if (this.proceduralEngine.screamOsc && this.proceduralEngine.screamGain) {
-        const screamGainTarget = isV12 ? (0.05 + (this.rpm / 7800) * 0.26 + (isBoosting ? 0.12 : 0)) : 0.0;
-        this.proceduralEngine.screamGain.gain.setTargetAtTime(screamGainTarget, now, 0.04);
-        this.proceduralEngine.screamOsc.frequency.setTargetAtTime(220 + (this.rpm / 7800) * 480, now, 0.04);
-        this.proceduralEngine.screamFilter.frequency.setTargetAtTime(2400 + (this.rpm / 7800) * 3600, now, 0.04);
+      // 4. Atmospheric V10 Odd-Firing Overtones
+      if (this.proceduralEngine.v10Osc && this.proceduralEngine.v10Gain) {
+        const v10GainTarget = isV10 ? (0.05 + (this.rpm / 8800) * 0.24 + this.engineLoad * 0.10) : 0.0;
+        this.proceduralEngine.v10Gain.gain.setTargetAtTime(v10GainTarget, now, 0.04);
+        this.proceduralEngine.v10Osc.frequency.setTargetAtTime(pulseFreq * 5.0, now, 0.04);
+        this.proceduralEngine.v10Filter.frequency.setTargetAtTime(2000 + (this.rpm / 8800) * 1800, now, 0.04);
       }
 
-      // Cyber EV Jet Turbine & Inverter Whine
+      // 5. Naturally Aspirated V12 Screaming Metallic Howl
+      if (this.proceduralEngine.screamOsc && this.proceduralEngine.screamGain) {
+        const screamGainTarget = isV12 ? (0.06 + (this.rpm / 9200) * 0.28 + this.engineLoad * 0.12) : 0.0;
+        this.proceduralEngine.screamGain.gain.setTargetAtTime(screamGainTarget, now, 0.04);
+        this.proceduralEngine.screamOsc.frequency.setTargetAtTime(220 + (this.rpm / 9200) * 480, now, 0.04);
+        this.proceduralEngine.screamFilter.frequency.setTargetAtTime(2400 + (this.rpm / 9200) * 3600, now, 0.04);
+      }
+
+      // 6. Turbocharger Spool Whistle (V8 & Turbo-I4)
+      if (this.proceduralEngine.turboOsc && this.proceduralEngine.turboGain) {
+        const turboGainTarget = hasTurbo ? (this.turboSpool * (isTurbo4 ? 0.24 : 0.18)) : 0.0;
+        this.proceduralEngine.turboGain.gain.setTargetAtTime(turboGainTarget, now, 0.04);
+        const baseTurboFreq = isTurbo4 ? 2600 : 2200;
+        this.proceduralEngine.turboOsc.frequency.setTargetAtTime(baseTurboFreq + this.turboSpool * 2400, now, 0.04);
+        this.proceduralEngine.turboFilter.frequency.setTargetAtTime(baseTurboFreq + 800 + this.turboSpool * 2000, now, 0.04);
+      }
+
+      // 7. Cyber EV Inverter Whine
       if (this.proceduralEngine.evOsc && this.proceduralEngine.evGain) {
-        const evGainTarget = isEV ? (0.08 + (speedKmh / 350) * 0.28 + (isBoosting ? 0.15 : 0)) : 0.0;
+        const evGainTarget = isEV ? (0.08 + (speedKmh / 350) * 0.28 + this.engineLoad * 0.08) : 0.0;
         this.proceduralEngine.evGain.gain.setTargetAtTime(evGainTarget, now, 0.04);
         this.proceduralEngine.evOsc.frequency.setTargetAtTime(1400 + (speedKmh / 350) * 5200, now, 0.04);
       }
 
+      // Sub-bass & Mid rumble
+      const subGainTarget = isEV ? 0.02 : (isHeavy ? 0.38 : (0.20 + this.engineLoad * 0.08));
+      this.proceduralEngine.subGain.gain.setTargetAtTime(subGainTarget, now, 0.04);
       this.proceduralEngine.subFilter.frequency.setTargetAtTime(180 + (this.rpm / 7800) * (isV12 ? 450 : 320), now, 0.04);
-      this.proceduralEngine.subGain.gain.setTargetAtTime(isEV ? 0.04 : (isHeavy ? 0.38 : 0.24), now, 0.04);
     }
 
-    // Dynamic Engine Low-Pass Master Filter (opens up as RPM climbs for high-rev scream)
+    // Dynamic Engine Low-Pass Master Filter (opens up as RPM and engine load climb)
     if (this.engineFilter) {
-      const filterFreq = 1600 + (this.rpm / 7800) * 5200 + (isBoosting ? 2200 : 0);
+      const filterFreq = 1400 + (this.rpm / 7800) * 4600 + this.engineLoad * 2200;
       this.engineFilter.frequency.setTargetAtTime(filterFreq, now, 0.05);
     }
 
@@ -638,6 +773,70 @@ class RoadAudioEngine {
       this.tireScreech.gain.gain.setTargetAtTime(targetScreechGain, now, 0.05);
       this.tireScreech.filter.frequency.setTargetAtTime(850 + Math.random() * 250, now, 0.04);
     }
+  }
+
+  playWastegateFlutter(now = this.ctx ? this.ctx.currentTime : 0) {
+    if (!this.ctx) return;
+    const numPuffs = 4;
+    for (let i = 0; i < numPuffs; i++) {
+      const puffTime = now + i * 0.048;
+      try {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1600 - i * 180, puffTime);
+        osc.frequency.exponentialRampToValueAtTime(420, puffTime + 0.04);
+
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1800 - i * 140, puffTime);
+        filter.Q.setValueAtTime(4.5, puffTime);
+
+        const peakVol = (0.24 * Math.pow(0.72, i)) * (this.sfxVolume || 0.85);
+        gain.gain.setValueAtTime(peakVol, puffTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, puffTime + 0.045);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.sfxGain);
+
+        osc.start(puffTime);
+        osc.stop(puffTime + 0.05);
+      } catch (e) {}
+    }
+  }
+
+  getFrequencySpectrum(sampleCount = 16) {
+    if (!this.engineAnalyser) return new Array(sampleCount).fill(0);
+    try {
+      const data = new Uint8Array(this.engineAnalyser.frequencyBinCount);
+      this.engineAnalyser.getByteFrequencyData(data);
+      const step = Math.max(1, Math.floor(data.length / sampleCount));
+      const res = [];
+      for (let i = 0; i < sampleCount; i++) {
+        res.push(data[i * step] || 0);
+      }
+      return res;
+    } catch (e) {
+      return new Array(sampleCount).fill(0);
+    }
+  }
+
+  getAudioAcousticTelemetry() {
+    return {
+      engineProfile: this.engineProfile,
+      gear: this.gear,
+      rpm: Math.round(this.rpm),
+      engineLoad: parseFloat((this.engineLoad || 0).toFixed(2)),
+      turboSpool: parseFloat((this.turboSpool || 0).toFixed(2)),
+      fundamentalFreq: parseFloat((this.currentFundamentalFreq || 38).toFixed(1)),
+      activeHarmonicsCount: this.activeHarmonicsCount || 4,
+      isShifting: !!this.isShifting,
+      isBraking: !!this.lastBraking,
+      isBoosting: !!this.lastBoosting,
+      spectrumSamples: this.getFrequencySpectrum(16)
+    };
   }
 
   getGear() {

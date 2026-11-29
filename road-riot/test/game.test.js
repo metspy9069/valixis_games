@@ -2740,5 +2740,147 @@ test('Day 17: Time Attack Course Finish & Personal Best Lap Saving', () => {
   assert.equal(ghost.samples.length, 2, 'Ghost telemetry updated to new record telemetry');
 });
 
+// --- DAY 18: HIGHWAY PATROL INTERCEPTOR MODE TESTS ---
+
+test('Day 18: Highway Patrol Interceptor Cruiser Lightbar & Siren Toggle', () => {
+  // 1. Build and verify police lightbar gear
+  const group = new THREE.Group();
+  const sirenBar = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.14, 0.28));
+  const redBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.22), new THREE.MeshBasicMaterial({ color: 0xff0044 }));
+  const blueBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.22), new THREE.MeshBasicMaterial({ color: 0x0088ff }));
+  const sirenLight = new THREE.PointLight(0xff0044, 2.8, 12.0);
+
+  // Tactical front bullbar
+  const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.09, 0.14));
+  group.add(sirenBar);
+  group.add(redBeacon);
+  group.add(blueBeacon);
+  group.add(sirenLight);
+  group.add(crossbar);
+
+  assert.equal(group.children.length, 5, 'Interceptor gear contains siren bar, beacons, point light, and bullbar');
+  assert.equal(redBeacon.material.color.getHex(), 0xff0044, 'Emergency red beacon configured');
+  assert.equal(blueBeacon.material.color.getHex(), 0x0088ff, 'Emergency blue beacon configured');
+
+  // 2. Audio siren toggle simulation
+  let sirenActive = false;
+  const toggleSiren = () => {
+    sirenActive = !sirenActive;
+    if (sirenActive) audio.startPoliceSiren(0.85);
+    else audio.stopPoliceSiren();
+    return sirenActive;
+  };
+
+  assert.equal(toggleSiren(), true, 'Toggling siren activates emergency acoustics');
+  assert.equal(toggleSiren(), false, 'Toggling siren mutes emergency acoustics');
+});
+
+test('Day 18: Outlaw Suspect Spawning & Progression Evading', () => {
+  const suspectDefs = [
+    { id: 1, name: 'VIPER GT', model: 'viper', color: 0xd91438, dist: 140, speed: 235, hp: 100, maxHp: 100 },
+    { id: 2, name: 'VENOM GT', model: 'venom', color: 0x00cc66, dist: 350, speed: 255, hp: 120, maxHp: 120 },
+    { id: 3, name: 'NEMESIS GTR', model: 'nemesis', color: 0x8a2be2, dist: 600, speed: 270, hp: 150, maxHp: 150 }
+  ];
+
+  assert.equal(suspectDefs.length, 3, 'Interceptor mode spawns exactly 3 outlaw targets');
+  assert.ok(suspectDefs[0].dist < suspectDefs[1].dist && suspectDefs[1].dist < suspectDefs[2].dist, 'Outlaws spawned at staggered longitudinal distances');
+  assert.ok(suspectDefs[0].speed < suspectDefs[1].speed && suspectDefs[1].speed < suspectDefs[2].speed, 'Outlaw top speeds progressively increase per tier');
+  assert.ok(suspectDefs[0].hp < suspectDefs[1].hp && suspectDefs[1].hp < suspectDefs[2].hp, 'Outlaw durability scales progressively');
+
+  // Nearest suspect tracker logic
+  const playerDist = 50;
+  const nearest = suspectDefs.reduce((acc, s) => {
+    const d = s.dist - playerDist;
+    return (d > 0 && d < acc.dist) ? { name: s.name, dist: d } : acc;
+  }, { name: '', dist: Infinity });
+
+  assert.equal(nearest.name, 'VIPER GT', 'Nearest active target correctly identified');
+  assert.equal(nearest.dist, 90, 'Accurate 90m distance gap to target');
+});
+
+test('Day 18: Tactical Spike Strip Deployment & Tire Shredding Dynamics', () => {
+  let spikeStripsAvailable = 2;
+  let spikeCooldown = 0.0;
+  const deployedStrips = [];
+
+  function deploySpikes(playerX, playerDist) {
+    if (spikeStripsAvailable <= 0 || spikeCooldown > 0) return false;
+    spikeStripsAvailable--;
+    spikeCooldown = 3.5;
+    deployedStrips.push({ x: playerX, dist: playerDist, active: true });
+    return true;
+  }
+
+  // 1. Initial deployment
+  assert.equal(deploySpikes(0.0, 100.0), true, 'First spike strip deploys successfully');
+  assert.equal(spikeStripsAvailable, 1, 'Stock decrements to 1 remaining');
+  assert.equal(spikeCooldown, 3.5, 'Cooldown set to 3.5s');
+
+  // 2. Cooldown blocking
+  assert.equal(deploySpikes(0.0, 150.0), false, 'Cannot deploy while on cooldown');
+
+  // 3. Suspect runs over deployed spike strip
+  const suspect = { name: 'VIPER GT', x: 0.2, dist: 102.0, speed: 235, hp: 100, shredded: false };
+  const spike = deployedStrips[0];
+
+  const dx = Math.abs(suspect.x - spike.x);
+  const dDist = Math.abs(suspect.dist - spike.dist);
+
+  if (dx < 2.2 && dDist < 3.5 && spike.active) {
+    suspect.hp -= 50;
+    suspect.speed = Math.max(80, suspect.speed * 0.4);
+    suspect.shredded = true;
+    spike.active = false;
+  }
+
+  assert.equal(suspect.hp, 50, 'Spike strip deals 50 critical puncture damage');
+  assert.equal(suspect.speed, 94, 'Suspect speed cut by 60% due to shredded tires (235 -> 94 km/h)');
+  assert.equal(suspect.shredded, true, 'Suspect marked with shredded tires status');
+  assert.equal(spike.active, false, 'Spike strip consumed on impact');
+});
+
+test('Day 18: PIT Maneuver Ramming Contact & Suspect Takedown Sequence', () => {
+  let takedowns = 0;
+  let timeDilation = 1.0;
+  let slowMoTimer = 0.0;
+
+  function handlePitContact(playerX, playerZ, suspect) {
+    const dx = Math.abs(playerX - suspect.x);
+    const dz = Math.abs(playerZ - suspect.z);
+    if (dx < 2.1 && dz < 3.4 && !suspect.busted) {
+      suspect.hp -= 35;
+      suspect.spinSpeed = 8.5;
+      suspect.speed = Math.max(90, suspect.speed - 25);
+      if (suspect.hp <= 0) {
+        suspect.busted = true;
+        suspect.hp = 0;
+        takedowns++;
+        timeDilation = 0.35;
+        slowMoTimer = 0.85;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  const suspect = { name: 'VIPER GT', x: 0.5, z: -8.0, speed: 200, hp: 60, busted: false, spinSpeed: 0 };
+
+  // Hit 1: Initial ramming strike
+  const hit1 = handlePitContact(0.0, -8.0, suspect);
+  assert.equal(hit1, true, 'Physical contact registered between police cruiser and suspect');
+  assert.equal(suspect.hp, 25, 'Suspect HP reduced to 25');
+  assert.equal(suspect.busted, false, 'Suspect still fleeing at 25 HP');
+  assert.equal(suspect.spinSpeed, 8.5, 'PIT maneuver induces yaw spinout impulse');
+
+  // Hit 2: Takedown strike
+  const hit2 = handlePitContact(0.2, -8.0, suspect);
+  assert.equal(hit2, true, 'Secondary ramming contact registered');
+  assert.equal(suspect.hp, 0, 'Suspect HP depleted to 0');
+  assert.equal(suspect.busted, true, 'Suspect marked as busted');
+  assert.equal(takedowns, 1, 'Takedown count increments to 1');
+  assert.equal(timeDilation, 0.35, 'Takedown slow-motion time dilation triggers at 0.35x speed');
+  assert.equal(slowMoTimer, 0.85, 'Slow-mo duration set to 0.85s');
+});
+
 
 

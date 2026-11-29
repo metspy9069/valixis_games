@@ -131,6 +131,25 @@
           <div class="hud-stat-label">VS GHOST</div>
           <div class="hud-stat-value" style="font-family: monospace;"><span id="hud-delta-split">--.--</span></div>
         </div>
+        <!-- Day 18: Highway Patrol Interceptor HUD Badges -->
+        <div id="hud-interceptor-box" class="glass-panel hud-stat-box interceptor-badge hidden" style="border-color: rgba(255, 42, 68, 0.6); background: rgba(255, 42, 68, 0.12);">
+          <div class="hud-stat-label">🚨 PATROL TIMER</div>
+          <div class="hud-stat-value" style="color:#ff2a44; font-family: monospace;"><span id="hud-interceptor-timer">03:00.00</span></div>
+        </div>
+        <div id="hud-suspect-tracker-box" class="glass-panel hud-stat-box interceptor-target-badge hidden" style="border-color: rgba(255, 184, 0, 0.6); background: rgba(255, 184, 0, 0.12); min-width: 140px;">
+          <div class="hud-stat-label" style="display: flex; justify-content: space-between;">
+            <span>🎯 OUTLAW TARGET</span>
+            <span id="hud-suspects-count" style="color:#00ff88; font-weight: bold;">0/3 BUSTED</span>
+          </div>
+          <div class="hud-stat-value" style="color:#ffb800; font-size: 13px;"><span id="hud-suspect-tracker">VIPER GT • 140M</span></div>
+          <div class="suspect-hp-track" style="width: 100%; height: 5px; background: rgba(0,0,0,0.5); border-radius: 3px; margin-top: 3px; overflow: hidden;">
+            <div id="hud-suspect-hp-bar" style="width: 100%; height: 100%; background: #00ff88; transition: width 0.15s ease;"></div>
+          </div>
+        </div>
+        <div id="hud-police-tactical-box" class="glass-panel hud-stat-box police-tactical-badge hidden" style="border-color: rgba(0, 217, 255, 0.45); background: rgba(0, 217, 255, 0.1); display: flex; gap: 8px;">
+          <button id="hud-spikes-btn" style="background: rgba(255,255,255,0.08); border: 1px solid #ffb800; color: #ffb800; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">[Q] SPIKES (2)</button>
+          <button id="hud-siren-btn" style="background: rgba(255,255,255,0.08); border: 1px solid #00f0ff; color: #00f0ff; padding: 3px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">[E] SIREN: ON</button>
+        </div>
         <div class="glass-panel hud-stat-box">
           <div class="hud-stat-label">HIGHWAY DIST</div>
           <div class="hud-stat-value"><span id="hud-distance">0</span><span class="hud-stat-unit">m</span></div>
@@ -403,6 +422,21 @@
             </div>
             <div id="timeattack-pb-display" style="font-size: 11px; color: #ffb800; margin-bottom: 6px; font-family: monospace;">PB: --:--.--</div>
             <button id="mode-timeattack-btn" class="setting-toggle">SELECT TIME ATTACK</button>
+          </div>
+
+          <!-- Day 18: Highway Patrol Interceptor Mode Card -->
+          <div id="mode-card-interceptor" class="race-mode-card">
+            <div class="mode-card-header">
+              <span class="mode-title">PATROL INTERCEPTOR</span>
+              <span class="mode-badge-tag red">POLICE PURSUIT</span>
+            </div>
+            <p class="mode-desc">
+              Pilot the Valixis Highway Interceptor Cruiser! Track down and disable 3 fleeing outlaw supercars within 3 minutes using PIT maneuvers & tactical spike strips!
+            </p>
+            <div class="mode-subselector" style="display: flex; gap: 6px; margin: 6px 0;">
+              <span style="font-size: 10px; color: #8fa0b5; text-transform: uppercase;">Tactical Gear: Push-Bar • Spike Strips [Q] • Police Siren [E]</span>
+            </div>
+            <button id="mode-interceptor-btn" class="setting-toggle">SELECT INTERCEPTOR</button>
           </div>
         </div>
       </aside>

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../src/rebuild/game.js';
-import {HEROES,MONSTERS,BOSSES,upgradeOffers,branchEffect} from '../src/rebuild/roster.js';
+import {HEROES,MONSTERS,BOSSES,upgradeOffers,branchEffect,ASCENDED_WEAPONS} from '../src/rebuild/roster.js';
 import {readProgress,saveProgress,buyArmory,buyMastery,KEY,LEGACY_KEY} from '../src/rebuild/progress.js';
 import {solid,clearLine,collide,Navigation} from '../src/rebuild/dungeon.js';
 import {HERO_MODELS,MONSTER_MODELS,modelFor,actorPhase} from '../src/rebuild/model-catalog.js';
-import {ACTIVE_SKILLS,RELICS,RITES,ASCENSIONS,CHAMPION_AFFIXES,AFFIX_KEYS} from '../src/rebuild/content.js';
+import {ACTIVE_SKILLS,RELICS,RITES,ASCENSIONS,CHAMPION_AFFIXES,AFFIX_KEYS,MASTERY_COSTS,MASTERY_PERKS} from '../src/rebuild/content.js';
 import {ENEMY_ATTACKS,BOSS_ATTACKS,attacksFor,TELEGRAPHS,telegraphFor} from '../src/rebuild/combat-content.js';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)g.update(1/60);};
 test('complete roster contains eight heroes, twenty-four monsters and three guardians',()=>{assert.equal(Object.keys(HEROES).length,8);assert.equal(Object.values(MONSTERS).filter(e=>!e.boss).length,24);assert.equal(BOSSES.length,3);assert.equal(new Set(Object.values(HEROES).map(h=>h.pattern)).size,8);});
@@ -1123,3 +1123,972 @@ test('Milestone Gate 2: comprehensive survival audit across all biomes with boun
   assert(!isNaN(g.player.x)&&!isNaN(g.player.z),'Position coordinates strictly non-NaN');
 });
 
+
+
+test('Day 13: Combustion reaction triggers on fire + poison, dealing 120 target and 75 AoE damage', () => {
+  const g = new Game({hero: 'cinder', seed: 1301});
+  const e1 = g.spawn('hound', {x: g.player.x + 2, z: g.player.z});
+  e1.maxHp = 500; e1.hp = 500;
+  const e2 = g.spawn('hound', {x: g.player.x + 3.5, z: g.player.z});
+  e2.maxHp = 500; e2.hp = 500;
+  const eFar = g.spawn('hound', {x: g.player.x + 12, z: g.player.z});
+  eFar.maxHp = 500; eFar.hp = 500;
+
+  const hp1Before = e1.hp;
+  const hp2Before = e2.hp;
+  const hpFarBefore = eFar.hp;
+
+  // Prime e1 with poison
+  e1.poison = 3.0;
+
+  // Cinder hero deals fire damage with attack
+  g.damage(e1, 30, 'weapon');
+
+  // Verify combustion event emitted
+  const reactionEvents = g.events.filter(ev => ev.type === 'reaction' && ev.kind === 'combustion');
+  assert.equal(reactionEvents.length, 1, 'Combustion reaction emitted');
+  assert.equal(reactionEvents[0].targetId, e1.id, 'Target matches poisoned enemy');
+
+  // Verify statuses cleared on detonation
+  assert.equal(e1.poison, 0, 'Target poison reset to 0 on combustion');
+  assert.equal(e1.burn, 0, 'Target burn reset to 0 on combustion');
+
+  // Target took direct weapon (30) + 120 combustion damage
+  assert(hp1Before - e1.hp >= 140, 'Target took direct damage + 120 combustion damage');
+
+  // Nearby e2 within 3.5m took 75 splash damage
+  assert(hp2Before - e2.hp >= 70, 'Nearby enemy took 75 splash damage');
+  assert(Math.hypot(e2.vx, e2.vz) > 0, 'Nearby enemy received knockback impulse');
+
+  // Far enemy outside 3.5m unaffected
+  assert.equal(eFar.hp, hpFarBefore, 'Enemy outside 3.5m unaffected by combustion splash');
+
+  // Test reverse trigger: enemy with burn struck by poison
+  const e3 = g.spawn('hound', {x: g.player.x + 4, z: g.player.z});
+  e3.maxHp = 500; e3.hp = 500;
+  e3.burn = 3.0;
+  const e3HpBefore = e3.hp;
+  g.damage(e3, 20, 'poison');
+  assert(e3HpBefore - e3.hp >= 135, 'Reverse trigger (poison on burning enemy) triggered combustion');
+  assert.equal(e3.burn, 0, 'Burn cleared on combustion');
+  assert.equal(e3.poison, 0, 'Poison cleared on combustion');
+});
+
+test('Day 13: Combustion Anti-Recursive Loop Hardening Guard blocks secondary cascade detonations', () => {
+  const g = new Game({hero: 'cinder', seed: 1302});
+  const e1 = g.spawn('hound', {x: g.player.x + 2, z: g.player.z});
+  e1.maxHp = 500; e1.hp = 500;
+  const e2 = g.spawn('hound', {x: g.player.x + 3, z: g.player.z});
+  e2.maxHp = 500; e2.hp = 500;
+  const e3 = g.spawn('hound', {x: g.player.x + 4, z: g.player.z});
+  e3.maxHp = 500; e3.hp = 500;
+
+  // Prime ALL three enemies with poison
+  e1.poison = 3.0;
+  e2.poison = 3.0;
+  e3.poison = 3.0;
+
+  // Strike e1 with fire damage
+  g.damage(e1, 30, 'weapon');
+
+  // Reaction damage has source: 'reaction'. e2 and e3 take splash damage, but MUST NOT detonate!
+  const reactionEvents = g.events.filter(ev => ev.type === 'reaction' && ev.kind === 'combustion');
+  assert.equal(reactionEvents.length, 1, 'Exactly one combustion occurred (no recursive loop)');
+
+  // e2 and e3 took splash damage without infinite recursive crash
+  assert(e2.hp < e2.maxHp, 'e2 damaged by splash');
+  assert(e3.hp < e3.maxHp, 'e3 damaged by splash');
+});
+
+test('Day 13: Superconductor reaction shatters frost armor, deals 85 cryo-electric damage and chains to 4 targets', () => {
+  const g = new Game({hero: 'storm', seed: 1303});
+  const target = g.spawn('hound', {x: g.player.x + 2, z: g.player.z});
+  target.maxHp = 500; target.hp = 500;
+  target.freeze = 2.5;
+  const targetHpBefore = target.hp;
+
+  // Spawn 5 nearby enemies around target within 7m
+  const minions = [];
+  for (let i = 0; i < 5; i++) {
+    const angle = (i * Math.PI * 2) / 5;
+    const m = g.spawn('thrall', {x: target.x + Math.sin(angle) * 3, z: target.z + Math.cos(angle) * 3});
+    m.maxHp = 200; m.hp = 200;
+    minions.push(m);
+  }
+
+  // Storm hero deals electric/tempest damage
+  g.damage(target, 25, 'weapon');
+
+  const scEvents = g.events.filter(ev => ev.type === 'reaction' && ev.kind === 'superconductor');
+  assert.equal(scEvents.length, 1, 'Superconductor reaction emitted');
+  assert.equal(target.freeze, 0, 'Ice armor shattered: target.freeze reset to 0');
+  assert(targetHpBefore - target.hp >= 105, 'Target took weapon + 85 superconductor damage');
+
+  // Verified chained to up to 4 closest enemies
+  assert.equal(scEvents[0].chainCount, 4, 'Chained to exactly 4 closest targets');
+  const damagedMinions = minions.filter(m => m.hp < m.maxHp);
+  assert.equal(damagedMinions.length, 4, 'Exactly 4 minions damaged by razor ice chain');
+  for (const m of damagedMinions) {
+    assert(m.freeze >= 1.1, 'Chained minions received 1.2s frostbite');
+  }
+
+  // Reverse trigger: frost hero hitting enemy when player has tempest active
+  const gFrost = new Game({hero: 'frost', seed: 1304});
+  gFrost.player.tempest = 4.0;
+  const frostTarget = gFrost.spawn('hound', {x: gFrost.player.x + 2, z: gFrost.player.z});
+  frostTarget.maxHp = 500; frostTarget.hp = 500;
+  const ftHpBefore = frostTarget.hp;
+  gFrost.damage(frostTarget, 30, 'weapon');
+  const frostScEvents = gFrost.events.filter(ev => ev.type === 'reaction' && ev.kind === 'superconductor');
+  assert.equal(frostScEvents.length, 1, 'Frost hero with tempest active triggers superconductor');
+  assert(ftHpBefore - frostTarget.hp >= 110, 'Target took frost weapon + superconductor damage');
+});
+
+test('Day 13: Sanctified Aegis repels burning swarm with 4.5m solar shockwave, 65 damage, 3.2m knockback and 1.5s blind', () => {
+  const g = new Game({hero: 'bone', seed: 1305});
+  g.player.ward = 8.0; // Active ward
+  assert.equal(g.player._aegisCooldown || 0, 0, 'Aegis ready');
+
+  // Spawn enemy winding up an attack within 4.5m
+  const attacker = g.spawn('hound', {x: g.player.x + 2.5, z: g.player.z});
+  attacker.maxHp = 500; attacker.hp = 500;
+  attacker.windup = 0.8;
+  attacker.burn = 3.0; // Burning enemy
+
+  const hpBefore = attacker.hp;
+
+  // Step game update so proximity/burn triggers Aegis
+  g.update(1/60);
+
+  const aegisEvents = g.events.filter(ev => ev.type === 'reaction' && ev.kind === 'sanctifiedAegis');
+  assert.equal(aegisEvents.length, 1, 'Sanctified Aegis triggered');
+
+  // Verified damage
+  assert(hpBefore - attacker.hp >= 60, 'Attacker took 65 radiant damage');
+
+  // Verified 3.2m knockback impulse applied
+  assert(Math.hypot(attacker.vx, attacker.vz) > 1.5, 'Attacker received strong knockback');
+
+  // Verified 1.5s blind and windup canceled
+  assert.equal(attacker.blind, 1.5, 'Enemy blinded for 1.5s');
+  assert.equal(attacker.windup, 0, 'Active attack windup canceled');
+  assert(attacker.recover >= 1.5, 'Enemy in recovery stagger for 1.5s');
+
+  // Verified internal cooldown 1.2s set on player
+  assert(g.player._aegisCooldown > 1.1, 'Aegis 1.2s cooldown active');
+
+  // Second burning enemy within cooldown window does NOT re-trigger Aegis
+  const attacker2 = g.spawn('thrall', {x: g.player.x + 2.0, z: g.player.z});
+  attacker2.burn = 2.0;
+  g.update(1/60);
+  const aegisEvents2 = g.events.filter(ev => ev.type === 'reaction' && ev.kind === 'sanctifiedAegis');
+  assert.equal(aegisEvents2.length, 1, 'Aegis respected 1.2s internal cooldown');
+});
+
+test('Day 13: Universal elemental synergies across hero archetypes, motes, and status ticks', () => {
+  // 1. Plague hero (Poison) + Blazing Mote (Ignition) -> Combustion
+  const gPlague = new Game({hero: 'plague', seed: 1306});
+  gPlague.player.ignition = 5.0; // Blazing mote active
+  const target1 = gPlague.spawn('hound', {x: gPlague.player.x + 2, z: gPlague.player.z});
+  target1.poison = 2.0;
+  gPlague.damage(target1, 20, 'weapon');
+  assert(gPlague.events.some(e => e.type === 'reaction' && e.kind === 'combustion'), 'Plague with ignition triggers combustion');
+
+  // 2. Burning enemy takes 14 DPS status damage over time
+  const gTest = new Game({hero: 'grave', seed: 1307});
+  gTest.player.fire = 9999; // ensure no auto attack during test
+  const burnTarget = gTest.spawn('hound', {x: gTest.player.x + 10, z: gTest.player.z + 10});
+  burnTarget.burn = 2.0;
+  const burnHpBefore = burnTarget.hp;
+  // Tick 1 second
+  for (let i = 0; i < 60; i++) gTest.update(1/60);
+  assert(burnHpBefore - burnTarget.hp >= 12, 'Burn status inflicted continuous damage (~14 DPS)');
+  assert(burnTarget.burn < 1.1 && burnTarget.burn > 0.8, 'Burn timer decremented smoothly');
+
+  // 3. Blind enemy speed is reduced to 35% and cannot start windups
+  burnTarget.blind = 1.5;
+  burnTarget.cool = 0;
+  burnTarget.recover = 0;
+  gTest.update(1/60);
+  assert.equal(burnTarget.windup, 0, 'Blinded enemy prevented from initiating windup');
+});
+
+
+test('Day 14: Ascended Weapon Morph Trigger Condition', () => {
+  const g = new Game({hero: 'cinder', seed: 1401});
+  const p = g.player;
+
+  // 1. Initial state
+  assert.equal(p.ascendedWeapon, false);
+  assert.equal(p.weaponMorphed, false);
+  assert.equal(p.cores, 0);
+
+  // 2. Incomplete ranks cannot morph
+  p.ranks = [2, 3, 0];
+  p.cores = 1;
+  assert.equal(g.checkWeaponMorph(), false);
+  assert.equal(p.ascendedWeapon, false);
+
+  p.ranks = [3, 2, 0];
+  assert.equal(g.checkWeaponMorph(), false);
+  assert.equal(p.ascendedWeapon, false);
+
+  // 3. Complete ranks but no core cannot morph
+  p.ranks = [3, 3, 0];
+  p.cores = 0;
+  assert.equal(g.checkWeaponMorph(), false);
+  assert.equal(p.ascendedWeapon, false);
+
+  // 4. Complete ranks (branch 0 >= 3 && branch 1 >= 3) + 1 core triggers morph
+  p.cores = 1;
+  const morphed = g.checkWeaponMorph();
+  assert.equal(morphed, true, 'checkWeaponMorph returns true on success');
+  assert.equal(p.ascendedWeapon, true, 'ascendedWeapon set to true');
+  assert.equal(p.weaponMorphed, true, 'weaponMorphed set to true');
+  assert.equal(p.weaponName, ASCENDED_WEAPONS.cinder.name, 'weaponName updated to Sol Invictus');
+  assert.equal(p.oldWeapon, HEROES.cinder.weapon, 'oldWeapon saved as Ember staff');
+  assert.equal(p.cores, 0, 'Ascension core consumed');
+
+  // Verify weaponMorph event emitted
+  const morphEvent = g.events.find(e => e.type === 'weaponMorph');
+  assert(morphEvent, 'weaponMorph event was emitted');
+  assert.equal(morphEvent.hero, 'cinder');
+  assert.equal(morphEvent.weaponName, 'Sol Invictus');
+  assert.equal(morphEvent.oldWeapon, 'Ember staff');
+  assert.equal(morphEvent.pattern, 'plasma');
+
+  // Second call does not re-morph
+  assert.equal(g.checkWeaponMorph(), false);
+
+  // 5. Boss core pickup automatically triggers morph when ready
+  const gBoss = new Game({hero: 'grave', seed: 1402});
+  gBoss.player.ranks = [3, 3, 0];
+  gBoss.player.cores = 0;
+  // Simulate picking up bosscore loot
+  gBoss.loot.push({id: 999, kind: 'bosscore', x: gBoss.player.x, z: gBoss.player.z});
+  gBoss.update(1/60);
+  assert.equal(gBoss.player.ascendedWeapon, true, 'Grave Knight morphed after collecting bosscore');
+  assert.equal(gBoss.player.weaponName, ASCENDED_WEAPONS.grave.name, "Executioner's Cleaver bound");
+});
+
+test('Day 14: Cinder Witch — Sol Invictus Twin Plasma Rays & Scorch Zones', () => {
+  const g = new Game({hero: 'cinder', seed: 1403});
+  g.player.ascendedWeapon = true;
+  g.player.ranks = [3, 3, 0];
+  g.bolts = [];
+  g.zones = [];
+
+  const target = {x: g.player.x + 8, z: g.player.z};
+  g.attack(target);
+
+  // 1. Fires 3 plasma bolts (1 center, 2 lateral offsets)
+  assert.equal(g.bolts.length, 3, 'Fired 3 plasma beams');
+  const centerBolt = g.bolts[0];
+  assert.equal(centerBolt.kind, 'plasma', 'Bolt kind is plasma');
+  assert.equal(centerBolt.pierce, 99, 'Piercing value is 99 (pierces all targets)');
+  assert.equal(centerBolt.speed, 38, 'Beam speed is 38');
+  assert(centerBolt.damage > HEROES.cinder.damage * 1.55, 'Damage scaled with 1.55x morph multiplier and ranks');
+
+  // Lateral beam offset check
+  const sideBolt1 = g.bolts[1];
+  const sideBolt2 = g.bolts[2];
+  assert(Math.abs(sideBolt1.z - g.player.z) > 0.2 || Math.abs(sideBolt1.x - g.player.x) > 0.2, 'Side bolt 1 has lateral offset');
+  assert(Math.abs(sideBolt2.z - g.player.z) > 0.2 || Math.abs(sideBolt2.x - g.player.x) > 0.2, 'Side bolt 2 has lateral offset');
+
+  // 2. Pierces multiple enemies along the line and applies burn
+  const e1 = g.spawn('thrall', {x: g.player.x + 2, z: g.player.z});
+  const e2 = g.spawn('thrall', {x: g.player.x + 4, z: g.player.z});
+  e1.maxHp = 500; e1.hp = 500;
+  e2.maxHp = 500; e2.hp = 500;
+
+  // Advance simulation to let beams pass through both enemies
+  for (let i = 0; i < 15; i++) g.update(1/60);
+  assert(e1.hp < 500, 'First enemy took damage from plasma beam');
+  assert(e2.hp < 500, 'Second enemy in line took damage from piercing beam');
+  assert(e1.burn > 0, 'First enemy ignited with burn');
+  assert(e2.burn > 0, 'Second enemy ignited with burn');
+});
+
+test('Day 14: Grave Knight — Executioner\'s Cleaver 5.2m Strike & Seismic Fault Eruption', () => {
+  const g = new Game({hero: 'grave', seed: 1404});
+  g.player.ascendedWeapon = true;
+  g.player.ranks = [3, 3, 0];
+  g.zones = [];
+
+  // Enemy placed at 4.6m (beyond default 3.6m cleave, within 5.2m Executioner's Cleaver range)
+  const e = g.spawn('thrall', {x: g.player.x + 4.6, z: g.player.z});
+  e.maxHp = 600; e.hp = 600;
+
+  const target = {x: g.player.x + 4.6, z: g.player.z};
+  g.attack(target);
+
+  // 1. Cleave hits at 4.6m distance
+  assert(e.hp < 600, 'Enemy at 4.6m hit by 5.2m cleave strike');
+
+  // 2. Seismic fault zone created
+  const fault = g.zones.find(z => z.kind === 'fault');
+  assert(fault, 'Seismic fault line zone spawned');
+  assert.equal(fault.radius, 2.8, 'Fault radius is 2.8m');
+  assert.equal(fault.warn, 0.5, 'Fault warning delay is 0.5s');
+  assert(!fault.erupted, 'Fault has not erupted immediately');
+
+  // 3. After 0.25s, still warming up
+  for (let i = 0; i < 15; i++) g.update(1/60);
+  assert(fault.warn > 0.2, 'Fault still warming up after 0.25s');
+  assert(!fault.erupted, 'Fault not erupted before warning expires');
+
+  // 4. Advance past 0.5s warning: fault erupts with burst damage and knockback
+  const hpBeforeErupt = e.hp;
+  for (let i = 0; i < 20; i++) g.update(1/60);
+  assert(fault.erupted, 'Fault erupted after warning elapsed');
+  const faultEruptEvent = g.events.find(ev => ev.type === 'faultErupt');
+  assert(faultEruptEvent, 'faultErupt event emitted');
+  assert(hpBeforeErupt - e.hp >= 95, 'Enemy took 95+ burst rupture damage');
+});
+
+test('Day 14: Thorn Ranger — Heartwood Ballista Triple Piercing & Razor Briar Splinters', () => {
+  const g = new Game({hero: 'thorn', seed: 1405});
+  g.player.ascendedWeapon = true;
+  g.player.ranks = [3, 3, 0];
+  g.player.fire = 999;
+  g.bolts = [];
+
+  const target = {x: g.player.x + 8, z: g.player.z};
+  g.attack(target);
+
+  // 1. 3 heavy ballista bolts fired
+  const ballistas = g.bolts.filter(b => b.kind === 'ballista');
+  assert.equal(ballistas.length, 3, 'Fired 3 heavy ballista bolts');
+  assert.equal(ballistas[0].pierce, 4, 'Piercing is 4 enemies');
+  assert.equal(ballistas[0].speed, 36, 'Bolt speed is 36');
+
+  // 2. Spawn enemy in bolt path
+  const e = g.spawn('thrall', {x: g.player.x + 2.5, z: g.player.z});
+  e.maxHp = 500; e.hp = 500;
+
+  // Let bolt impact enemy
+  for (let i = 0; i < 6; i++) g.update(1/60);
+
+  // Splinters produced (each ballista bolt produces 6 shards)
+  const shards = g.bolts.filter(b => b.kind === 'briarShard');
+  assert(shards.length >= 6, 'Ballista impact splintered into razor briar shards');
+  assert(e.freeze >= 0.4, 'Struck enemy slowed by briar splinter shock');
+  const splinterEvent = g.events.find(ev => ev.type === 'ballistaSplinter');
+  assert(splinterEvent, 'ballistaSplinter event emitted');
+});
+
+test('Day 14: Frost Oracle — Glacial Monolith Impact, 2.5s Freeze & Outward Frost Ring', () => {
+  const g = new Game({hero: 'frost', seed: 1406});
+  g.player.ascendedWeapon = true;
+  g.player.ranks = [3, 3, 0];
+  g.player.fire = 999;
+  g.bolts = [];
+
+  const target = {x: g.player.x + 6, z: g.player.z};
+  g.attack(target);
+
+  // 1. Summons glacial monolith projectile
+  const monolith = g.bolts.find(b => b.kind === 'monolith');
+  assert(monolith, 'Glacial monolith projectile spawned');
+  assert.equal(monolith.speed, 25, 'Monolith speed is 25');
+  assert.equal(monolith.explode, 3.2, 'Explode radius is 3.2m');
+
+  // 2. Spawn primary target at 3.0m and secondary target in cascade ring
+  const primary = g.spawn('thrall', {x: g.player.x + 3.0, z: g.player.z});
+  primary.maxHp = 600; primary.hp = 600;
+  const secondary = g.spawn('thrall', {x: g.player.x + 3.0, z: g.player.z + 1.8});
+  secondary.maxHp = 600; secondary.hp = 600;
+
+  // Advance simulation until monolith impacts primary
+  for (let i = 0; i < 10; i++) g.update(1/60);
+
+  // 3. Primary target takes heavy damage and is frozen for 2.5s
+  assert(primary.hp < 600, 'Primary target struck by monolith');
+  assert(primary.freeze >= 2.0, 'Primary target frozen for 2.5s');
+
+  // 4. Cascade event and outward frost ring
+  const cascadeEvent = g.events.find(ev => ev.type === 'monolithCascade');
+  assert(cascadeEvent, 'monolithCascade event emitted');
+  assert(secondary.hp < 600, 'Secondary enemy in cascade radius took frost damage');
+  assert(secondary.freeze >= 1.0, 'Secondary enemy frozen by outward frost cascade');
+});
+
+
+
+test('Day 15: All 8 Heroes Ascended Weapons Registry & Morph Validation', () => {
+  const expectedHeroes = ['cinder', 'grave', 'thorn', 'frost', 'bone', 'storm', 'plague', 'bell'];
+  const keys = Object.keys(ASCENDED_WEAPONS);
+  assert.equal(keys.length, 8, 'ASCENDED_WEAPONS has exactly 8 hero morphs');
+
+  for (const heroId of expectedHeroes) {
+    const morph = ASCENDED_WEAPONS[heroId];
+    assert(morph, `Morph exists for ${heroId}`);
+    assert(morph.name, `Morph name defined for ${heroId}`);
+    assert(morph.pattern, `Morph pattern defined for ${heroId}`);
+    assert(morph.damageMult >= 1.45, `Damage multiplier >= 1.45 for ${heroId}`);
+    assert.equal(morph.baseWeapon, HEROES[heroId].weapon, `Base weapon matches hero default for ${heroId}`);
+
+    // Test morph execution in-game
+    const g = new Game({hero: heroId, seed: 1500});
+    g.player.ranks = [3, 3, 0];
+    g.player.cores = 1;
+    const ok = g.checkWeaponMorph();
+    assert.equal(ok, true, `Morph successful for ${heroId}`);
+    assert.equal(g.player.ascendedWeapon, true, `ascendedWeapon true for ${heroId}`);
+    assert.equal(g.player.weaponName, morph.name, `weaponName matches morph for ${heroId}`);
+    assert.equal(g.player.oldWeapon, HEROES[heroId].weapon, `oldWeapon saved for ${heroId}`);
+  }
+});
+
+test('Day 15: Bone Shepherd — Reaper\'s Judgement Homing Spectral Wraiths & Soul Manifestation', () => {
+  const g = new Game({hero: 'bone', seed: 1501});
+  g.player.ascendedWeapon = true;
+  g.player.weaponName = ASCENDED_WEAPONS.bone.name;
+  g.player.ranks = [3, 3, 0];
+  g.player.fire = 999;
+  g.bolts = [];
+  g.enemies = [];
+
+  const target = {x: g.player.x + 6, z: g.player.z};
+  g.attack(target);
+
+  // 1. Fires homing wraithSpirit projectiles
+  const wraiths = g.bolts.filter(b => b.kind === 'wraithSpirit');
+  assert(wraiths.length >= 3, 'Fired at least 3 autonomous spectral wraiths');
+  assert.equal(wraiths[0].pierce, 2, 'Pierce is 2 enemies');
+  assert.equal(wraiths[0].speed, 24, 'Wraith flight speed is 24');
+
+  // 2. Spawn enemy offset to verify homing steering
+  const e = g.spawn('thrall', {x: g.player.x + 3.0, z: g.player.z + 2.0});
+  e.maxHp = 100; e.hp = 10; // low HP so kill triggers soul manifestation
+
+  // Advance simulation to let wraiths track and strike enemy
+  for (let i = 0; i < 15; i++) g.update(1/60);
+
+  // 3. Enemy slain manifests soul wraith on death
+  assert(e.hp <= 0, 'Enemy slain by Reaper\'s Judgement');
+  const soulEvent = g.events.find(ev => ev.type === 'reaperSoul');
+  assert(soulEvent, 'reaperSoul manifestation event emitted on enemy kill');
+  const deadWraiths = g.bolts.filter(b => b.kind === 'wraithSpirit' && b.source === 'reaperSoul');
+  assert(deadWraiths.length > 0, 'New autonomous wraith spawned from slain enemy soul');
+});
+
+test('Day 15: Storm Duelist — Thunderbolt Fangs 6-Target Chain & Finisher Teleport Flash', () => {
+  const g = new Game({hero: 'storm', seed: 1502});
+  g.player.ascendedWeapon = true;
+  g.player.weaponName = ASCENDED_WEAPONS.storm.name;
+  g.player.ranks = [3, 3, 0];
+  g.player.fire = 999;
+  g.enemies = [];
+
+  // Spawn 4 enemies in proximity for lightning chain
+  const targets = [];
+  for (let i = 1; i <= 4; i++) {
+    const e = g.spawn('thrall', {x: g.player.x + i * 2.0, z: g.player.z});
+    e.maxHp = 800; e.hp = 800;
+    targets.push(e);
+  }
+
+  // 1. Combo step 0: regular chain attack
+  g.player.comboStep = 0;
+  g.attack(targets[0]);
+  const boltEvents = g.events.filter(ev => ev.type === 'shoot' && ev.kind === 'thunderbolt');
+  assert(boltEvents.length > 0, 'thunderbolt shoot event emitted');
+  assert(targets[0].hp < 800, 'Primary target struck by thunderbolt');
+  assert(targets[1].hp < 800, 'Secondary target struck by chained lightning');
+
+  // 2. Combo step 2: 3rd hit finisher -> Teleport behind target in a lightning flash!
+  g.player.comboStep = 2;
+  const startX = g.player.x, startZ = g.player.z;
+  const targetEnemy = targets[0];
+  const hpBeforeFinisher = targetEnemy.hp;
+
+  g.attack(targetEnemy);
+
+  // Player position shifted behind target
+  assert(Math.hypot(g.player.x - startX, g.player.z - startZ) > 1.0, 'Player teleported during finisher strike');
+  assert(Math.hypot(g.player.x - targetEnemy.x, g.player.z - targetEnemy.z) < 2.5, 'Player materialized close behind target');
+
+  // Flash event emitted
+  const flashEvent = g.events.find(ev => ev.type === 'lightningFlash');
+  assert(flashEvent, 'lightningFlash event emitted with coordinates');
+  assert.equal(flashEvent.targetId, targetEnemy.id, 'Target ID matches teleport target');
+
+  // Heavy finisher damage dealt
+  assert(hpBeforeFinisher - targetEnemy.hp > 100, 'Devastating finisher lightning burst damage dealt');
+});
+
+test('Day 15: Plague Alchemist — Pandemic Alembic Boiling Acid Pools & Armor Dissolve (+35% Vulnerability)', () => {
+  const g = new Game({hero: 'plague', seed: 1503});
+  g.player.ascendedWeapon = true;
+  g.player.weaponName = ASCENDED_WEAPONS.plague.name;
+  g.player.ranks = [3, 3, 0];
+  g.player.fire = 999;
+  g.bolts = [];
+  g.zones = [];
+  g.enemies = [];
+
+  const target = g.spawn('thrall', {x: g.player.x + 3.0, z: g.player.z});
+  target.maxHp = 800; target.hp = 800;
+
+  g.attack({x: g.player.x + 5.0, z: g.player.z});
+
+  // 1. Hurls alembic flask
+  const alembic = g.bolts.find(b => b.kind === 'alembic');
+  assert(alembic, 'alembic projectile fired');
+  assert.equal(alembic.explode, 3.4, 'Explode radius is 3.4m');
+
+  // 2. Advance until impact
+  for (let i = 0; i < 10; i++) g.update(1/60);
+
+  // Acid pool spawned
+  const pool = g.zones.find(z => z.kind === 'acidPool');
+  assert(pool, 'boiling acidPool zone spawned on impact');
+  assert.equal(pool.radius, 3.4, 'Acid pool radius is 3.4m');
+  assert(pool.life > 4.0 && pool.life <= 4.5, 'Acid pool lifetime starts at 4.5s');
+
+  const detonateEvent = g.events.find(ev => ev.type === 'alembicDetonate');
+  assert(detonateEvent, 'alembicDetonate event emitted');
+
+  // 3. Enemy inside pool takes corrosive damage and armor dissolve
+  assert(target.hp < 800, 'Enemy took chemical explosion and pool damage');
+  assert(target.poison > 0, 'Enemy infected with virulent poison');
+  assert(target.dissolved > 0, 'Enemy armor dissolved by boiling acid');
+
+  // 4. Vulnerability check (+35% damage while dissolved)
+  const freshEnemy = g.spawn('thrall', {x: g.player.x + 20, z: g.player.z + 20});
+  freshEnemy.maxHp = 800; freshEnemy.hp = 800;
+
+  const normalDamage = g.damage(freshEnemy, 100, 'weapon');
+  assert.equal(normalDamage, 100, 'Normal enemy takes base 100 damage');
+
+  const vulnerableEnemy = g.spawn('thrall', {x: g.player.x + 22, z: g.player.z + 22});
+  vulnerableEnemy.maxHp = 800; vulnerableEnemy.hp = 800;
+  vulnerableEnemy.dissolved = 2.0;
+
+  const dissolvedDamage = g.damage(vulnerableEnemy, 100, 'weapon');
+  assert.equal(dissolvedDamage, 135, 'Dissolved enemy takes 135 damage (+35% amplified vulnerability)');
+});
+
+test('Day 15: Bellkeeper — Doomsday Chime 8.5m Resonant Wave & Delayed Harmonic Shockwave', () => {
+  const g = new Game({hero: 'bell', seed: 1504});
+  g.player.ascendedWeapon = true;
+  g.player.weaponName = ASCENDED_WEAPONS.bell.name;
+  g.player.ranks = [3, 3, 0];
+  g.player.fire = 999;
+  g.zones = [];
+  g.enemies = [];
+
+  // Enemy placed at 7.0m (within 8.5m resonant wave reach)
+  const e = g.spawn('thrall', {x: g.player.x + 7.0, z: g.player.z});
+  e.maxHp = 800; e.hp = 800;
+  const startX = e.x;
+
+  g.attack({x: g.player.x + 7.0, z: g.player.z});
+
+  // 1. Immediate 8.5m resonant wave damage and 3.0m knockback velocity
+  assert(e.hp < 800, 'Enemy at 7.0m struck by 8.5m resonant wave');
+  assert(e.vx > 2.0, 'Enemy received knockback velocity');
+  g.update(1/60);
+  assert(e.x > startX, 'Enemy repelled backward by sonic wave knockback impulse');
+
+  // 2. Harmonic shockwave zone spawned
+  const shockZone = g.zones.find(z => z.kind === 'harmonicShock');
+  assert(shockZone, 'Secondary harmonicShock zone spawned');
+  assert.equal(shockZone.radius, 9.0, 'Shockwave radius is 9.0m');
+  assert(shockZone.warn <= 0.3 && shockZone.warn > 0.25, 'Harmonic shock warning delay starts at ~0.3s');
+  assert(!shockZone.erupted, 'Shockwave not erupted immediately');
+
+  // 3. Before 0.3s, still warming up
+  for (let i = 0; i < 10; i++) g.update(1/60);
+  assert(!shockZone.erupted, 'Shockwave still charging after 0.16s');
+
+  // 4. Advance past 0.3s warning: secondary harmonic shockwave erupts!
+  const hpBeforeHarmonic = e.hp;
+  for (let i = 0; i < 15; i++) g.update(1/60);
+  assert(shockZone.erupted, 'Harmonic shockwave erupted after 0.3s delay');
+
+  const pulseEvent = g.events.find(ev => ev.type === 'harmonicPulse');
+  assert(pulseEvent, 'harmonicPulse event emitted');
+  assert(hpBeforeHarmonic - e.hp > 30, 'Enemy took secondary harmonic burst damage');
+  assert(e.recover > 0.5, 'Enemy staggered and poise ruptured by secondary shockwave');
+});
+
+test('Day 16: Mastery Rank 4 Progression & Gold Cost Scaling (1500g)', () => {
+  const p = readProgress({getItem: () => null, setItem: () => {}});
+  p.gold = 10000;
+  assert.equal(MASTERY_COSTS.length, 4);
+  assert.equal(MASTERY_COSTS[3], 1500);
+
+  // Buy rank 1 to 4
+  assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 1);
+  assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 2);
+  assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 3);
+  assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 4);
+  assert.equal(p.gold, 10000 - (250 + 500 + 900 + 1500));
+
+  // Rank 4 is max cap
+  assert(!buyMastery(p, 'cinder'), 'Cannot exceed Rank 4 mastery');
+
+  // Verify all 8 hero perks in MASTERY_PERKS
+  for (const hero of Object.keys(HEROES)) {
+    assert(MASTERY_PERKS[hero], `Missing perk for ${hero}`);
+    assert(MASTERY_PERKS[hero].name, `Missing perk name for ${hero}`);
+    assert(MASTERY_PERKS[hero].desc, `Missing perk desc for ${hero}`);
+  }
+});
+
+test('Day 16: Ranked Mode strictly disables all Hero Mastery perks', () => {
+  const meta = {mastery: {cinder: 4, grave: 4, bone: 4, storm: 4}};
+  const normal = new Game({hero: 'cinder', meta});
+  const ranked = new Game({hero: 'cinder', ranked: true, meta});
+
+  assert.equal(normal.player.mastery, 4);
+  assert.equal(ranked.player.mastery, 0, 'Ranked mode forces mastery to 0');
+  assert.equal(normal.player.ignition, 999999);
+  assert.equal(ranked.player.ignition, 0, 'Ranked mode denies mastery ignition aura');
+  assert(normal.player.damageMult > ranked.player.damageMult);
+});
+
+test('Day 16: Cinder Witch — Permanent Ignition Mote Aura', () => {
+  const g = new Game({hero: 'cinder', meta: {mastery: {cinder: 4}}});
+  g.spawnTimer = 999;
+  assert.equal(g.player.ignition, 999999, 'Starts with permanent ignition');
+
+  // Update game for 120 frames (2.0s), verify ignition never expires
+  for (let i = 0; i < 120; i++) g.update(1/60);
+  assert.equal(g.player.ignition, 999999, 'Ignition maintained permanently in update loop');
+
+  // Attacking triggers fiery explosion
+  const e = g.spawn('thrall', {x: 0, z: 2});
+  g.attack(e);
+  assert(g.effects.some(f => f.kind === 'explosion' && f.color === 0xff7034), 'Permanent ignition explosion triggered on attack');
+});
+
+test('Day 16: Grave Knight — Undying Bulwark Fatal Blow Defiance', () => {
+  const g = new Game({hero: 'grave', meta: {mastery: {grave: 4}}});
+  g.spawnTimer = 999;
+  assert.equal(g.player.deathDefied, false);
+  const maxHp = g.player.maxHp;
+  const initDmg = g.player.damageMult;
+
+  // Inflict fatal blow
+  assert(g.hurt(99999));
+
+  // Verify death defiance triggered
+  assert.equal(g.state, 'playing', 'Player survived fatal blow');
+  assert.equal(g.player.deathDefied, true, 'deathDefied flag set to true');
+  assert.equal(g.player.hp, Math.max(1, Math.round(maxHp * 0.35)), 'Restored to 35% vitality');
+  assert.equal(g.player.invuln, 3.0, 'Granted 3s invulnerability');
+  assert(g.player.damageMult >= initDmg * 1.5, '+50% damage multiplier buff applied');
+  assert(g.events.some(ev => ev.type === 'deathDefied'), 'Emitted deathDefied event');
+
+  // Clear invulnerability and inflict second fatal blow: player now dies (once per run)
+  g.player.invuln = 0;
+  g.hurt(99999);
+  assert.equal(g.state, 'dead', 'Second fatal blow kills player');
+});
+
+test('Day 16: Thorn Ranger — Critical Arrow Seeking Thornlings', () => {
+  const g = new Game({hero: 'thorn', meta: {mastery: {thorn: 4}}});
+  g.spawnTimer = 999;
+  assert.equal(g.player.critBonus, 0.25, 'Granted +25% base critical strike chance');
+
+  const e = g.spawn('thrall', {x: 0, z: 2});
+  e.maxHp = 1000; e.hp = 1000;
+
+  // Force critical hit by calling damage with finisher
+  g.damage(e, 50, 'finisher');
+
+  // Verify seeking thornlings spawned
+  assert(g.events.some(ev => ev.type === 'thornlingSpawn'), 'thornlingSpawn event emitted');
+  const thornlings = g.bolts.filter(b => b.kind === 'thornlingArrow');
+  assert.equal(thornlings.length, 2, '2 seeking thornling arrows spawned on critical strike');
+
+  // Verify thornling arrows seek enemies within 8m
+  const target = g.spawn('thrall', {x: 4, z: 0});
+  target.hp = 200; target.maxHp = 200;
+  thornlings[0].x = 3.5; thornlings[0].z = 0;
+  g.update(1/60);
+  assert(target.hp < 200, 'Seeking thornling arrow struck nearby target');
+});
+
+test('Day 16: Frost Oracle — Frozen Kill 2x Soul Shatter Harvest', () => {
+  const g = new Game({hero: 'frost', meta: {mastery: {frost: 4}}});
+  g.spawnTimer = 999;
+
+  // 1. Normal kill without freeze
+  const e1 = g.spawn('thrall', {x: 0, z: 2});
+  e1.freeze = 0;
+  e1.hp = 0;
+  g.update(1/60);
+  const xpLoot1 = g.loot.find(l => l.kind === 'xp');
+  assert(xpLoot1, 'XP dropped from e1');
+  const normalVal = xpLoot1.value;
+  g.loot = []; g.events = [];
+
+  // 2. Frozen kill with freeze > 0
+  const e2 = g.spawn('thrall', {x: 0, z: 2});
+  e2.freeze = 2.0;
+  e2.hp = 0;
+  g.update(1/60);
+  const xpLoot2 = g.loot.find(l => l.kind === 'xp');
+  assert(xpLoot2, 'XP dropped from frozen e2');
+  assert(g.events.some(ev => ev.type === 'frostShatterSoul'), 'frostShatterSoul event emitted');
+  assert.equal(xpLoot2.value, normalVal * 2, 'Frozen kill yields 2x XP souls');
+});
+
+test('Day 16: Bone Harbinger — Fortified Ossuary +50 Max Ward Shield', () => {
+  const g = new Game({hero: 'bone', meta: {mastery: {bone: 4}}});
+  g.spawnTimer = 999;
+  assert.equal(g.player.shield, 50, 'Starts with +50 Ward shield');
+  assert.equal(g.player.ward, 50, 'Starts with +50 ward retaliatory counter');
+
+  // Skill 1 activates Ossuary Ward with enhanced shield capacity
+  g.useSkill(1);
+  assert(g.player.shield >= 85, 'Shield increased by +35 +50 mastery boost');
+  assert(g.player.ward >= 12, 'Ward duration increased by +8 +4 mastery boost');
+});
+
+test('Day 16: Storm Duelist — Static Afterimage Lightning Arc Dodge', () => {
+  const g = new Game({hero: 'storm', meta: {mastery: {storm: 4}}});
+  g.spawnTimer = 999;
+  assert(g.dash(0, 1));
+
+  // Verify stormArc hazard zone spawned at dodge origin
+  assert(g.events.some(ev => ev.type === 'stormArc'), 'stormArc event emitted');
+  const arc = g.zones.find(z => z.kind === 'stormArc');
+  assert(arc, 'stormArc zone spawned');
+  assert.equal(arc.radius, 2.6);
+  assert.equal(arc.life, 1.8);
+
+  // Chasing enemy enters stormArc
+  const chaser = g.spawn('thrall', {x: arc.x, z: arc.z});
+  chaser.hp = 100; chaser.maxHp = 100;
+  g.update(1/60);
+  assert(chaser.hp < 100, 'Chasing enemy shocked by stormArc hazard');
+  assert(chaser.freeze >= 0.4, 'Chasing enemy stunned by electrical shock');
+});
+
+test('Day 16: Plague Alchemist — Leeching Catalyst Acid Pool Damage Healing', () => {
+  const g = new Game({hero: 'plague', meta: {mastery: {plague: 4}}});
+  g.spawnTimer = 999;
+  g.player.hp = 25; // wounded player
+
+  // Create acid pool zone with enemy inside
+  g.zones.push({id: ++g.id, x: 2, z: 2, life: 4.5, warn: 0, radius: 3.5, enemy: false, kind: 'acidPool'});
+  const victim = g.spawn('thrall', {x: 2, z: 2});
+  victim.hp = 100; victim.maxHp = 100;
+
+  // Tick update: acid pool damages enemy and heals alchemist for 5%
+  g.update(1/60);
+  assert(victim.hp < 100, 'Victim took acid pool damage');
+  assert(g.player.hp > 25, 'Plague Alchemist healed from acid pool damage dealt');
+  assert(g.events.some(ev => ev.type === 'alchemistHeal'), 'alchemistHeal event emitted');
+});
+
+test('Day 16: Bellkeeper — Harmonic Deflection Deflects Enemy Ranged Projectiles', () => {
+  const g = new Game({hero: 'bell', meta: {mastery: {bell: 4}}});
+  g.spawnTimer = 999;
+
+  // Spawn incoming enemy bolt 4m in front of Bellkeeper
+  const enemyBolt = {
+    id: ++g.id,
+    x: 0, z: 4.0, y: 0.9,
+    vx: 0, vz: -20,
+    damage: 30,
+    enemy: true,
+    pierce: 1,
+    hits: new Set(),
+    life: 2.0,
+    kind: 'enemy'
+  };
+  g.bolts.push(enemyBolt);
+
+  // Bellkeeper basic attack emits resonant wave
+  const dummy = g.spawn('thrall', {x: 0, z: 5});
+  g.attack(dummy);
+
+  // Verify projectile deflected
+  assert.equal(enemyBolt.enemy, false, 'Bolt enemy flag inverted to false');
+  assert(enemyBolt.vz > 0, 'Bolt velocity inverted toward attacker (+z direction)');
+  assert(enemyBolt.damage >= 45, 'Deflected projectile damage amplified by +50%');
+  assert(g.events.some(ev => ev.type === 'bellDeflect'), 'bellDeflect event emitted');
+});
+
+test('Day 17: Summon Stone Shrine — Channelling 50 gold summons Spectral Companion', () => {
+  const g = new Game();
+  g.spawnTimer = 999;
+  assert.equal(g.companion, null, 'Game starts without companion');
+
+  // Attempt summon with 0 gold
+  g.gold = 0;
+  assert.equal(g.acceptPact('summon'), false, 'Cannot summon companion without 50 gold');
+  assert.equal(g.companion, null);
+
+  // Grant 60 gold and channel at altar
+  g.gold = 60;
+  const initialSpent = g.spent;
+  assert.equal(g.acceptPact('summon'), true, 'Successfully channel 50 gold to summon Spectral Companion');
+  assert.equal(g.gold, 10, '50 gold deducted from player');
+  assert.equal(g.spent, initialSpent + 50, '50 gold added to spent tally');
+  assert(g.companion !== null, 'Companion instance spawned');
+  assert.equal(g.companion.hp, 150);
+  assert.equal(g.companion.damage, 32);
+  assert.equal(g.companion.interceptRadius, 2.4);
+  assert.equal(g.companion.speed, 6.8);
+  assert(g.events.some(ev => ev.type === 'companionSummon'), 'Emitted companionSummon event');
+  assert(g.events.some(ev => ev.type === 'altarPact' && ev.choice === 'summon'), 'Emitted altarPact event');
+});
+
+test('Day 17: Summon Cap Limit — Strictly capped at 1 companion simultaneously', () => {
+  const g = new Game();
+  g.spawnTimer = 999;
+  g.gold = 200;
+
+  assert.equal(g.summonCompanion('shrine'), true, 'First companion summon succeeds');
+  const firstId = g.companion.id;
+
+  // Attempt second summon while first is alive
+  assert.equal(g.summonCompanion('shrine'), false, 'Second companion summon strictly blocked');
+  assert.equal(g.acceptPact('summon'), false, 'Altar summon blocked while companion is alive');
+  assert.equal(g.companion.id, firstId, 'Original companion preserved');
+  assert.equal(g.gold, 150, 'Gold not deducted for blocked summon attempts');
+});
+
+test('Day 17: Companion AI — Kiting and follow behavior near player', () => {
+  const g = new Game();
+  g.spawnTimer = 999;
+  g.gold = 100;
+  g.summonCompanion();
+  const c = g.companion;
+
+  // Move player 8m to the right (+x)
+  g.player.x = 8.0;
+  g.player.z = 0;
+  c.x = 0;
+  c.z = 0;
+
+  // Update simulation
+  g.update(1/30);
+
+  // Companion steers toward player
+  assert(c.vx > 0, 'Companion moves toward separated player (+x velocity)');
+  assert(c.x > 0, 'Companion x position advanced toward player');
+
+  // When too close (< 1.6m), companion pushes back for comfortable spacing
+  g.player.x = 0.5;
+  g.player.z = 0;
+  c.x = 0;
+  c.z = 0;
+  g.update(1/30);
+  assert(c.vx < 0, 'Companion creates spacing when player crowds inside 1.6m');
+});
+
+test('Day 17: Companion Doorway & Chamber Pathfinding Leash — Seamless room navigation', () => {
+  const g = new Game();
+  g.spawnTimer = 999;
+  g.gold = 100;
+  g.summonCompanion();
+  const c = g.companion;
+
+  // Player transitions through doorways into distant chamber (East Cloister)
+  g.player.x = 28.0;
+  g.player.z = 0;
+  c.x = 0;
+  c.z = 0;
+
+  // Distance is 28m (> 12m threshold)
+  assert(Math.hypot(c.x - g.player.x, c.z - g.player.z) > 12);
+
+  // Update simulation
+  g.update(1/60);
+
+  // Companion leashes directly to player chamber
+  const newDist = Math.hypot(c.x - g.player.x, c.z - g.player.z);
+  assert(newDist <= 3.0, 'Companion safely leashed into player chamber through doorways');
+  assert(g.effects.some(f => f.kind === 'phase' && f.color === 0x38bdf8), 'Phase teleport effect emitted');
+});
+
+test('Day 17: Swarm Combat Engagement — Companion attacks nearby enemies and applies damage', () => {
+  const g = new Game();
+  g.spawnTimer = 999;
+  g.gold = 100;
+  g.summonCompanion();
+  const c = g.companion;
+
+  // Suppress hero auto-attack so only companion attacks
+  g.player.fire = 999;
+  g.player.attack = 999;
+
+  // Spawn enemy 2.2m from companion
+  const e = g.spawn('thrall', {x: c.x + 2.0, z: c.z});
+  e.hp = 100; e.maxHp = 100;
+  const initialHp = e.hp;
+
+  // Update simulation
+  g.update(1/60);
+
+  // Companion strikes enemy
+  assert(e.hp < initialHp, 'Companion struck enemy dealing damage');
+  assert.equal(initialHp - e.hp, 32, 'Dealt companion damage (32)');
+  assert.equal(g.damageLog.companion, 32, 'Companion damage logged');
+  assert(c.cool > 0, 'Companion attack cooldown triggered');
+  assert(g.events.some(ev => ev.type === 'companionStrike' && ev.targetId === e.id), 'companionStrike event emitted');
+});
+
+test('Day 17: Projectile Interception — Kinetic barrier absorbs and destroys dangerous enemy bolts', () => {
+  const g = new Game();
+  g.spawnTimer = 999;
+  g.gold = 100;
+  g.summonCompanion();
+  const c = g.companion;
+
+  // Player at (0, 0)
+  g.player.x = 0; g.player.z = 0;
+  const playerHp = g.player.hp;
+
+  // Companion positioned between player and incoming enemy bolt
+  c.x = 0; c.z = 2.0;
+
+  // Enemy bolt flying toward player through companion barrier
+  const bolt = {
+    id: ++g.id,
+    x: 0, z: 2.2, y: 0.9,
+    vx: 0, vz: -18,
+    damage: 35,
+    enemy: true,
+    hits: new Set(),
+    life: 2.0,
+    kind: 'enemy'
+  };
+  g.bolts.push(bolt);
+
+  // Update simulation
+  g.update(1/60);
+
+  // Bolt absorbed and destroyed by companion barrier
+  assert.equal(bolt.life, 0, 'Bolt life reduced to 0 upon interception');
+  assert.equal(g.player.hp, playerHp, 'Player health unharmed by intercepted projectile');
+  assert(g.events.some(ev => ev.type === 'companionIntercept'), 'companionIntercept event emitted');
+  assert(g.effects.some(f => f.kind === 'shield' && f.color === 0x38bdf8), 'Cyan shield absorption effect triggered');
+});
+
+test('Day 17: Biome Advance Persistence — Companion transitions into new biome alongside player', () => {
+  const g = new Game();
+  g.spawnTimer = 999;
+  g.gold = 100;
+  g.summonCompanion();
+  const compId = g.companion.id;
+
+  // Spawn and slay boss to advance biome
+  const boss = g.spawn('abbot', {x: 0, z: 2});
+  boss.hp = 0;
+  g.update(1/60);
+
+  // Verify biome advanced to 1 and companion persisted
+  assert.equal(g.biome, 1, 'Advanced to next biome');
+  assert(g.companion !== null, 'Companion persisted into new biome');
+  assert.equal(g.companion.id, compId, 'Companion instance preserved');
+  assert(Math.hypot(g.companion.x - g.player.x, g.companion.z - g.player.z) <= 3.0, 'Companion positioned beside player in new biome');
+});

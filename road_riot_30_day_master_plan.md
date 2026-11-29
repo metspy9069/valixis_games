@@ -259,14 +259,26 @@ flowchart LR
   - **Finish Line & PB Recording**: Calculates lap completion time, updates personal records in `progression.saveTimeAttackLap()`, awards bonus credits (+2,000 CR for new record, +600 CR for course completion), and exposes `getTimeAttackTelemetry()` on `window.game`.
 * **Verification:** Automated unit tests (98/98 passing in road-riot, 283/283 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day17_timeattack.py`) capturing `day17_timeattack_hud_active.png`, `day17_ghost_car_interpolated.png`, and `day17_sector_split_delta.png` with 0 page errors and full telemetry capture in `road_riot_day17_verification_telemetry.json`.
 
-### Day 18: New Game Mode — Highway Patrol Interceptor (Play as Police)
-* **Focus Area:** Interceptor gameplay mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
+### Day 18: New Game Mode — Highway Patrol Interceptor (Play as Police) [COMPLETED]
+* **Focus Area:** Interceptor gameplay mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js), audio synthesis in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js), and tactical HUD in [road-riot/index.html](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/index.html).
 * **Features & Fixes:**
-  - Players pilot the Valixis Highway Interceptor Cruiser equipped with siren toggle and ramming push-bars.
-  - Objective: track down and disable 3 fleeing street outlaw supercars within a 3-minute time limit.
-  - Tactical mechanics: deployable spike strips (`KeyQ`), police radio chatter sound cues, and PIT maneuvers against suspect vehicles.
-  - Suspect health bars and vehicle takedown cinematic slow-motion impacts.
-* **Verification:** Complete full Interceptor mission with successful takedown of all 3 suspect vehicles.
+  - **Valixis Highway Interceptor Cruiser**:
+    - Emergency strobe lightbars mounted on roof with alternating red/blue strobes and synchronized Three.js point lights.
+    - Front push-bars and reinforced chassis for high-impact ramming and PIT maneuvers.
+    - Dual-tone police siren system with toggle controls (`KeyE` / `#hud-siren-btn`) and looping FM frequency modulation.
+  - **Tactical Pursuit Mission Objectives**:
+    - Track down and disable 3 fleeing outlaw supercars (Viper GT, Venom GT, Nemesis GTR) with progressive evasive AI and health scaling (100 HP, 140 HP, 180 HP).
+    - 180-second (3-minute) mission timer limit countdown with overtime failure sequence.
+  - **Tactical Deployment & PIT Mechanics**:
+    - Deployable spike strips (`KeyQ` / `#hud-spikes-btn`) dropped on the road surface with 3 charges and 4.0s tactical cooldown.
+    - Spike strip contact shreds suspect tires, drops top speed to 40 km/h, and inflicts heavy handling instability.
+    - PIT maneuver collision physics: striking suspect rear quarter-panels inflicts high angular torque spinouts, spark particle bursts, and massive damage.
+  - **Cinematic Takedown Sequences & Audio**:
+    - Dynamic time dilation (`0.35x` for 0.85s) upon neutralizing each outlaw vehicle with cinematic camera tracking.
+    - Police radio dispatch sound cues (`playPoliceRadio`) with authentic squawks, bandpass-filtered noise bursts, and tactical status beeps (`dispatch`, `contact`, `takedown`, `spikes`).
+    - Dedicated tactical HUD displaying outlaw target status, current suspect HP gauge, distance tracker, spike inventory, and siren state.
+  - **Inspection API**: `getInterceptorTelemetry()` on `window.game`.
+* **Verification:** Automated unit tests (102/102 passing in road-riot, 299/299 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day18_interceptor.py`) capturing `day18_interceptor_hud_sirens.png`, `day18_spike_strip_deployed.png`, and `day18_pit_maneuver_takedown.png` with 0 page errors and full telemetry capture in `road_riot_day18_verification_telemetry.json`.
 
 ### Day 19: New Game Mode — Elimination Survival
 * **Focus Area:** Elimination battle mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).

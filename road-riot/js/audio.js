@@ -1821,6 +1821,47 @@ class RoadAudioEngine {
     }
   }
 
+  // Day 18: Tactical Police Radio Chatter & Squawk Sound Generator
+  playPoliceRadio(eventType = 'contact') {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      // 1. Initial radio squawk burst (filtered noise burst)
+      const bufferSize = Math.floor(this.ctx.sampleRate * 0.08);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const squawkFilter = this.ctx.createBiquadFilter();
+      squawkFilter.type = 'bandpass';
+      squawkFilter.frequency.setValueAtTime(1400, now);
+      squawkFilter.Q.setValueAtTime(3.5, now);
+      const squawkGain = this.ctx.createGain();
+      squawkGain.gain.setValueAtTime(0.18, now);
+      noise.connect(squawkFilter);
+      squawkFilter.connect(squawkGain);
+      squawkGain.connect(this.sfxGain);
+      noise.start(now);
+
+      // 2. Dispatch / Confirmation dual-tone beep
+      const osc = this.ctx.createOscillator();
+      const beepGain = this.ctx.createGain();
+      osc.type = 'sine';
+      const freq = eventType === 'takedown' ? 880 : (eventType === 'spikes' ? 620 : 740);
+      osc.frequency.setValueAtTime(freq, now + 0.06);
+      osc.frequency.setValueAtTime(freq * 1.35, now + 0.14);
+      beepGain.gain.setValueAtTime(0.12, now + 0.06);
+      beepGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(beepGain);
+      beepGain.connect(this.sfxGain);
+      osc.start(now + 0.06);
+      osc.stop(now + 0.30);
+    } catch (e) {}
+  }
+
   updateDraftingVortex(chargePct) {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;

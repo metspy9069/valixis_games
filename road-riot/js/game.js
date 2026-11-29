@@ -118,6 +118,18 @@ class RoadRiotGame {
     this.nextSectorMarker = 500;
     this.liveDeltaVsGhost = 0.0;
 
+    // Day 18: Highway Patrol Interceptor Mode State
+    this.interceptorTimer = 180.0; // 3-minute mission time limit
+    this.interceptorTakedowns = 0;
+    this.interceptorSuspects = [];
+    this.spikeStrips = [];
+    this.spikeStripsAvailable = 2;
+    this.spikeCooldown = 0.0;
+    this.sirenActive = true;
+    this.policeLightbarGroup = null;
+    this.timeDilation = 1.0;
+    this.slowMoTimer = 0.0;
+
     // 3D Turntable Drag Rotation (Default hero 3/4 pose facing player)
     this.turntableAngle = 2.45;
     this.isDraggingTurntable = false;
@@ -433,6 +445,17 @@ class RoadRiotGame {
       timeattackTimer: document.querySelector('#hud-timeattack-timer'),
       deltaSplitBox: document.querySelector('#hud-delta-split-box'),
       deltaSplit: document.querySelector('#hud-delta-split'),
+      interceptorBox: document.querySelector('#hud-interceptor-box'),
+      interceptorTimer: document.querySelector('#hud-interceptor-timer'),
+      suspectTrackerBox: document.querySelector('#hud-suspect-tracker-box'),
+      suspectsCount: document.querySelector('#hud-suspects-count'),
+      suspectTracker: document.querySelector('#hud-suspect-tracker'),
+      suspectHpBar: document.querySelector('#hud-suspect-hp-bar'),
+      policeTacticalBox: document.querySelector('#hud-police-tactical-box'),
+      spikesBtn: document.querySelector('#hud-spikes-btn'),
+      sirenBtn: document.querySelector('#hud-siren-btn'),
+      cardInterceptor: document.querySelector('#mode-card-interceptor'),
+      modeInterceptorBtn: document.querySelector('#mode-interceptor-btn'),
       biomeBtns: document.querySelectorAll('.biome-btn'),
       runDriftPts: document.querySelector('#run-drift-pts'),
       runRampsJumped: document.querySelector('#run-ramps-jumped'),
@@ -619,6 +642,321 @@ class RoadRiotGame {
     };
   }
 
+  // --- DAY 18: HIGHWAY PATROL INTERCEPTOR METHODS ---
+  selectInterceptor() {
+    this.gameMode = 'INTERCEPTOR';
+    if (this.ui.modeInterceptorBtn) {
+      this.ui.modeInterceptorBtn.classList.add('active');
+      this.ui.modeInterceptorBtn.textContent = 'SELECTED • INTERCEPTOR';
+    }
+    if (this.ui.modeEndlessBtn) {
+      this.ui.modeEndlessBtn.classList.remove('active');
+      this.ui.modeEndlessBtn.textContent = 'SELECT ENDLESS';
+    }
+    if (this.ui.modeSprintBtn) {
+      this.ui.modeSprintBtn.classList.remove('active');
+      this.ui.modeSprintBtn.textContent = 'SELECT SPRINT';
+    }
+    if (this.ui.modeTimeAttackBtn) {
+      this.ui.modeTimeAttackBtn.classList.remove('active');
+      this.ui.modeTimeAttackBtn.textContent = 'SELECT TIME ATTACK';
+    }
+    const cardInterceptor = document.querySelector('#mode-card-interceptor');
+    const cardEndless = document.querySelector('#mode-card-endless');
+    const cardSprint = document.querySelector('#mode-card-sprint');
+    const cardTimeAttack = document.querySelector('#mode-card-timeattack');
+    cardInterceptor?.style.setProperty('border-color', '#ff2a44');
+    cardEndless?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+    cardSprint?.style.setProperty('border-color', 'rgba(255, 42, 133, 0.25)');
+    cardTimeAttack?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+    this.toast('MODE: HIGHWAY PATROL INTERCEPTOR (3-MIN OUTLAW HUNT)', 'red');
+  }
+
+  initPoliceLightbar() {
+    if (this.policeLightbarGroup) return;
+    try {
+      const group = new THREE.Group();
+      group.name = 'PoliceInterceptorGear';
+
+      // 1. Roof Siren Bar
+      const sirenBar = new THREE.Mesh(
+        new THREE.BoxGeometry(1.25, 0.14, 0.28),
+        new THREE.MeshStandardMaterial({ color: 0x111622, metalness: 0.8, roughness: 0.2 })
+      );
+      sirenBar.position.set(0, 1.48, 0.1);
+      group.add(sirenBar);
+
+      // Red Strobe Beacon
+      const redBeacon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.12, 0.22),
+        new THREE.MeshBasicMaterial({ color: 0xff0044 })
+      );
+      redBeacon.position.set(-0.35, 1.48, 0.1);
+      group.add(redBeacon);
+
+      // Blue Strobe Beacon
+      const blueBeacon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.12, 0.22),
+        new THREE.MeshBasicMaterial({ color: 0x0088ff })
+      );
+      blueBeacon.position.set(0.35, 1.48, 0.1);
+      group.add(blueBeacon);
+
+      // Point Light
+      const sirenLight = new THREE.PointLight(0xff0044, 2.8, 12.0);
+      sirenLight.position.set(0, 1.6, 0.1);
+      group.add(sirenLight);
+
+      // Heavy Front Bullbar / Push-Bar
+      const bullMat = new THREE.MeshStandardMaterial({ color: 0x0d121c, metalness: 0.9, roughness: 0.2 });
+      [-0.52, 0.52].forEach(bx => {
+        const upright = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.15), bullMat);
+        upright.position.set(bx, 0.45, -2.25);
+        group.add(upright);
+      });
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.09, 0.14), bullMat);
+      crossbar.position.set(0, 0.58, -2.25);
+      group.add(crossbar);
+
+      group.userData = {
+        sirenRedMesh: redBeacon,
+        sirenBlueMesh: blueBeacon,
+        sirenLight: sirenLight
+      };
+
+      if (this.player && this.player.mesh) {
+        this.player.mesh.add(group);
+      }
+      this.policeLightbarGroup = group;
+    } catch (e) {}
+  }
+
+  removePoliceLightbar() {
+    if (this.policeLightbarGroup && this.player && this.player.mesh) {
+      try {
+        this.player.mesh.remove(this.policeLightbarGroup);
+      } catch (e) {}
+      this.policeLightbarGroup = null;
+    }
+  }
+
+  buildSuspectVehicleMesh(model, color) {
+    const group = new THREE.Group();
+    group.name = `SuspectCar_${model}`;
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: color,
+      metalness: 0.85,
+      roughness: 0.22
+    });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f141c, roughness: 0.8 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0a1420, metalness: 0.9, roughness: 0.1, transparent: true, opacity: 0.75 });
+
+    // Chassis / lower body
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.58, 4.5), bodyMat);
+    chassis.position.y = 0.38;
+    chassis.castShadow = true;
+    group.add(chassis);
+
+    // Aerodynamic cockpit cabin
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.48, 2.3), glassMat);
+    cabin.position.set(0, 0.85, -0.2);
+    cabin.castShadow = true;
+    group.add(cabin);
+
+    // Rear Outlaw GT Wing
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0x111622, roughness: 0.35, metalness: 0.85 });
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.06, 0.48), wingMat);
+    wing.position.set(0, 1.15, 1.95);
+    group.add(wing);
+
+    // Wheels
+    const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.35, 16);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelPositions = [
+      [-1.08, 0.38, 1.35],
+      [1.08, 0.38, 1.35],
+      [-1.08, 0.38, -1.35],
+      [1.08, 0.38, -1.35]
+    ];
+    wheelPositions.forEach(pos => {
+      const w = new THREE.Mesh(wheelGeo, darkMat);
+      w.position.set(...pos);
+      group.add(w);
+    });
+
+    // Glowing taillights
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xff0033 });
+    [-0.75, 0.75].forEach(tx => {
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.1, 0.1), tailMat);
+      tail.position.set(tx, 0.45, 2.26);
+      group.add(tail);
+    });
+
+    return group;
+  }
+
+  buildSpikeStripMesh() {
+    const group = new THREE.Group();
+    group.name = 'SpikeStrip';
+
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x222a36, metalness: 0.9, roughness: 0.3 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 0.65), baseMat);
+    base.position.y = 0.04;
+    group.add(base);
+
+    const spikeGeo = new THREE.ConeGeometry(0.04, 0.22, 6);
+    const spikeMat = new THREE.MeshStandardMaterial({ color: 0xdde4ec, metalness: 0.95, roughness: 0.1 });
+    for (let i = -1.9; i <= 1.9; i += 0.3) {
+      const spike = new THREE.Mesh(spikeGeo, spikeMat);
+      spike.position.set(i, 0.18, (Math.random() - 0.5) * 0.15);
+      group.add(spike);
+    }
+
+    return group;
+  }
+
+  initInterceptorSuspects() {
+    this.clearInterceptorSuspects();
+
+    const suspectDefs = [
+      { id: 1, name: 'VIPER GT', model: 'viper', color: 0xd91438, dist: 140, speed: 235, x: -2.0, hp: 100, maxHp: 100 },
+      { id: 2, name: 'VENOM GT', model: 'venom', color: 0x00cc66, dist: 350, speed: 255, x: 2.0, hp: 120, maxHp: 120 },
+      { id: 3, name: 'NEMESIS GTR', model: 'nemesis', color: 0x8a2be2, dist: 600, speed: 270, x: 0.0, hp: 150, maxHp: 150 }
+    ];
+
+    this.interceptorSuspects = suspectDefs.map(def => {
+      const mesh = this.buildSuspectVehicleMesh(def.model, def.color);
+      mesh.position.set(def.x, 0.19, -8 - def.dist);
+      if (this.scene) this.scene.add(mesh);
+      return {
+        ...def,
+        busted: false,
+        mesh,
+        yaw: 0.0,
+        spinSpeed: 0.0,
+        targetX: def.x,
+        steerTimer: 0.0,
+        shredded: false
+      };
+    });
+  }
+
+  clearInterceptorSuspects() {
+    if (this.interceptorSuspects && this.interceptorSuspects.length > 0) {
+      this.interceptorSuspects.forEach(s => {
+        if (s.mesh && this.scene) {
+          this.scene.remove(s.mesh);
+        }
+      });
+      this.interceptorSuspects = [];
+    }
+  }
+
+  clearSpikeStrips() {
+    if (this.spikeStrips && this.spikeStrips.length > 0) {
+      this.spikeStrips.forEach(sp => {
+        if (sp.mesh && this.scene) {
+          this.scene.remove(sp.mesh);
+        }
+      });
+      this.spikeStrips = [];
+    }
+  }
+
+  deploySpikeStrip() {
+    if (this.gameMode !== 'INTERCEPTOR' || this.state !== 'RUNNING') return;
+    if (this.spikeStripsAvailable <= 0 || this.spikeCooldown > 0) {
+      this.toast('SPIKE STRIPS DEPLETED OR COOLING DOWN!', 'gold');
+      return;
+    }
+    this.spikeStripsAvailable--;
+    this.spikeCooldown = 3.5;
+    const mesh = this.buildSpikeStripMesh();
+    mesh.position.set(this.player.x, 0.04, -8);
+    if (this.scene) this.scene.add(mesh);
+    this.spikeStrips.push({
+      mesh,
+      x: this.player.x,
+      dist: this.distance
+    });
+
+    if (this.ui.spikesBtn) {
+      this.ui.spikesBtn.textContent = `[Q] SPIKES (${this.spikeStripsAvailable})`;
+    }
+    audio.playPoliceRadio('spikes');
+    this.toast('TACTICAL SPIKE STRIP DEPLOYED!', 'red');
+    this.vibrate(80);
+  }
+
+  toggleSiren() {
+    this.sirenActive = !this.sirenActive;
+    if (this.sirenActive) {
+      audio.startPoliceSiren(0.85);
+      this.toast('POLICE SIREN & STROBES: ACTIVATED', 'cyan');
+    } else {
+      audio.stopPoliceSiren();
+      this.toast('POLICE SIREN: MUTED', 'gold');
+    }
+    if (this.ui.sirenBtn) {
+      this.ui.sirenBtn.textContent = this.sirenActive ? '[E] SIREN: ON' : '[E] SIREN: OFF';
+      this.ui.sirenBtn.style.color = this.sirenActive ? '#00f0ff' : '#8fa0b5';
+    }
+  }
+
+  takedownSuspect(suspect) {
+    if (suspect.busted) return;
+    suspect.busted = true;
+    suspect.hp = 0;
+    this.interceptorTakedowns++;
+    this.slowMoTimer = 0.85;
+    this.timeDilation = 0.35;
+    this.camShake = 0.75;
+    audio.play('fever');
+    audio.playPoliceRadio('takedown');
+    this.vibrate([150, 100, 350]);
+
+    if (this.ui.suspectsCount) {
+      this.ui.suspectsCount.textContent = `${this.interceptorTakedowns}/3 BUSTED`;
+    }
+
+    progression.data.coins += 1000;
+    progression.save();
+    this.toast(`TAKEDOWN CONFIRMED! ${suspect.name} NEUTRALIZED! (${this.interceptorTakedowns}/3) +1,000 CR`, 'gold');
+
+    if (this.interceptorTakedowns >= 3) {
+      progression.data.coins += 2500;
+      progression.save();
+      this.toast('MISSION ACCOMPLISHED! ALL OUTLAWS APPREHENDED! +2,500 CREDITS', 'green');
+      setTimeout(() => {
+        this.gameOver(true, true);
+      }, 700);
+    }
+  }
+
+  getInterceptorTelemetry() {
+    const activeSuspect = this.interceptorSuspects.find(s => !s.busted) || null;
+    return {
+      gameMode: this.gameMode,
+      missionTimeRemaining: parseFloat(Math.max(0, this.interceptorTimer || 0).toFixed(2)),
+      suspectsTotal: this.interceptorSuspects ? this.interceptorSuspects.length : 3,
+      suspectsNeutralized: this.interceptorTakedowns || 0,
+      currentSuspect: activeSuspect ? {
+        id: activeSuspect.id,
+        name: activeSuspect.name,
+        distanceAhead: parseFloat(Math.max(0, activeSuspect.dist - this.distance).toFixed(1)),
+        health: activeSuspect.hp,
+        maxHealth: activeSuspect.maxHp,
+        speed: activeSuspect.speed,
+        isShredded: Boolean(activeSuspect.shredded)
+      } : null,
+      spikeStripsAvailable: this.spikeStripsAvailable || 0,
+      spikeStripsActiveOnTrack: this.spikeStrips ? this.spikeStrips.length : 0,
+      sirenActive: Boolean(this.sirenActive),
+      hasPoliceGear: Boolean(this.policeLightbarGroup)
+    };
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }
@@ -735,7 +1073,12 @@ class RoadRiotGame {
       if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         e.preventDefault();
       }
-      if (e.key === 'e' || e.key === 'E' || e.key === 'f' || e.key === 'F') {
+      if (e.key === 'q' || e.key === 'Q') {
+        this.deploySpikeStrip();
+      }
+      if (this.gameMode === 'INTERCEPTOR' && (e.key === 'e' || e.key === 'E')) {
+        this.toggleSiren();
+      } else if (e.key === 'e' || e.key === 'E' || e.key === 'f' || e.key === 'F') {
         this.triggerKineticEmp();
       }
       if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
@@ -1192,6 +1535,10 @@ class RoadRiotGame {
     cardSprint?.addEventListener('click', selectSprint);
     this.ui.modeTimeAttackBtn?.addEventListener('click', (e) => { e.stopPropagation(); selectTimeAttack(); });
     cardTimeAttack?.addEventListener('click', selectTimeAttack);
+    this.ui.modeInterceptorBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.selectInterceptor(); });
+    this.ui.cardInterceptor?.addEventListener('click', () => this.selectInterceptor());
+    this.ui.spikesBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.deploySpikeStrip(); });
+    this.ui.sirenBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.toggleSiren(); });
 
     this.ui.timeattackCourse2000?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1689,11 +2036,47 @@ class RoadRiotGame {
         this.ghostCarMesh.visible = Boolean(this.activeGhostData && this.activeGhostData.samples?.length > 0);
         this.ghostCarMesh.position.set(0, 0.19, -8);
       }
-    } else {
+    } else if (this.gameMode === 'INTERCEPTOR') {
       if (this.ui.racePosBox) this.ui.racePosBox.classList.add('hidden');
       if (this.ui.timeattackBox) this.ui.timeattackBox.classList.add('hidden');
       if (this.ui.deltaSplitBox) this.ui.deltaSplitBox.classList.add('hidden');
       if (this.ghostCarMesh) this.ghostCarMesh.visible = false;
+      if (this.ui.interceptorBox) this.ui.interceptorBox.classList.remove('hidden');
+      if (this.ui.suspectTrackerBox) this.ui.suspectTrackerBox.classList.remove('hidden');
+      if (this.ui.policeTacticalBox) this.ui.policeTacticalBox.classList.remove('hidden');
+      if (this.ui.interceptorTimer) this.ui.interceptorTimer.textContent = '03:00.00';
+      if (this.ui.suspectsCount) this.ui.suspectsCount.textContent = '0/3 BUSTED';
+      if (this.ui.spikesBtn) this.ui.spikesBtn.textContent = '[Q] SPIKES (2)';
+      if (this.ui.sirenBtn) {
+        this.ui.sirenBtn.textContent = '[E] SIREN: ON';
+        this.ui.sirenBtn.style.color = '#00f0ff';
+      }
+
+      this.interceptorTimer = 180.0;
+      this.interceptorTakedowns = 0;
+      this.spikeStripsAvailable = 2;
+      this.spikeCooldown = 0.0;
+      this.sirenActive = true;
+      this.slowMoTimer = 0.0;
+      this.timeDilation = 1.0;
+      this.rivalCars = [];
+      this.clearSpikeStrips();
+      this.initPoliceLightbar();
+      this.initInterceptorSuspects();
+
+      audio.startPoliceSiren(0.85);
+      audio.playPoliceRadio('dispatch');
+    } else {
+      if (this.ui.racePosBox) this.ui.racePosBox.classList.add('hidden');
+      if (this.ui.timeattackBox) this.ui.timeattackBox.classList.add('hidden');
+      if (this.ui.deltaSplitBox) this.ui.deltaSplitBox.classList.add('hidden');
+      if (this.ui.interceptorBox) this.ui.interceptorBox.classList.add('hidden');
+      if (this.ui.suspectTrackerBox) this.ui.suspectTrackerBox.classList.add('hidden');
+      if (this.ui.policeTacticalBox) this.ui.policeTacticalBox.classList.add('hidden');
+      if (this.ghostCarMesh) this.ghostCarMesh.visible = false;
+      this.removePoliceLightbar();
+      this.clearInterceptorSuspects();
+      this.clearSpikeStrips();
       this.rivalCars = [];
     }
 
@@ -1738,6 +2121,14 @@ class RoadRiotGame {
     } else if (this.gameMode === 'TIME_ATTACK') {
       this.checkpointDistance = 500;
       this.checkpointInterval = 500;
+    } else if (this.gameMode === 'INTERCEPTOR') {
+      this.checkpointDistance = 1000;
+      this.checkpointInterval = 1000;
+      if (!this.policeLightbarGroup) this.initPoliceLightbar();
+      if (!this.interceptorSuspects || this.interceptorSuspects.length === 0) this.initInterceptorSuspects();
+      if (this.ui.interceptorBox) this.ui.interceptorBox.classList.remove('hidden');
+      if (this.ui.suspectTrackerBox) this.ui.suspectTrackerBox.classList.remove('hidden');
+      if (this.ui.policeTacticalBox) this.ui.policeTacticalBox.classList.remove('hidden');
     } else {
       this.checkpointDistance = 380;
       this.checkpointInterval = 850;
@@ -1771,7 +2162,10 @@ class RoadRiotGame {
     }
 
     if (this.ui.gameoverStatusEyebrow) {
-      if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
+      if (this.gameMode === 'INTERCEPTOR') {
+        this.ui.gameoverStatusEyebrow.textContent = isWinner ? 'MISSION ACCOMPLISHED — ALL OUTLAWS APPREHENDED' : `PURSUIT TERMINATED — ${this.interceptorTakedowns}/3 SUSPECTS BUSTED`;
+        this.ui.gameoverStatusEyebrow.style.color = isWinner ? '#00ff88' : '#ff2a44';
+      } else if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
         this.ui.gameoverStatusEyebrow.textContent = isWinner ? `TIME ATTACK — NEW RECORD! (${this.timeAttackCourseLength}M)` : `TIME ATTACK COMPLETE (${this.timeAttackCourseLength}M)`;
         this.ui.gameoverStatusEyebrow.style.color = isWinner ? '#00ff88' : '#00d9ff';
       } else if (isSprintFinish) {
@@ -1783,7 +2177,9 @@ class RoadRiotGame {
       }
     }
     if (this.ui.gameoverStatusTitle) {
-      if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
+      if (this.gameMode === 'INTERCEPTOR') {
+        this.ui.gameoverStatusTitle.textContent = isWinner ? 'INTERCEPTOR HERO' : 'PURSUIT SUSPENDED';
+      } else if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
         this.ui.gameoverStatusTitle.textContent = isWinner ? 'NEW LAP RECORD!' : 'COURSE COMPLETE';
       } else {
         this.ui.gameoverStatusTitle.textContent = isSprintFinish ? (isWinner ? 'VICTORY PODIUM' : 'RACE COMPLETE') : 'DRIVER RECORD';
@@ -2361,6 +2757,15 @@ class RoadRiotGame {
       dt *= 0.45; // 55% slow motion!
       if (this.apexFlowTimer <= 0 && this.ui.apexFlowOverlay) {
         this.ui.apexFlowOverlay.classList.add('hidden');
+      }
+    }
+
+    // Day 18: Takedown Slow-Mo Time Dilation
+    if (this.slowMoTimer > 0) {
+      this.slowMoTimer -= dt;
+      dt *= this.timeDilation;
+      if (this.slowMoTimer <= 0) {
+        this.timeDilation = 1.0;
       }
     }
 
@@ -3491,6 +3896,156 @@ class RoadRiotGame {
         }
         this.gameOver(true, result.isNewRecord);
         return;
+      }
+    }
+
+    // Day 18: Highway Patrol Interceptor Mode Pursuit & Takedown Loop
+    if (this.gameMode === 'INTERCEPTOR') {
+      // 1. Mission Timer
+      this.interceptorTimer = Math.max(0, this.interceptorTimer - dt);
+      if (this.ui.interceptorTimer) {
+        const mins = Math.floor(this.interceptorTimer / 60);
+        const secs = Math.floor(this.interceptorTimer % 60);
+        const ms = Math.floor((this.interceptorTimer % 1) * 100);
+        this.ui.interceptorTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+      }
+
+      if (this.interceptorTimer <= 0) {
+        audio.play('collision');
+        this.toast('MISSION FAILED — OUTLAWS EVADED PURSUIT!', 'red');
+        this.gameOver(false, false);
+        return;
+      }
+
+      // 2. Police Siren Strobe Lightbar & Bullbar Update
+      if (this.policeLightbarGroup && this.policeLightbarGroup.userData) {
+        const strobe = Math.sin(performance.now() * 0.02) > 0;
+        const { sirenRedMesh, sirenBlueMesh, sirenLight } = this.policeLightbarGroup.userData;
+        if (this.sirenActive) {
+          if (sirenRedMesh) sirenRedMesh.visible = strobe;
+          if (sirenBlueMesh) sirenBlueMesh.visible = !strobe;
+          if (sirenLight) {
+            sirenLight.visible = true;
+            sirenLight.color.setHex(strobe ? 0xff0044 : 0x0088ff);
+          }
+        } else {
+          if (sirenRedMesh) sirenRedMesh.visible = false;
+          if (sirenBlueMesh) sirenBlueMesh.visible = false;
+          if (sirenLight) sirenLight.visible = false;
+        }
+      }
+
+      // 3. Spike Strip Cooldown & Active Strips Recycling
+      if (this.spikeCooldown > 0) this.spikeCooldown -= dt;
+      for (let i = this.spikeStrips.length - 1; i >= 0; i--) {
+        const sp = this.spikeStrips[i];
+        const screenZ = -8 + (sp.dist - this.distance);
+        sp.mesh.position.set(sp.x, 0.04, screenZ);
+        if (screenZ > 25) {
+          if (this.scene) this.scene.remove(sp.mesh);
+          this.spikeStrips.splice(i, 1);
+        }
+      }
+
+      // 4. Update Suspect Outlaws
+      let nearestSuspect = null;
+      let minSuspectDist = 99999;
+
+      for (const suspect of this.interceptorSuspects) {
+        if (suspect.busted) {
+          // Busted suspect spinning off to the shoulder
+          if (suspect.mesh) {
+            suspect.x += (suspect.x >= 0 ? 1 : -1) * dt * 2.8;
+            suspect.yaw += dt * 4.5;
+            suspect.mesh.rotation.y = suspect.yaw;
+            const screenZ = -8 - (suspect.dist - this.distance);
+            suspect.mesh.position.set(suspect.x, 0.19, screenZ);
+          }
+          continue;
+        }
+
+        // Active suspect movement
+        suspect.dist += (suspect.speed / 3.6) * dt;
+        const relDist = suspect.dist - this.distance;
+        const screenZ = -8 - relDist;
+
+        if (relDist < minSuspectDist) {
+          minSuspectDist = relDist;
+          nearestSuspect = suspect;
+        }
+
+        // Suspect evasion AI
+        suspect.steerTimer -= dt;
+        if (suspect.steerTimer <= 0) {
+          suspect.steerTimer = 0.8 + Math.random() * 0.9;
+          if (relDist < 55) {
+            suspect.targetX = THREE.MathUtils.clamp((Math.random() - 0.5) * 11.0, -5.5, 5.5);
+          }
+        }
+        suspect.x += (suspect.targetX - suspect.x) * Math.min(1, dt * 3.5);
+
+        // Spinout recovery
+        if (Math.abs(suspect.spinSpeed) > 0.01) {
+          suspect.yaw += suspect.spinSpeed * dt;
+          suspect.spinSpeed *= Math.exp(-dt * 4.0);
+        } else {
+          suspect.yaw *= Math.exp(-dt * 5.0);
+        }
+
+        if (suspect.mesh) {
+          suspect.mesh.position.set(suspect.x, 0.19, screenZ);
+          suspect.mesh.rotation.y = suspect.yaw;
+          suspect.mesh.visible = (screenZ >= -145 && screenZ <= 25);
+        }
+
+        // Spike Strip Contact
+        for (let si = this.spikeStrips.length - 1; si >= 0; si--) {
+          const sp = this.spikeStrips[si];
+          if (Math.abs(suspect.x - sp.x) < 2.2 && Math.abs(suspect.dist - sp.dist) < 3.5) {
+            suspect.hp -= 50;
+            suspect.speed = Math.max(80, suspect.speed * 0.4);
+            suspect.shredded = true;
+            audio.play('collision');
+            audio.playPoliceRadio('spikes');
+            this.toast(`CRITICAL HIT! ${suspect.name} TIRES SHREDDED BY SPIKES!`, 'cyan');
+            if (this.scene) this.scene.remove(sp.mesh);
+            this.spikeStrips.splice(si, 1);
+            if (suspect.hp <= 0) {
+              this.takedownSuspect(suspect);
+            }
+            break;
+          }
+        }
+
+        // PIT Maneuver Ramming Contact
+        const dx = Math.abs(this.player.x - suspect.x);
+        const dz = Math.abs(screenZ - (-8));
+        if (dx < 2.1 && dz < 3.4 && !suspect.busted) {
+          const damage = 35 + Math.floor(Math.random() * 10);
+          suspect.hp -= damage;
+          suspect.spinSpeed = (this.player.x < suspect.x ? 1 : -1) * 8.5;
+          suspect.speed = Math.max(90, suspect.speed - 25);
+          this.camShake = 0.55;
+          audio.play('collision');
+          audio.playPoliceRadio('contact');
+          this.vibrate([80, 50, 150]);
+          this.toast(`PIT MANEUVER HIT! -${damage} HP ON ${suspect.name}`, 'gold');
+
+          if (suspect.hp <= 0) {
+            this.takedownSuspect(suspect);
+          }
+        }
+      }
+
+      // Update HUD Outlaw Target Tracker
+      if (nearestSuspect && this.ui.suspectTracker) {
+        const dM = Math.max(0, Math.round(minSuspectDist));
+        this.ui.suspectTracker.textContent = `${nearestSuspect.name} • ${dM}M`;
+        if (this.ui.suspectHpBar) {
+          const pct = Math.max(0, (nearestSuspect.hp / nearestSuspect.maxHp) * 100);
+          this.ui.suspectHpBar.style.width = `${pct}%`;
+          this.ui.suspectHpBar.style.background = pct > 50 ? '#00ff88' : (pct > 25 ? '#ffb800' : '#ff2a44');
+        }
       }
     }
 

@@ -5,7 +5,7 @@ import {HEROES,MONSTERS,BOSSES,upgradeOffers,branchEffect,ASCENDED_WEAPONS} from
 import {readProgress,saveProgress,buyArmory,buyMastery,KEY,LEGACY_KEY} from '../src/rebuild/progress.js';
 import {solid,clearLine,collide,Navigation} from '../src/rebuild/dungeon.js';
 import {HERO_MODELS,MONSTER_MODELS,modelFor,actorPhase} from '../src/rebuild/model-catalog.js';
-import {ACTIVE_SKILLS,RELICS,RITES,ASCENSIONS,CHAMPION_AFFIXES,AFFIX_KEYS,MASTERY_COSTS,MASTERY_PERKS} from '../src/rebuild/content.js';
+import {ACTIVE_SKILLS,RELICS,RITES,ASCENSIONS,CHAMPION_AFFIXES,AFFIX_KEYS,MASTERY_COSTS,MASTERY_PERKS,RELIC_SETS,RELIC_SET_KEYS} from '../src/rebuild/content.js';
 import {ENEMY_ATTACKS,BOSS_ATTACKS,attacksFor,TELEGRAPHS,telegraphFor} from '../src/rebuild/combat-content.js';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)g.update(1/60);};
 test('complete roster contains eight heroes, twenty-four monsters and three guardians',()=>{assert.equal(Object.keys(HEROES).length,8);assert.equal(Object.values(MONSTERS).filter(e=>!e.boss).length,24);assert.equal(BOSSES.length,3);assert.equal(new Set(Object.values(HEROES).map(h=>h.pattern)).size,8);});
@@ -2091,4 +2091,270 @@ test('Day 17: Biome Advance Persistence — Companion transitions into new biome
   assert(g.companion !== null, 'Companion persisted into new biome');
   assert.equal(g.companion.id, compId, 'Companion instance preserved');
   assert(Math.hypot(g.companion.x - g.player.x, g.companion.z - g.player.z) <= 3.0, 'Companion positioned beside player in new biome');
+});
+
+
+test('Day 18: Relic Sets Registry — All 6 two-piece relic synergy sets defined', () => {
+  assert.equal(RELIC_SET_KEYS.length, 6);
+  const expectedSets = ['immortalFlesh', 'apexPredator', 'eternalPilgrim', 'resonantEchoes', 'elementalCatalyst', 'midasGreed'];
+  for (const key of expectedSets) {
+    const set = RELIC_SETS[key];
+    assert(set, `Missing set ${key}`);
+    assert.equal(set.id, key);
+    assert(set.name.length > 3);
+    assert(set.desc.length > 10);
+    assert.equal(set.relics.length, 2, 'Two-piece relic requirement');
+    for (const r of set.relics) {
+      assert(RELICS[r], `Relic ${r} in set ${key} must exist in RELICS`);
+    }
+  }
+});
+
+test('Day 18: Immortal Flesh Synergy — Blood Vessel + Grave Thread grants +20% HP and +1 extra revive', () => {
+  const g = new Game({hero: 'cinder'});
+  g.spawnTimer = 999;
+  const initialMaxHp = g.player.maxHp;
+
+  // Apply first relic: Blood Vessel (+20 maxHp)
+  g.applyRelic('bloodVessel');
+  assert.equal(g.player.maxHp, initialMaxHp + 20);
+  assert.equal(g.player.relicSets?.immortalFlesh, undefined);
+
+  // Apply second relic: Grave Thread -> Activates Immortal Flesh Synergy!
+  g.applyRelic('graveThread');
+  assert.equal(g.player.relicSets?.immortalFlesh, true, 'Immortal Flesh synergy unlocked');
+  assert(g.player.activeSetSynergies.some(s => s.id === 'immortalFlesh'));
+  assert(g.events.some(e => e.type === 'relicSetBonus' && e.id === 'immortalFlesh'));
+
+  // +20% max HP applied
+  const expectedHp = (initialMaxHp + 20) + Math.round((initialMaxHp + 20) * 0.20);
+  assert.equal(g.player.maxHp, expectedHp);
+  assert.equal(g.player.maxRevives, 2, 'Max revives expanded to 2');
+
+  // Fatal blow 1: Survives via Grave Thread (Revive 1)
+  g.hurt(99999);
+  assert.equal(g.state, 'playing', 'Survives first fatal blow');
+  assert.equal(g.player.revives, 1);
+  assert.equal(g.player.hp, Math.max(1, Math.round(g.player.maxHp * 0.35)));
+
+  // Fatal blow 2: Survives via Immortal Flesh synergy (Revive 2)
+  g.player.invuln = 0;
+  g.hurt(99999);
+  assert.equal(g.state, 'playing', 'Survives second fatal blow via Immortal Flesh extra revive');
+  assert.equal(g.player.revives, 2);
+
+  // Fatal blow 3: Third blow kills player
+  g.player.invuln = 0;
+  g.hurt(99999);
+  assert.equal(g.state, 'dead', 'Player dies after exhausting 2 revives');
+});
+
+test('Day 18: Apex Predator Synergy — Hunter\'s Sigil + Glass Fang grants +25% Crit and +15% Elite/Boss damage', () => {
+  const g = new Game({hero: 'grave'});
+  g.spawnTimer = 999;
+
+  g.applyRelic('hunterSigil');
+  g.applyRelic('glassFang');
+  assert.equal(g.player.relicSets?.apexPredator, true, 'Apex Predator unlocked');
+  assert(g.player.critBonus >= 0.25, 'Granted +25% critical strike chance');
+
+  // Compare damage dealt to regular enemy vs elite (pin rng to prevent random crit variance)
+  g.rng = () => 0.99;
+  const regular = g.spawn('thrall', {x: 0, z: 2});
+  regular.hp = 1000; regular.maxHp = 1000;
+  const regularDmg = g.damage(regular, 100, 'weapon');
+
+  const elite = g.spawn('thrall', {x: 0, z: 2});
+  elite.elite = true;
+  elite.hp = 1000; elite.maxHp = 1000;
+  const eliteDmg = g.damage(elite, 100, 'weapon');
+
+  // Elite takes Hunter Sigil (1.25x) * Apex Predator (1.15x) = 1.4375x
+  const expectedRatio = 1.25 * 1.15;
+  assert(Math.abs((eliteDmg / regularDmg) - expectedRatio) < 0.05, 'Elite takes +43.75% combined hunter & apex damage');
+});
+
+test('Day 18: Eternal Pilgrim Synergy — Pilgrim Boots + Quickwick grants +15% Speed and Dodge Cadence', () => {
+  const g = new Game({hero: 'storm'});
+  g.spawnTimer = 999;
+
+  const baseSpeed = g.player.speed;
+  g.applyRelic('pilgrimBoots'); // +10% speed
+  g.applyRelic('quickwick'); // +15% base attack recovery
+
+  // Unlocks Eternal Pilgrim
+  assert.equal(g.player.relicSets?.eternalPilgrim, true, 'Eternal Pilgrim unlocked');
+  // Base * 1.10 * 1.15
+  assert(g.player.speed >= baseSpeed * 1.25, 'Speed amplified by pilgrim boots and set bonus');
+
+  // Perform dodge
+  assert.equal(g.player.pilgrimCadence, 0);
+  g.dash(0, 1);
+  assert.equal(g.player.pilgrimCadence, 1.2, 'Dodge activates 1.2s pilgrim cadence');
+
+  // Attack cooldown reduced during cadence
+  g.player.fire = 0;
+  const dummy = g.spawn('thrall', {x: 0, z: 2});
+  dummy.hp = 1000;
+  dummy.maxHp = 1000;
+  g.update(1/60);
+  const cooldownWithCadence = g.player.fire;
+
+  // Let cadence expire and compare cooldown
+  g.player.pilgrimCadence = 0;
+  g.player.fire = 0;
+  g.update(1/60);
+  const cooldownWithoutCadence = g.player.fire;
+
+  assert(cooldownWithCadence < cooldownWithoutCadence, 'Attack cadence is 25% faster during pilgrim cadence');
+});
+
+test('Day 18: Resonant Echoes Synergy — Echo Bell + Piercing Nail empowers echo attacks with 99 Pierce & +25% damage', () => {
+  const g = new Game({hero: 'thorn'});
+  g.spawnTimer = 999;
+  g.player.ranks = [0, 0, 0];
+
+  g.applyRelic('echoBell');
+  g.applyRelic('piercingNail');
+  assert.equal(g.player.relicSets?.resonantEchoes, true, 'Resonant Echoes unlocked');
+
+  // Perform normal attack
+  g.bolts = [];
+  const target = {x: 0, z: 5};
+  g.attack(target, 1.0, false);
+  const normalBolt = g.bolts[0];
+  assert.equal(normalBolt.pierce, 3, 'Normal bolt has pierce 2 base + 1 piercing nail = 3');
+
+  // Perform echo attack
+  g.bolts = [];
+  g.attack(target, 1.0, true);
+  const echoBolt = g.bolts[0];
+  assert.equal(echoBolt.pierce, 102, 'Echo bolt has 2 base + 1 + 99 pierce = 102');
+  assert(echoBolt.damage > normalBolt.damage * 0.55 * 1.2, 'Echo bolt damage amplified by +25%');
+});
+
+test('Day 18: Elemental Catalyst Synergy — Ember Oil + Frost Salt triggers 90 damage Thermal Shock on opposing elements', () => {
+  const g = new Game({hero: 'cinder'});
+  g.spawnTimer = 999;
+
+  g.applyRelic('emberOil');
+  g.applyRelic('frostSalt');
+  assert.equal(g.player.relicSets?.elementalCatalyst, true, 'Elemental Catalyst unlocked');
+
+  // Spawn enemy with freeze status
+  const primary = g.spawn('thrall', {x: 0, z: 2});
+  primary.hp = 500; primary.maxHp = 500;
+  primary.freeze = 2.5;
+
+  // Spawn bystander enemy within 4.0m
+  const bystander = g.spawn('thrall', {x: 2.0, z: 2});
+  bystander.hp = 500; bystander.maxHp = 500;
+
+  // Hit frozen target with fire damage
+  g.damage(primary, 20, 'flame');
+
+  // Thermal Shock reaction triggered!
+  assert(g.events.some(ev => ev.type === 'thermalShock' && ev.targetId === primary.id), 'thermalShock event emitted');
+  assert(primary.hp <= 500 - (20 + 90), 'Target took flame hit + 90 Thermal Shock damage');
+  assert(bystander.hp <= 500 - 90, 'Bystander enemy took 90 AoE cryo-fire reaction damage');
+  assert(bystander.freeze > 0, 'Bystander afflicted with freeze');
+  assert(bystander.burn > 0, 'Bystander afflicted with burn');
+});
+
+test('Day 18: Midas Greed Synergy — Gilded Tooth + Soul Magnet triggers Gold Rush & Soul Attraction on coin pickup', () => {
+  const g = new Game({hero: 'plague'});
+  g.spawnTimer = 999;
+
+  g.applyRelic('gildedTooth');
+  g.applyRelic('soulMagnet');
+  assert.equal(g.player.relicSets?.midasGreed, true, 'Midas Greed unlocked');
+
+  // Spawn gold coin at player position and distant soul drops
+  g.loot = [];
+  g.drop('gold', g.player.x, g.player.z, 25);
+  g.drop('xp', g.player.x + 8.0, g.player.z, 50);
+  g.drop('xp', g.player.x - 6.0, g.player.z, 50);
+
+  const distantDrops = g.loot.filter(l => l.kind === 'xp');
+  assert.equal(distantDrops[0].magnet, false);
+
+  // Update simulation: player picks up gold coin
+  g.update(1/60);
+
+  // Midas Greed activates!
+  assert.equal(g.player.midasRush, 4.0, 'Granted 4.0s Midas Rush speed buff');
+  assert(g.events.some(ev => ev.type === 'midasGreedTrigger'), 'midasGreedTrigger event emitted');
+  for (const drop of distantDrops) {
+    assert.equal(drop.magnet, true, 'Distant drops magnetized toward player');
+  }
+});
+
+test('Day 18: Milestone Gate 3 — Comprehensive Ascended Hero Combat Benchmark & Combo Flow Tracking', () => {
+  const allHeroes = ['cinder', 'grave', 'thorn', 'frost', 'bone', 'storm', 'plague', 'bell'];
+  
+  // 1. Benchmark all 8 ascended heroes in active combat simulation
+  for (const hero of allHeroes) {
+    const g = new Game({hero, seed: 1801});
+    g.spawnTimer = 999;
+    g.player.ranks = [3, 3, 0];
+    g.player.cores = 1;
+    assert.equal(g.checkWeaponMorph(), true, `Hero ${hero} morphed weapon`);
+    assert.equal(g.player.ascendedWeapon, true, `Hero ${hero} ascendedWeapon flag set`);
+    assert.equal(g.player.weaponName, ASCENDED_WEAPONS[hero].name, `Hero ${hero} bound ${ASCENDED_WEAPONS[hero].name}`);
+
+    // Spawn enemy swarm and execute attack
+    const e = g.spawn('thrall', {x: g.player.x + 2, z: g.player.z});
+    e.hp = 1000; e.maxHp = 1000;
+    g.attack(e);
+
+    // Verify combat output generated
+    g.update(1/30);
+    assert(e.hp < 1000 || g.bolts.length > 0 || g.zones.length > 0, `Hero ${hero} generated active combat outputs`);
+  }
+
+  // 2. Validate Combo Counter Flow Multipliers (D -> C -> B -> A -> S -> SSS)
+  const gCombo = new Game({hero: 'storm'});
+  gCombo.spawnTimer = 999;
+  assert.equal(gCombo.comboRank, 'D');
+  assert.equal(gCombo.comboMultiplier(), 1.0);
+
+  // Inflict damage to reach Rank C (>= 150)
+  gCombo.comboScore = 160; gCombo.updateComboRank();
+  assert.equal(gCombo.comboRank, 'C');
+  assert.equal(gCombo.comboMultiplier(), 1.0);
+
+  // Rank B (>= 400) -> 1.25x
+  gCombo.comboScore = 420; gCombo.updateComboRank();
+  assert.equal(gCombo.comboRank, 'B');
+  assert.equal(gCombo.comboMultiplier(), 1.25);
+
+  // Rank A (>= 750) -> 1.50x
+  gCombo.comboScore = 780; gCombo.updateComboRank();
+  assert.equal(gCombo.comboRank, 'A');
+  assert.equal(gCombo.comboMultiplier(), 1.50);
+
+  // Rank S (>= 1200) -> 1.80x
+  gCombo.comboScore = 1250; gCombo.updateComboRank();
+  assert.equal(gCombo.comboRank, 'S');
+  assert.equal(gCombo.comboMultiplier(), 1.80);
+
+  // Rank SSS (>= 1800) -> 2.20x
+  gCombo.comboScore = 2100; gCombo.updateComboRank();
+  assert.equal(gCombo.comboRank, 'SSS');
+  assert.equal(gCombo.comboMultiplier(), 2.20);
+
+  // 3. Verify SSS 2.2x multiplier multiplies soul drop yield on kill
+  const victim = gCombo.spawn('thrall', {x: 0, z: 2});
+  victim.hp = 0;
+  gCombo.update(1/60);
+  const xpDrop = gCombo.loot.find(l => l.kind === 'xp');
+  assert(xpDrop, 'XP dropped from victim');
+  // Base xp = 2, SSS multiplier = 2.2 => 4.4
+  assert(xpDrop.value >= 4.4, 'XP soul drop scaled by 2.2x SSS combo multiplier');
+
+  // 4. Verify Combo Decay
+  gCombo.comboDecay = 0;
+  const scoreBefore = gCombo.comboScore;
+  gCombo.update(1/30);
+  assert(gCombo.comboScore < scoreBefore, 'Combo score decays when not attacking');
 });

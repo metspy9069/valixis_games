@@ -130,6 +130,18 @@ class RoadRiotGame {
     this.timeDilation = 1.0;
     this.slowMoTimer = 0.0;
 
+    // Day 19: Elimination Survival Mode State
+    this.eliminationTimer = 30.0;
+    this.eliminationRound = 1;
+    this.eliminationRivals = [];
+    this.eliminationPowerups = [];
+    this.eliminationNextPowerupDist = 120;
+    this.eliminationLastTickSecond = 30;
+    this.activeShield = false;
+    this.shieldMesh = null;
+    this.empActiveTimer = 0.0;
+    this.playerEliminated = false;
+
     // 3D Turntable Drag Rotation (Default hero 3/4 pose facing player)
     this.turntableAngle = 2.45;
     this.isDraggingTurntable = false;
@@ -456,6 +468,18 @@ class RoadRiotGame {
       sirenBtn: document.querySelector('#hud-siren-btn'),
       cardInterceptor: document.querySelector('#mode-card-interceptor'),
       modeInterceptorBtn: document.querySelector('#mode-interceptor-btn'),
+
+      // Day 19: Elimination Survival HUD & Mode Card
+      cardElimination: document.querySelector('#mode-card-elimination'),
+      modeEliminationBtn: document.querySelector('#mode-elimination-btn'),
+      eliminationBox: document.querySelector('#hud-elimination-box'),
+      eliminationTimer: document.querySelector('#hud-elimination-timer'),
+      eliminationSurvivors: document.querySelector('#hud-elimination-survivors'),
+      eliminationRank: document.querySelector('#hud-elimination-rank'),
+      eliminationDanger: document.querySelector('#hud-elimination-danger'),
+      eliminationPowerupBox: document.querySelector('#hud-elimination-powerup-box'),
+      buffShield: document.querySelector('#hud-buff-shield'),
+      buffEmp: document.querySelector('#hud-buff-emp'),
       biomeBtns: document.querySelectorAll('.biome-btn'),
       runDriftPts: document.querySelector('#run-drift-pts'),
       runRampsJumped: document.querySelector('#run-ramps-jumped'),
@@ -954,6 +978,441 @@ class RoadRiotGame {
       spikeStripsActiveOnTrack: this.spikeStrips ? this.spikeStrips.length : 0,
       sirenActive: Boolean(this.sirenActive),
       hasPoliceGear: Boolean(this.policeLightbarGroup)
+    };
+  }
+
+  // --- DAY 19: ELIMINATION SURVIVAL METHODS ---
+  selectElimination() {
+    this.gameMode = 'ELIMINATION';
+    if (this.ui.modeEliminationBtn) {
+      this.ui.modeEliminationBtn.classList.add('active');
+      this.ui.modeEliminationBtn.textContent = 'SELECTED • ELIMINATION';
+    }
+    if (this.ui.modeEndlessBtn) {
+      this.ui.modeEndlessBtn.classList.remove('active');
+      this.ui.modeEndlessBtn.textContent = 'SELECT ENDLESS';
+    }
+    if (this.ui.modeSprintBtn) {
+      this.ui.modeSprintBtn.classList.remove('active');
+      this.ui.modeSprintBtn.textContent = 'SELECT SPRINT';
+    }
+    if (this.ui.modeTimeAttackBtn) {
+      this.ui.modeTimeAttackBtn.classList.remove('active');
+      this.ui.modeTimeAttackBtn.textContent = 'SELECT TIME ATTACK';
+    }
+    if (this.ui.modeInterceptorBtn) {
+      this.ui.modeInterceptorBtn.classList.remove('active');
+      this.ui.modeInterceptorBtn.textContent = 'SELECT INTERCEPTOR';
+    }
+    const cardElimination = document.querySelector('#mode-card-elimination');
+    const cardInterceptor = document.querySelector('#mode-card-interceptor');
+    const cardEndless = document.querySelector('#mode-card-endless');
+    const cardSprint = document.querySelector('#mode-card-sprint');
+    const cardTimeAttack = document.querySelector('#mode-card-timeattack');
+    cardElimination?.style.setProperty('border-color', '#ff9100');
+    cardInterceptor?.style.setProperty('border-color', 'rgba(255, 42, 68, 0.25)');
+    cardEndless?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+    cardSprint?.style.setProperty('border-color', 'rgba(255, 42, 133, 0.25)');
+    cardTimeAttack?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+    this.toast('MODE: ELIMINATION SURVIVAL (8-CAR BATTLE ROYALE)', 'gold');
+  }
+
+  buildRivalVehicleMesh(colorHex = 0xff2a44) {
+    const group = new THREE.Group();
+    // 1. Aerodynamic Rival Supercar Chassis Body
+    const bodyGeo = new THREE.BoxGeometry(1.72, 0.52, 3.8);
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      metalness: 0.85,
+      roughness: 0.18
+    });
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    body.position.y = 0.42;
+    group.add(body);
+
+    // 2. Cabin / Glass Canopy
+    const cabinGeo = new THREE.BoxGeometry(1.36, 0.40, 1.9);
+    const cabinMat = new THREE.MeshStandardMaterial({
+      color: 0x050810,
+      metalness: 0.95,
+      roughness: 0.05
+    });
+    const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+    cabin.position.set(0, 0.76, -0.2);
+    group.add(cabin);
+
+    // 3. Rear GT Racing Wing
+    const wingGeo = new THREE.BoxGeometry(1.64, 0.06, 0.36);
+    const wingMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.5, roughness: 0.5 });
+    const wing = new THREE.Mesh(wingGeo, wingMat);
+    wing.position.set(0, 0.82, 1.55);
+    group.add(wing);
+
+    // 4. Wheels
+    const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 16);
+    wheelGeo.rotateZ(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.8 });
+    const wheelPositions = [
+      [-0.88, 0.32, 1.15],
+      [0.88, 0.32, 1.15],
+      [-0.88, 0.32, -1.15],
+      [0.88, 0.32, -1.15]
+    ];
+    wheelPositions.forEach(p => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(p[0], p[1], p[2]);
+      group.add(w);
+    });
+
+    // 5. Rival Indicator Glow Tag (Floating marker)
+    const tagGeo = new THREE.ConeGeometry(0.18, 0.35, 4);
+    tagGeo.rotateX(Math.PI);
+    const tagMat = new THREE.MeshBasicMaterial({ color: colorHex });
+    const tag = new THREE.Mesh(tagGeo, tagMat);
+    tag.position.set(0, 1.35, 0);
+    group.add(tag);
+
+    return group;
+  }
+
+  initEliminationGrid() {
+    this.clearEliminationGrid();
+    this.eliminationTimer = 30.0;
+    this.eliminationRound = 1;
+    this.eliminationLastTickSecond = 30;
+    this.activeShield = false;
+    this.empActiveTimer = 0.0;
+    this.playerEliminated = false;
+    this.eliminationNextPowerupDist = this.distance + 120;
+
+    const RIVAL_CONFIGS = [
+      { id: 'rival-1', name: 'Apex GTR', color: 0xff2a44, lane: 1.0, baseSpeed: 236 },
+      { id: 'rival-2', name: 'Spectre V8', color: 0xff8800, lane: -1.0, baseSpeed: 232 },
+      { id: 'rival-3', name: 'Venom GT', color: 0x00ff66, lane: 0.0, baseSpeed: 228 },
+      { id: 'rival-4', name: 'Hyperion EV', color: 0x00d9ff, lane: 1.8, baseSpeed: 240 },
+      { id: 'rival-5', name: 'Viper GTS', color: 0xaa00ff, lane: -1.8, baseSpeed: 224 },
+      { id: 'rival-6', name: 'Phantom RS', color: 0xdddddd, lane: 0.8, baseSpeed: 220 },
+      { id: 'rival-7', name: 'Valkyrie GT', color: 0xffd700, lane: -0.8, baseSpeed: 244 }
+    ];
+
+    this.eliminationRivals = RIVAL_CONFIGS.map((cfg, idx) => {
+      const mesh = this.buildRivalVehicleMesh(cfg.color);
+      mesh.name = `EliminationRival_${cfg.name}`;
+      const startDist = this.distance + 15 + idx * 16;
+      mesh.position.set(cfg.lane * 2.8, 0.19, -(startDist - this.distance) - 8);
+      this.scene.add(mesh);
+
+      return {
+        id: cfg.id,
+        name: cfg.name,
+        color: cfg.color,
+        lane: cfg.lane,
+        targetLane: cfg.lane,
+        x: cfg.lane * 2.8,
+        dist: startDist,
+        speed: cfg.baseSpeed,
+        baseSpeed: cfg.baseSpeed,
+        eliminated: false,
+        isEmpDisabled: 0.0,
+        mesh
+      };
+    });
+  }
+
+  clearEliminationGrid() {
+    if (this.eliminationRivals) {
+      this.eliminationRivals.forEach(r => {
+        if (r.mesh) {
+          this.scene.remove(r.mesh);
+          r.mesh.traverse(child => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+              if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+              else child.material.dispose();
+            }
+          });
+        }
+      });
+      this.eliminationRivals = [];
+    }
+    this.removeShieldMesh();
+    this.clearEliminationPowerups();
+  }
+
+  initShieldMesh() {
+    if (this.shieldMesh) return;
+    const geo = new THREE.SphereGeometry(2.35, 20, 20);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.75
+    });
+    this.shieldMesh = new THREE.Mesh(geo, mat);
+    this.shieldMesh.position.set(0, 0.55, 0);
+    if (this.player && this.player.mesh) {
+      this.player.mesh.add(this.shieldMesh);
+    }
+    if (this.ui.buffShield) {
+      this.ui.buffShield.className = 'buff-icon active';
+      this.ui.buffShield.style.borderColor = '#00f0ff';
+      this.ui.buffShield.style.color = '#00f0ff';
+    }
+  }
+
+  removeShieldMesh() {
+    if (this.shieldMesh) {
+      if (this.player && this.player.mesh) {
+        this.player.mesh.remove(this.shieldMesh);
+      }
+      this.shieldMesh.geometry.dispose();
+      this.shieldMesh.material.dispose();
+      this.shieldMesh = null;
+    }
+    if (this.ui.buffShield) {
+      this.ui.buffShield.className = 'buff-icon inactive';
+      this.ui.buffShield.style.borderColor = 'rgba(0, 240, 255, 0.3)';
+      this.ui.buffShield.style.color = '#8fa0b5';
+    }
+  }
+
+  buildPowerupMesh(kind = 'booster') {
+    const group = new THREE.Group();
+    if (kind === 'booster') {
+      const geo = new THREE.OctahedronGeometry(0.85);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        emissive: 0xffaa00,
+        emissiveIntensity: 0.8,
+        metalness: 0.9,
+        roughness: 0.1
+      });
+      group.add(new THREE.Mesh(geo, mat));
+    } else if (kind === 'shield') {
+      const geo = new THREE.SphereGeometry(0.8, 16, 16);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x0088ff,
+        emissiveIntensity: 0.9,
+        transparent: true,
+        opacity: 0.85
+      });
+      group.add(new THREE.Mesh(geo, mat));
+      const ringGeo = new THREE.TorusGeometry(1.15, 0.08, 8, 24);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.name = 'ring';
+      group.add(ring);
+    } else {
+      // emp canister
+      const geo = new THREE.CylinderGeometry(0.45, 0.45, 1.3, 16);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xaa00ff,
+        emissive: 0x8800ff,
+        emissiveIntensity: 0.85,
+        metalness: 0.7
+      });
+      group.add(new THREE.Mesh(geo, mat));
+    }
+    return group;
+  }
+
+  spawnEliminationPowerup(kind, distAhead = 140) {
+    const lanes = [-1.5, -0.75, 0.0, 0.75, 1.5];
+    const lane = lanes[Math.floor(Math.random() * lanes.length)];
+    const mesh = this.buildPowerupMesh(kind);
+    mesh.position.set(lane * 2.8, 0.85, -(distAhead) - 8);
+    this.scene.add(mesh);
+
+    const powerup = {
+      id: `pwr-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      kind,
+      lane,
+      x: lane * 2.8,
+      dist: this.distance + distAhead,
+      collected: false,
+      mesh
+    };
+    this.eliminationPowerups.push(powerup);
+    return powerup;
+  }
+
+  clearEliminationPowerups() {
+    if (this.eliminationPowerups) {
+      this.eliminationPowerups.forEach(p => {
+        if (p.mesh) {
+          this.scene.remove(p.mesh);
+          p.mesh.traverse(child => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+              if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+              else child.material.dispose();
+            }
+          });
+        }
+      });
+      this.eliminationPowerups = [];
+    }
+  }
+
+  collectPowerup(p) {
+    if (p.collected) return;
+    p.collected = true;
+    p.mesh.visible = false;
+    audio.playPowerupPickup(p.kind);
+
+    if (p.kind === 'booster') {
+      this.player.nitro = 100;
+      this.player.speed = Math.max(this.player.speed, 320);
+      this.player.isBoosting = true;
+      this.toast('⚡ SPEED BOOSTER COLLECTED! MAX NITRO ENGAGED', 'gold');
+      this.vibrate([60, 40, 100]);
+    } else if (p.kind === 'shield') {
+      this.activeShield = true;
+      this.initShieldMesh();
+      this.toast('🛡️ KINETIC SHIELD ACTIVATED! 1-HIT DEFLECTION', 'cyan');
+      this.vibrate(80);
+    } else if (p.kind === 'emp') {
+      this.triggerEliminationEmp();
+    }
+  }
+
+  triggerEliminationEmp() {
+    audio.playEmpBlast();
+    this.camShake = 0.65;
+    this.vibrate([120, 60, 200]);
+    this.empActiveTimer = 2.8;
+
+    // Pulse EMP indicator in HUD
+    if (this.ui.buffEmp) {
+      this.ui.buffEmp.className = 'buff-icon active';
+      this.ui.buffEmp.style.borderColor = '#b400ff';
+      this.ui.buffEmp.style.color = '#ff00ff';
+    }
+
+    // Disable all active rival vehicles within 90m
+    let disabledCount = 0;
+    if (this.eliminationRivals) {
+      this.eliminationRivals.forEach(r => {
+        if (!r.eliminated && Math.abs(r.dist - this.distance) <= 90) {
+          r.isEmpDisabled = 2.8;
+          r.speed = Math.min(r.speed, 65); // drastically choke engine
+          disabledCount++;
+        }
+      });
+    }
+    this.toast(`⚡ KINETIC EMP FIRED! ${disabledCount} RIVALS DISABLED`, 'magenta');
+  }
+
+  eliminateLastPlaceVehicle() {
+    // 1. Compile active participants: Player + non-eliminated rivals
+    const activeRivals = this.eliminationRivals.filter(r => !r.eliminated);
+    const allActive = [
+      { isPlayer: true, name: 'Player', dist: this.distance },
+      ...activeRivals.map(r => ({ isPlayer: false, rival: r, name: r.name, dist: r.dist }))
+    ];
+
+    // Sort descending by highway distance
+    allActive.sort((a, b) => b.dist - a.dist);
+    const lastRacer = allActive[allActive.length - 1];
+
+    if (lastRacer.isPlayer) {
+      // Player is in last place -> Player eliminated!
+      this.playerEliminated = true;
+      this.spawnFireballExplosion(this.player.x, 0.5, this.player.mesh.position.z);
+      audio.playEliminationExplosion();
+      this.camShake = 1.0;
+      this.vibrate([200, 100, 400]);
+      this.toast('💥 ELIMINATED! YOU WERE IN LAST PLACE!', 'red');
+      this.gameOver(false, false);
+      return;
+    }
+
+    // A rival is eliminated!
+    const elimRival = lastRacer.rival;
+    elimRival.eliminated = true;
+    const screenZ = -(elimRival.dist - this.distance) - 8;
+    this.spawnFireballExplosion(elimRival.x, 0.5, screenZ);
+    if (elimRival.mesh) elimRival.mesh.visible = false;
+
+    audio.playEliminationExplosion();
+    this.camShake = 0.65;
+    this.vibrate([100, 60, 220]);
+
+    const remainingCount = this.eliminationRivals.filter(r => !r.eliminated).length + 1; // +1 for player
+    this.toast(`🔥 ELIMINATED: ${elimRival.name} DETONATED! (${remainingCount} LEFT)`, 'red');
+
+    // Check Victory Condition: If remaining rivals is 0, player wins!
+    const activeAfter = this.eliminationRivals.filter(r => !r.eliminated);
+    if (activeAfter.length === 0) {
+      this.toast('🏆 CHAMPION! SOLE SURVIVOR OF THE 8-CAR BATTLE!', 'gold');
+      progression.addCoins(5000);
+      this.score += 10000;
+      this.gameOver(true, true);
+      return;
+    }
+
+    // Reset clock for next round (20 seconds)
+    this.eliminationRound++;
+    this.eliminationTimer = 20.0;
+    this.eliminationLastTickSecond = 20;
+  }
+
+  spawnFireballExplosion(x, y, z) {
+    // 3D Fireball sphere blast with expanding ring and particle debris
+    const fireGeo = new THREE.SphereGeometry(2.4, 16, 16);
+    const fireMat = new THREE.MeshBasicMaterial({ color: 0xff4400, wireframe: true, transparent: true, opacity: 0.95 });
+    const fireball = new THREE.Mesh(fireGeo, fireMat);
+    fireball.position.set(x, y + 0.6, z);
+    this.scene.add(fireball);
+
+    let scale = 1.0;
+    const interval = setInterval(() => {
+      scale += 0.45;
+      fireball.scale.set(scale, scale, scale);
+      fireMat.opacity -= 0.12;
+      if (fireMat.opacity <= 0) {
+        clearInterval(interval);
+        this.scene.remove(fireball);
+        fireGeo.dispose();
+        fireMat.dispose();
+      }
+    }, 40);
+
+    if (this.traffic && this.traffic.spawnExplosion) {
+      this.traffic.spawnExplosion(this.scratchVec.set(x, y, z), 0xff2200, 28);
+    }
+  }
+
+  getEliminationTelemetry() {
+    const activeRivals = this.eliminationRivals ? this.eliminationRivals.filter(r => !r.eliminated) : [];
+    const allActive = [
+      { isPlayer: true, name: 'Player', dist: this.distance || 0 },
+      ...activeRivals.map(r => ({ isPlayer: false, name: r.name, dist: r.dist }))
+    ];
+    allActive.sort((a, b) => b.dist - a.dist);
+    const playerRank = allActive.findIndex(a => a.isPlayer) + 1;
+    const totalActive = allActive.length;
+
+    return {
+      gameMode: this.gameMode,
+      eliminationTimer: parseFloat(Math.max(0, this.eliminationTimer || 0).toFixed(2)),
+      eliminationRound: this.eliminationRound || 1,
+      totalInitialRacers: 8,
+      activeRacersCount: totalActive,
+      playerRank,
+      isDangerZone: playerRank === totalActive && totalActive > 1,
+      activeShield: Boolean(this.activeShield),
+      empActive: Boolean(this.empActiveTimer > 0),
+      activePowerupsCount: this.eliminationPowerups ? this.eliminationPowerups.filter(p => !p.collected).length : 0,
+      rivals: (this.eliminationRivals || []).map(r => ({
+        id: r.id,
+        name: r.name,
+        distanceAhead: parseFloat((r.dist - (this.distance || 0)).toFixed(1)),
+        speed: parseFloat(r.speed.toFixed(1)),
+        eliminated: Boolean(r.eliminated),
+        isEmpDisabled: r.isEmpDisabled > 0
+      }))
     };
   }
 
@@ -1496,9 +1955,15 @@ class RoadRiotGame {
       if (this.ui.modeSprintBtn) this.ui.modeSprintBtn.textContent = 'SELECT SPRINT';
       this.ui.modeTimeAttackBtn?.classList.remove('active');
       if (this.ui.modeTimeAttackBtn) this.ui.modeTimeAttackBtn.textContent = 'SELECT TIME ATTACK';
+      this.ui.modeInterceptorBtn?.classList.remove('active');
+      if (this.ui.modeInterceptorBtn) this.ui.modeInterceptorBtn.textContent = 'SELECT INTERCEPTOR';
+      this.ui.modeEliminationBtn?.classList.remove('active');
+      if (this.ui.modeEliminationBtn) this.ui.modeEliminationBtn.textContent = 'SELECT ELIMINATION';
       cardEndless?.style.setProperty('border-color', 'var(--neon-cyan)');
       cardSprint?.style.setProperty('border-color', 'rgba(255, 42, 133, 0.25)');
       cardTimeAttack?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+      this.ui.cardInterceptor?.style.setProperty('border-color', 'rgba(255, 42, 68, 0.25)');
+      this.ui.cardElimination?.style.setProperty('border-color', 'rgba(255, 145, 0, 0.25)');
       this.toast('MODE: ENDLESS HIGHWAY', 'cyan');
     };
     const selectSprint = () => {
@@ -1509,9 +1974,15 @@ class RoadRiotGame {
       if (this.ui.modeEndlessBtn) this.ui.modeEndlessBtn.textContent = 'SELECT ENDLESS';
       this.ui.modeTimeAttackBtn?.classList.remove('active');
       if (this.ui.modeTimeAttackBtn) this.ui.modeTimeAttackBtn.textContent = 'SELECT TIME ATTACK';
+      this.ui.modeInterceptorBtn?.classList.remove('active');
+      if (this.ui.modeInterceptorBtn) this.ui.modeInterceptorBtn.textContent = 'SELECT INTERCEPTOR';
+      this.ui.modeEliminationBtn?.classList.remove('active');
+      if (this.ui.modeEliminationBtn) this.ui.modeEliminationBtn.textContent = 'SELECT ELIMINATION';
       cardSprint?.style.setProperty('border-color', 'var(--neon-magenta)');
       cardEndless?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
       cardTimeAttack?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+      this.ui.cardInterceptor?.style.setProperty('border-color', 'rgba(255, 42, 68, 0.25)');
+      this.ui.cardElimination?.style.setProperty('border-color', 'rgba(255, 145, 0, 0.25)');
       this.toast('MODE: 4-CAR RIVAL SPRINT (1,500M)', 'gold');
     };
     const selectTimeAttack = () => {
@@ -1522,9 +1993,15 @@ class RoadRiotGame {
       if (this.ui.modeEndlessBtn) this.ui.modeEndlessBtn.textContent = 'SELECT ENDLESS';
       this.ui.modeSprintBtn?.classList.remove('active');
       if (this.ui.modeSprintBtn) this.ui.modeSprintBtn.textContent = 'SELECT SPRINT';
+      this.ui.modeInterceptorBtn?.classList.remove('active');
+      if (this.ui.modeInterceptorBtn) this.ui.modeInterceptorBtn.textContent = 'SELECT INTERCEPTOR';
+      this.ui.modeEliminationBtn?.classList.remove('active');
+      if (this.ui.modeEliminationBtn) this.ui.modeEliminationBtn.textContent = 'SELECT ELIMINATION';
       cardTimeAttack?.style.setProperty('border-color', 'var(--neon-cyan)');
       cardEndless?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
       cardSprint?.style.setProperty('border-color', 'rgba(255, 42, 133, 0.25)');
+      this.ui.cardInterceptor?.style.setProperty('border-color', 'rgba(255, 42, 68, 0.25)');
+      this.ui.cardElimination?.style.setProperty('border-color', 'rgba(255, 145, 0, 0.25)');
       updateTimeAttackPbDisplay();
       this.toast(`MODE: TIME ATTACK (${(this.timeAttackCourseLength || 2000).toLocaleString()}M GHOST)`, 'cyan');
     };
@@ -1537,6 +2014,8 @@ class RoadRiotGame {
     cardTimeAttack?.addEventListener('click', selectTimeAttack);
     this.ui.modeInterceptorBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.selectInterceptor(); });
     this.ui.cardInterceptor?.addEventListener('click', () => this.selectInterceptor());
+    this.ui.modeEliminationBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.selectElimination(); });
+    this.ui.cardElimination?.addEventListener('click', () => this.selectElimination());
     this.ui.spikesBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.deploySpikeStrip(); });
     this.ui.sirenBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.toggleSiren(); });
 
@@ -2066,7 +2545,7 @@ class RoadRiotGame {
 
       audio.startPoliceSiren(0.85);
       audio.playPoliceRadio('dispatch');
-    } else {
+    } else if (this.gameMode === 'ELIMINATION') {
       if (this.ui.racePosBox) this.ui.racePosBox.classList.add('hidden');
       if (this.ui.timeattackBox) this.ui.timeattackBox.classList.add('hidden');
       if (this.ui.deltaSplitBox) this.ui.deltaSplitBox.classList.add('hidden');
@@ -2077,6 +2556,30 @@ class RoadRiotGame {
       this.removePoliceLightbar();
       this.clearInterceptorSuspects();
       this.clearSpikeStrips();
+      this.rivalCars = [];
+
+      if (this.ui.eliminationBox) this.ui.eliminationBox.classList.remove('hidden');
+      if (this.ui.eliminationPowerupBox) this.ui.eliminationPowerupBox.classList.remove('hidden');
+      if (this.ui.eliminationTimer) this.ui.eliminationTimer.textContent = '30.0s';
+      if (this.ui.eliminationSurvivors) this.ui.eliminationSurvivors.textContent = '8/8 LEFT';
+      if (this.ui.eliminationRank) this.ui.eliminationRank.textContent = 'POS: 1ST';
+      if (this.ui.eliminationDanger) this.ui.eliminationDanger.classList.add('hidden');
+
+      this.initEliminationGrid();
+    } else {
+      if (this.ui.racePosBox) this.ui.racePosBox.classList.add('hidden');
+      if (this.ui.timeattackBox) this.ui.timeattackBox.classList.add('hidden');
+      if (this.ui.deltaSplitBox) this.ui.deltaSplitBox.classList.add('hidden');
+      if (this.ui.interceptorBox) this.ui.interceptorBox.classList.add('hidden');
+      if (this.ui.suspectTrackerBox) this.ui.suspectTrackerBox.classList.add('hidden');
+      if (this.ui.policeTacticalBox) this.ui.policeTacticalBox.classList.add('hidden');
+      if (this.ui.eliminationBox) this.ui.eliminationBox.classList.add('hidden');
+      if (this.ui.eliminationPowerupBox) this.ui.eliminationPowerupBox.classList.add('hidden');
+      if (this.ghostCarMesh) this.ghostCarMesh.visible = false;
+      this.removePoliceLightbar();
+      this.clearInterceptorSuspects();
+      this.clearSpikeStrips();
+      this.clearEliminationGrid();
       this.rivalCars = [];
     }
 
@@ -2113,6 +2616,8 @@ class RoadRiotGame {
     // Calibrate Checkpoint Distance:
     // Sprint Mode: Exactly halfway through the 1,500m race (750m)!
     // Time Attack Mode: Sector checkpoints every 500m!
+    // Interceptor Mode: 1000m checkpoints
+    // Elimination Mode: Survival battle, 1500m milestone markers
     // Endless Mode: Quick to reach (380m, ~12-15s), repeats every 850m!
     if (this.gameMode === 'SPRINT') {
       this.sprintTargetDistance = 1500;
@@ -2129,6 +2634,12 @@ class RoadRiotGame {
       if (this.ui.interceptorBox) this.ui.interceptorBox.classList.remove('hidden');
       if (this.ui.suspectTrackerBox) this.ui.suspectTrackerBox.classList.remove('hidden');
       if (this.ui.policeTacticalBox) this.ui.policeTacticalBox.classList.remove('hidden');
+    } else if (this.gameMode === 'ELIMINATION') {
+      this.checkpointDistance = 1500;
+      this.checkpointInterval = 1500;
+      if (!this.eliminationRivals || this.eliminationRivals.length === 0) this.initEliminationGrid();
+      if (this.ui.eliminationBox) this.ui.eliminationBox.classList.remove('hidden');
+      if (this.ui.eliminationPowerupBox) this.ui.eliminationPowerupBox.classList.remove('hidden');
     } else {
       this.checkpointDistance = 380;
       this.checkpointInterval = 850;
@@ -2165,6 +2676,10 @@ class RoadRiotGame {
       if (this.gameMode === 'INTERCEPTOR') {
         this.ui.gameoverStatusEyebrow.textContent = isWinner ? 'MISSION ACCOMPLISHED — ALL OUTLAWS APPREHENDED' : `PURSUIT TERMINATED — ${this.interceptorTakedowns}/3 SUSPECTS BUSTED`;
         this.ui.gameoverStatusEyebrow.style.color = isWinner ? '#00ff88' : '#ff2a44';
+      } else if (this.gameMode === 'ELIMINATION') {
+        const rank = this.getEliminationTelemetry ? this.getEliminationTelemetry().playerRank : 1;
+        this.ui.gameoverStatusEyebrow.textContent = isWinner ? 'VICTORY — 8-CAR BATTLE CHAMPION' : `ELIMINATED — POSITION ${rank}/8`;
+        this.ui.gameoverStatusEyebrow.style.color = isWinner ? '#00ff88' : '#ff2a44';
       } else if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
         this.ui.gameoverStatusEyebrow.textContent = isWinner ? `TIME ATTACK — NEW RECORD! (${this.timeAttackCourseLength}M)` : `TIME ATTACK COMPLETE (${this.timeAttackCourseLength}M)`;
         this.ui.gameoverStatusEyebrow.style.color = isWinner ? '#00ff88' : '#00d9ff';
@@ -2179,6 +2694,8 @@ class RoadRiotGame {
     if (this.ui.gameoverStatusTitle) {
       if (this.gameMode === 'INTERCEPTOR') {
         this.ui.gameoverStatusTitle.textContent = isWinner ? 'INTERCEPTOR HERO' : 'PURSUIT SUSPENDED';
+      } else if (this.gameMode === 'ELIMINATION') {
+        this.ui.gameoverStatusTitle.textContent = isWinner ? 'CHAMPION PODIUM' : 'ELIMINATED!';
       } else if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
         this.ui.gameoverStatusTitle.textContent = isWinner ? 'NEW LAP RECORD!' : 'COURSE COMPLETE';
       } else {
@@ -4046,6 +4563,160 @@ class RoadRiotGame {
           this.ui.suspectHpBar.style.width = `${pct}%`;
           this.ui.suspectHpBar.style.background = pct > 50 ? '#00ff88' : (pct > 25 ? '#ffb800' : '#ff2a44');
         }
+      }
+    }
+
+    // Day 19: Elimination Survival Mode Loop
+    if (this.gameMode === 'ELIMINATION') {
+      // 1. Ticking Countdown Clock
+      this.eliminationTimer = Math.max(0, this.eliminationTimer - dt);
+
+      // Audio countdown urgency (beeps at each second for <= 5 seconds)
+      const currentSec = Math.ceil(this.eliminationTimer);
+      if (currentSec <= 5 && currentSec > 0 && currentSec !== this.eliminationLastTickSecond) {
+        this.eliminationLastTickSecond = currentSec;
+        const urgency = (6 - currentSec) / 5; // 0.2 to 1.0
+        audio.playEliminationCountdown(urgency);
+        this.vibrate(50);
+      }
+
+      // Update timer HUD
+      if (this.ui.eliminationTimer) {
+        this.ui.eliminationTimer.textContent = `${this.eliminationTimer.toFixed(1)}s`;
+        if (this.eliminationTimer <= 5.0) {
+          this.ui.eliminationTimer.style.color = '#ff0033';
+          this.ui.eliminationTimer.style.textShadow = '0 0 10px #ff0033';
+        } else {
+          this.ui.eliminationTimer.style.color = '#ff3b30';
+          this.ui.eliminationTimer.style.textShadow = 'none';
+        }
+      }
+
+      // Timer Expiration: Eliminate the lowest vehicle!
+      if (this.eliminationTimer <= 0) {
+        this.eliminateLastPlaceVehicle();
+      }
+
+      // 2. EMP Active Timer Decays
+      if (this.empActiveTimer > 0) {
+        this.empActiveTimer -= dt;
+        if (this.empActiveTimer <= 0 && this.ui.buffEmp) {
+          this.ui.buffEmp.className = 'buff-icon inactive';
+          this.ui.buffEmp.style.borderColor = 'rgba(180, 0, 255, 0.3)';
+          this.ui.buffEmp.style.color = '#8fa0b5';
+        }
+      }
+
+      // 3. Update Rivals: Physics, Overtaking AI, EMP Status
+      if (!this.eliminationRivals || this.eliminationRivals.length === 0) {
+        this.initEliminationGrid();
+      }
+
+      for (let i = 0; i < this.eliminationRivals.length; i++) {
+        const rival = this.eliminationRivals[i];
+        if (rival.eliminated) {
+          if (rival.mesh) rival.mesh.visible = false;
+          continue;
+        }
+
+        // Handle EMP Choke
+        if (rival.isEmpDisabled > 0) {
+          rival.isEmpDisabled -= dt;
+          rival.speed = Math.max(55, rival.speed - dt * 120);
+        } else {
+          // Accelerate back to base speed + dynamic race variance
+          const targetSpeed = rival.baseSpeed + Math.sin(this.distance * 0.01 + i) * 12;
+          rival.speed += (targetSpeed - rival.speed) * Math.min(1, dt * 2.5);
+        }
+
+        // Advance rival distance
+        rival.dist += (rival.speed * (1000 / 3600)) * dt;
+
+        // Smooth lane change toward target lane
+        rival.x += (rival.targetLane * 2.8 - rival.x) * Math.min(1, dt * 3.5);
+
+        // Position rival mesh on screen relative to player
+        const screenZ = -(rival.dist - this.distance) - 8;
+        if (rival.mesh) {
+          rival.mesh.position.set(rival.x, 0.19, screenZ);
+          rival.mesh.visible = (screenZ < 25 && screenZ > -220);
+
+          // Subtle steering tilt
+          rival.mesh.rotation.y = (rival.targetLane * 2.8 - rival.x) * 0.08;
+        }
+
+        // Periodic lane switching AI
+        if (Math.random() < 0.015) {
+          const lanes = [-1.5, -0.75, 0.0, 0.75, 1.5];
+          rival.targetLane = lanes[Math.floor(Math.random() * lanes.length)];
+        }
+      }
+
+      // 4. Update Live Rankings & HUD
+      const activeRivals = this.eliminationRivals.filter(r => !r.eliminated);
+      const allActive = [
+        { isPlayer: true, name: 'Player', dist: this.distance },
+        ...activeRivals.map(r => ({ isPlayer: false, name: r.name, dist: r.dist }))
+      ];
+      allActive.sort((a, b) => b.dist - a.dist);
+      const playerRank = allActive.findIndex(a => a.isPlayer) + 1;
+      const totalActive = allActive.length;
+
+      if (this.ui.eliminationRank) {
+        const suffixes = ['ST', 'ND', 'RD', 'TH', 'TH', 'TH', 'TH', 'TH'];
+        this.ui.eliminationRank.textContent = `POS: ${playerRank}${suffixes[playerRank - 1] || 'TH'}`;
+        this.ui.eliminationRank.style.color = playerRank === 1 ? '#00ff88' : (playerRank === totalActive ? '#ff2a44' : '#ffb800');
+      }
+      if (this.ui.eliminationSurvivors) {
+        this.ui.eliminationSurvivors.textContent = `${totalActive}/8 LEFT`;
+      }
+      if (this.ui.eliminationDanger) {
+        if (playerRank === totalActive && totalActive > 1) {
+          this.ui.eliminationDanger.classList.remove('hidden');
+        } else {
+          this.ui.eliminationDanger.classList.add('hidden');
+        }
+      }
+
+      // 5. Spawn Dynamic Survival Power-Ups on Highway
+      if (this.distance >= this.eliminationNextPowerupDist) {
+        const kinds = ['booster', 'shield', 'emp'];
+        const chosenKind = kinds[Math.floor(Math.random() * kinds.length)];
+        this.spawnEliminationPowerup(chosenKind, 130);
+        this.eliminationNextPowerupDist = this.distance + 140 + Math.random() * 40;
+      }
+
+      // 6. Update Power-Ups (Rotation, Bobbing, Collision Detection)
+      for (let pi = this.eliminationPowerups.length - 1; pi >= 0; pi--) {
+        const p = this.eliminationPowerups[pi];
+        if (p.collected) {
+          if (p.mesh) p.mesh.visible = false;
+          continue;
+        }
+
+        const screenZ = -(p.dist - this.distance) - 8;
+        if (p.mesh) {
+          p.mesh.position.set(p.x, 0.85 + Math.sin(performance.now() * 0.005) * 0.25, screenZ);
+          p.mesh.rotation.y += dt * 3.0;
+          p.mesh.visible = (screenZ < 25 && screenZ > -220);
+        }
+
+        // Collection detection
+        if (Math.abs(this.player.x - p.x) < 1.75 && Math.abs(screenZ - (-8)) < 2.5) {
+          this.collectPowerup(p);
+        }
+
+        // Despawn passed power-ups
+        if (screenZ > 30) {
+          if (p.mesh) this.scene.remove(p.mesh);
+          this.eliminationPowerups.splice(pi, 1);
+        }
+      }
+
+      // 7. Shield Mesh Animation
+      if (this.shieldMesh) {
+        this.shieldMesh.rotation.y += dt * 2.5;
+        this.shieldMesh.rotation.x += dt * 1.2;
       }
     }
 

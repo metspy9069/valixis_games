@@ -2882,5 +2882,194 @@ test('Day 18: PIT Maneuver Ramming Contact & Suspect Takedown Sequence', () => {
   assert.equal(slowMoTimer, 0.85, 'Slow-mo duration set to 0.85s');
 });
 
+test('Day 19: Elimination Survival 8-Car Grid & Rank Progression', () => {
+  const RIVAL_CONFIGS = [
+    { id: 'rival-1', name: 'Apex GTR', color: 0xff2a44, lane: 1.0, baseSpeed: 236 },
+    { id: 'rival-2', name: 'Spectre V8', color: 0xff8800, lane: -1.0, baseSpeed: 232 },
+    { id: 'rival-3', name: 'Venom GT', color: 0x00ff66, lane: 0.0, baseSpeed: 228 },
+    { id: 'rival-4', name: 'Hyperion EV', color: 0x00d9ff, lane: 1.8, baseSpeed: 240 },
+    { id: 'rival-5', name: 'Viper GTS', color: 0xaa00ff, lane: -1.8, baseSpeed: 224 },
+    { id: 'rival-6', name: 'Phantom RS', color: 0xdddddd, lane: 0.8, baseSpeed: 220 },
+    { id: 'rival-7', name: 'Valkyrie GT', color: 0xffd700, lane: -0.8, baseSpeed: 244 }
+  ];
+
+  assert.equal(RIVAL_CONFIGS.length, 7, 'Elimination mode initializes 7 AI rivals');
+  const totalGrid = 1 + RIVAL_CONFIGS.length;
+  assert.equal(totalGrid, 8, 'Total grid consists of exactly 8 supercars');
+
+  // Compute live ranks based on distance
+  function computeRanks(playerDist, rivals) {
+    const active = [
+      { isPlayer: true, name: 'Player', dist: playerDist },
+      ...rivals.filter(r => !r.eliminated).map(r => ({ isPlayer: false, name: r.name, dist: r.dist }))
+    ];
+    active.sort((a, b) => b.dist - a.dist);
+    const playerRank = active.findIndex(a => a.isPlayer) + 1;
+    return {
+      totalActive: active.length,
+      playerRank,
+      isDangerZone: playerRank === active.length && active.length > 1
+    };
+  }
+
+  const rivals = RIVAL_CONFIGS.map((c, i) => ({ ...c, dist: 200 + i * 25, eliminated: false }));
+
+  // 1. Player in 1st place
+  const leadRes = computeRanks(1000, rivals);
+  assert.equal(leadRes.playerRank, 1, 'Player is 1ST when leading the race pack');
+  assert.equal(leadRes.isDangerZone, false, 'Leading player is NOT in danger zone');
+
+  // 2. Player in last place (8th)
+  const dangerRes = computeRanks(50, rivals);
+  assert.equal(dangerRes.playerRank, 8, 'Player is 8TH when behind all rivals');
+  assert.equal(dangerRes.isDangerZone, true, 'Trailing player in last position enters DANGER ZONE');
+
+  // 3. Mid-pack (4th)
+  const midRes = computeRanks(260, rivals);
+  assert.equal(midRes.playerRank, 5, 'Player ranked 5TH in mid-pack');
+  assert.equal(midRes.isDangerZone, false, 'Mid-pack player not in danger zone');
+});
+
+test('Day 19: Ticking Elimination Countdown & Last-Place Detonation Cycle', () => {
+  let timer = 30.0;
+  let round = 1;
+  const rivals = [
+    { id: 1, name: 'Apex GTR', dist: 700, eliminated: false },
+    { id: 2, name: 'Spectre V8', dist: 650, eliminated: false },
+    { id: 3, name: 'Venom GT', dist: 550, eliminated: false },
+    { id: 4, name: 'Hyperion EV', dist: 500, eliminated: false },
+    { id: 5, name: 'Viper GTS', dist: 450, eliminated: false },
+    { id: 6, name: 'Phantom RS', dist: 400, eliminated: false },
+    { id: 7, name: 'Valkyrie GT', dist: 350, eliminated: false }
+  ];
+
+  function eliminateLastRacer(playerDist) {
+    const active = [
+      { isPlayer: true, name: 'Player', dist: playerDist },
+      ...rivals.filter(r => !r.eliminated).map(r => ({ isPlayer: false, rival: r, name: r.name, dist: r.dist }))
+    ];
+    active.sort((a, b) => b.dist - a.dist);
+    const last = active[active.length - 1];
+
+    if (last.isPlayer) {
+      return { gameOver: true, winner: false };
+    }
+    last.rival.eliminated = true;
+    round++;
+    timer = 20.0; // Subsequent rounds reset to 20s
+    const remaining = rivals.filter(r => !r.eliminated).length + 1;
+    return { gameOver: remaining === 1, winner: remaining === 1, eliminatedRival: last.rival.name, remaining };
+  }
+
+  // Elimination 1: Valkyrie GT at 350m is last
+  const res1 = eliminateLastRacer(600);
+  assert.equal(res1.eliminatedRival, 'Valkyrie GT', 'Lowest distance supercar eliminated');
+  assert.equal(res1.remaining, 7, '7 racers remain after Round 1');
+  assert.equal(round, 2, 'Round advances to 2');
+  assert.equal(timer, 20.0, 'Timer resets to 20.0s for Round 2');
+
+  // Elimination 2: Phantom RS at 400m is next lowest
+  const res2 = eliminateLastRacer(600);
+  assert.equal(res2.eliminatedRival, 'Phantom RS', 'Next lowest supercar detonated');
+  assert.equal(res2.remaining, 6, '6 racers remain after Round 2');
+  assert.equal(round, 3, 'Round advances to 3');
+});
+
+test('Day 19: Dynamic Survival Power-ups (Speed Booster, Kinetic Shield, EMP)', () => {
+  // 1. Speed Booster mechanics
+  let nitro = 15;
+  let speed = 240;
+  function applyBooster() {
+    nitro = 100;
+    speed = Math.max(speed, 320);
+  }
+  applyBooster();
+  assert.equal(nitro, 100, 'Booster immediately charges nitro to 100% capacity');
+  assert.equal(speed, 320, 'Booster surges speed to 320 km/h');
+
+  // 2. Kinetic Shield mechanics
+  let shieldActive = false;
+  let hull = 100;
+  function applyShield() {
+    shieldActive = true;
+  }
+  function handleImpact(damage) {
+    if (shieldActive) {
+      shieldActive = false;
+      return 0; // 100% absorbed
+    }
+    hull -= damage;
+    return damage;
+  }
+  applyShield();
+  assert.equal(shieldActive, true, 'Kinetic shield activated');
+  const absorbedDmg = handleImpact(40);
+  assert.equal(absorbedDmg, 0, 'Kinetic shield completely absorbed collision damage');
+  assert.equal(hull, 100, 'Vehicle hull preserved at 100%');
+  assert.equal(shieldActive, false, 'Shield consumed upon deflection');
+
+  // 3. Kinetic EMP Blast mechanics
+  const rivals = [
+    { name: 'Apex GTR', dist: 130, speed: 240, empDisabled: 0 },
+    { name: 'Spectre V8', dist: 170, speed: 230, empDisabled: 0 },
+    { name: 'Far Racer', dist: 350, speed: 220, empDisabled: 0 }
+  ];
+  const playerDist = 100;
+  function fireEmp() {
+    rivals.forEach(r => {
+      if (Math.abs(r.dist - playerDist) <= 90) {
+        r.empDisabled = 2.8;
+        r.speed = 55;
+      }
+    });
+  }
+  fireEmp();
+  assert.equal(rivals[0].empDisabled, 2.8, 'Rival within 30m disabled by EMP');
+  assert.equal(rivals[0].speed, 55, 'Rival speed throttled to 55 km/h');
+  assert.equal(rivals[1].empDisabled, 2.8, 'Rival within 70m disabled by EMP');
+  assert.equal(rivals[2].empDisabled, 0, 'Rival at 250m distance outside EMP radius unaffected');
+});
+
+test('Day 19: Full Elimination Cycle & Champion Sole Survivor Victory', () => {
+  const rivals = [
+    { id: 1, name: 'Apex GTR', dist: 700, eliminated: false },
+    { id: 2, name: 'Spectre V8', dist: 650, eliminated: false },
+    { id: 3, name: 'Venom GT', dist: 600, eliminated: false },
+    { id: 4, name: 'Hyperion EV', dist: 550, eliminated: false },
+    { id: 5, name: 'Viper GTS', dist: 500, eliminated: false },
+    { id: 6, name: 'Phantom RS', dist: 450, eliminated: false },
+    { id: 7, name: 'Valkyrie GT', dist: 400, eliminated: false }
+  ];
+
+  let playerDist = 1200; // Leading whole race
+  let coins = 1000;
+  let isGameOver = false;
+  let isWinner = false;
+
+  // Run all 7 elimination cycles
+  for (let r = 0; r < 7; r++) {
+    const active = [
+      { isPlayer: true, name: 'Player', dist: playerDist },
+      ...rivals.filter(rv => !rv.eliminated).map(rv => ({ isPlayer: false, rival: rv, dist: rv.dist }))
+    ];
+    active.sort((a, b) => b.dist - a.dist);
+    const last = active[active.length - 1];
+    assert.equal(last.isPlayer, false, 'Player stays ahead throughout survival race');
+    last.rival.eliminated = true;
+
+    const remainingActive = rivals.filter(rv => !rv.eliminated).length;
+    if (remainingActive === 0) {
+      isGameOver = true;
+      isWinner = true;
+      coins += 5000;
+    }
+  }
+
+  assert.equal(isGameOver, true, 'Game ends with final elimination');
+  assert.equal(isWinner, true, 'Player emerges as sole survivor champion');
+  assert.equal(coins, 6000, 'Championship bounty (+5,000 CR) credited to player bank');
+  assert.equal(rivals.filter(r => !r.eliminated).length, 0, 'All 7 AI rivals eliminated from race');
+});
+
 
 

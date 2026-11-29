@@ -1862,6 +1862,129 @@ class RoadAudioEngine {
     } catch (e) {}
   }
 
+  // Day 19: Elimination Survival Sound Synthesis (Countdown, Fireball Explosion, EMP, Power-ups)
+  playEliminationCountdown(urgency = 0) {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = urgency > 0.5 ? 'triangle' : 'sine';
+      const baseFreq = 520 + Math.min(1, urgency) * 440; // 520Hz up to 960Hz in danger zone
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.08);
+
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    } catch (e) {}
+  }
+
+  playEliminationExplosion() {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      // 1. Heavy Sub-Bass Detonation Shockwave
+      const subOsc = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(150, now);
+      subOsc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+
+      subGain.gain.setValueAtTime(0.45, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.70);
+
+      subOsc.connect(subGain);
+      subGain.connect(this.sfxGain);
+      subOsc.start(now);
+      subOsc.stop(now + 0.72);
+
+      // 2. Fiery Noise Crackle & Shockwave Blast
+      const bufferSize = Math.floor(this.ctx.sampleRate * 0.75);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(120, now + 0.65);
+
+      const noiseGain = this.ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.35, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(this.sfxGain);
+      noise.start(now);
+      noise.stop(now + 0.75);
+    } catch (e) {}
+  }
+
+  playEmpBlast() {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      // Electromagnetic Shockwave sweep
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(1400, now);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.38);
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = 5.0;
+      filter.frequency.setValueAtTime(1600, now);
+      filter.frequency.exponentialRampToValueAtTime(200, now + 0.38);
+
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.40);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.42);
+    } catch (e) {}
+  }
+
+  playPowerupPickup(kind = 'booster') {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const notes = kind === 'shield'
+        ? [523.25, 659.25, 1046.50] // C5, E5, C6 (crystal bell)
+        : (kind === 'emp'
+            ? [349.23, 698.46, 1396.91] // F4, F5, F6 (electric chord)
+            : [440.00, 554.37, 659.25, 880.00]); // A4, C#5, E5, A5 (turbo rise)
+
+      notes.forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = kind === 'emp' ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+
+        gain.gain.setValueAtTime(0.14, now + idx * 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.18);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(now + idx * 0.05);
+        osc.stop(now + idx * 0.05 + 0.20);
+      });
+    } catch (e) {}
+  }
+
   updateDraftingVortex(chargePct) {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;

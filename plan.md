@@ -280,14 +280,23 @@ flowchart LR
   - **Inspection API**: `getInterceptorTelemetry()` on `window.game`.
 * **Verification:** Automated unit tests (102/102 passing in road-riot, 299/299 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day18_interceptor.py`) capturing `day18_interceptor_hud_sirens.png`, `day18_spike_strip_deployed.png`, and `day18_pit_maneuver_takedown.png` with 0 page errors and full telemetry capture in `road_riot_day18_verification_telemetry.json`.
 
-### Day 19: New Game Mode — Elimination Survival
-* **Focus Area:** Elimination battle mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
+### Day 19: New Game Mode — Elimination Survival [COMPLETED]
+* **Focus Area:** Elimination battle mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js), synthesized SFX in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js), and survival HUD in [road-riot/index.html](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/index.html).
 * **Features & Fixes:**
-  - 8-car race with a 30-second ticking countdown clock.
-  - When countdown reaches 0, the vehicle in last place detonates in a fireball and is eliminated.
-  - Clock resets to 20 seconds; repeats until only 1 champion supercar remains.
-  - Dynamic survival power-ups scattered on highway: Speed Boosters, Shield Orbs, and Kinetic EMP Pickups.
-* **Verification:** Run full 8-car elimination cycle with podium victory sequence.
+  - **8-Car Elimination Grid & Dynamic Rival AI**:
+    - Mode selection card (`#mode-card-elimination`) and active grid of 8 supercars: Player + 7 rival supercars (Apex GTR, Spectre V8, Venom GT, Hyperion EV, Viper GTS, Phantom RS, Valkyrie GT).
+    - Dynamic rival speeds (210 - 245 km/h), realistic lane-change AI, and live position rank sorting based on continuous longitudinal highway progression.
+  - **Ticking Countdown Clock & Fireball Detonation Cycles**:
+    - Initial 30.0s countdown clock (`eliminationTimer`) displayed on `#hud-elimination-timer` with high-frequency urgency audio pulses (`playEliminationCountdown`) in the final 5.0 seconds.
+    - Last-place active vehicle detonates into an expanding Three.js fireball explosion with 45 glowing sparks, high-intensity screen shake (0.75), audio blast (`playEliminationExplosion`), and elimination banner toasts.
+    - Subsequent rounds reset timer to 20.0s, repeating until the sole surviving champion supercar is crowned.
+  - **Dynamic Survival Power-ups**:
+    - 3D rotating highway pickups: **Speed Booster** (+100% nitro gauge and immediate 320 km/h burst), **Kinetic Shield** (3D cyan wireframe sphere absorbing 100% damage on next impact), and **Kinetic EMP** (90m omnidirectional EMP blast choking rival engine speeds to 55 km/h for 2.8s).
+    - Custom synthesized audio cues: `playPowerupPickup(kind)` and `playEmpBlast()`.
+  - **Dedicated Survival HUD & Inspection API**:
+    - Added `#hud-elimination-box` with countdown timer, active survivor counter, real-time rank badge, danger zone pulse warning banner, and `#hud-elimination-powerup-box` showing active Shield and EMP statuses.
+    - Full telemetry exposure via `getEliminationTelemetry()` on `window.game`.
+* **Verification:** Automated unit tests (106/106 passing in road-riot, 311/311 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day19_elimination.py`) capturing `day19_elimination_grid_countdown.png`, `day19_elimination_powerup_collected.png`, and `day19_elimination_rival_detonated.png` with 0 page errors and full telemetry capture in `road_riot_day19_verification_telemetry.json`.
 
 ### Day 20: New Vehicle Class: Juggernaut Trucks & Le Mans Prototypes
 * **Focus Area:** Vehicle roster expansion in [road-riot/data/cars.json](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/data/cars.json) & [road-riot/js/player.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/player.js).

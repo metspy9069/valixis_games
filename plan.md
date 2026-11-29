@@ -298,14 +298,21 @@ flowchart LR
     - Full telemetry exposure via `getEliminationTelemetry()` on `window.game`.
 * **Verification:** Automated unit tests (106/106 passing in road-riot, 311/311 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day19_elimination.py`) capturing `day19_elimination_grid_countdown.png`, `day19_elimination_powerup_collected.png`, and `day19_elimination_rival_detonated.png` with 0 page errors and full telemetry capture in `road_riot_day19_verification_telemetry.json`.
 
-### Day 20: New Vehicle Class: Juggernaut Trucks & Le Mans Prototypes
-* **Focus Area:** Vehicle roster expansion in [road-riot/data/cars.json](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/data/cars.json) & [road-riot/js/player.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/player.js).
+### Day 20: New Vehicle Class: Juggernaut Trucks & Le Mans Prototypes [COMPLETED]
+* **Focus Area:** Vehicle roster expansion in [road-riot/data/cars.json](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/data/cars.json) & [road-riot/js/player.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/player.js), 3D Showroom previews in [road-riot/js/car-previews.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/car-previews.js), and heavy engine acoustic profiles in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js).
 * **Features & Fixes:**
-  - Add **Valixis Titan Juggernaut** (6x6 heavy armored battle truck, high ramming force, impenetrable hull).
-  - Add **Valixis Apex Le Mans Prototype (LMP1)** (Ultra-lightweight aerodynamic carbon prototype, max cornering grip).
-  - Create vector SVG previews for new vehicles in [road-riot/js/car-previews.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/car-previews.js).
-  - Add custom tuning upgrades and engine profiles for both new vehicles.
-* **Verification:** Confirm roster length = 10 supercars with valid stats and upgrade trees.
+  - **Valixis Titan Juggernaut 6x6 Heavy Armored Battle Truck (`juggernaut`)**:
+    - High-impact combat chassis with 6 heavy all-terrain wheels (front steer axle + dual rear drive axles), reinforced ramming cowcatcher push-bumper, armored cabin with steel window slit bars, rear armored cargo bed with tubular roll-cage, dual vertical chrome exhaust stacks, and roof-mounted off-road LED floodlight bar.
+    - Highest armor rating in roster (260 HP) and heavy turbo-diesel acoustic engine profile (`heavy`) with massive low-end torque (500+ Nm at 2,200 RPM) and pneumatic wastegate spool.
+  - **Valixis Apex Le Mans Prototype (`lmp1`)**:
+    - Ultra-lightweight carbon fiber endurance prototype with central dorsal shark fin (FIA LMP1 regulation), giant swan-neck dual-element rear wing with vertical illuminated endplate edge strips, teardrop fighter-jet bubble canopy, front aerodynamic dive-planes / canards, and 4 wide racing slicks with gold center-lock magnesium wheels.
+    - Elite cornering handling rating (48) and blistering top speed (360 km/h) driven by screaming atmospheric V10 overtones (`v10`) revving to 8,800 RPM.
+  - **Vector SVG Showroom Previews ([road-riot/js/car-previews.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/car-previews.js))**:
+    - Designed custom high-definition vector SVG previews for both vehicles: 6x6 side silhouette with all 3 axles, exhaust stacks, and roof light bar for Juggernaut; aerodynamic monocoque, dorsal shark fin, and swan-neck aerofoil for LMP1.
+  - **Tuning Trees & Progression Integration ([road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js))**:
+    - Integrated 5-tier tuning upgrade trees for both vehicles in `cars.json` and `ProgressionManager.getDefaultData()`.
+    - Total vehicle roster expanded to **10 distinct vehicles** with dynamic garage carousel chips, showroom navigation, and dyno curve scaling.
+* **Verification:** Automated unit tests (111/111 passing in road-riot, 321/321 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day20_vehicles.py`) capturing `day20_juggernaut_6x6_showroom.png`, `day20_lmp1_prototype_showroom.png`, and `day20_juggernaut_highway_action.png` with 0 page errors and full telemetry capture in `road_riot_day20_verification_telemetry.json`.
 
 ### Day 21: Week 3 Audio Balance, Playtest & Mixdown Master
 * **Focus Area:** Audio mixing and multi-mode gameplay balance.

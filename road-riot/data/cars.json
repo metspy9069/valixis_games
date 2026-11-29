@@ -142,5 +142,41 @@
       { "level": 4, "cost": 2200, "speedBoost": 80 },
       { "level": 5, "cost": 2750, "speedBoost": 100 }
     ]
+  },
+  {
+    "id": "juggernaut",
+    "name": "Valixis Titan Juggernaut 6x6",
+    "tier": "6x6 BATTLE TRUCK",
+    "baseSpeed": 270,
+    "acceleration": 8.4,
+    "handling": 7.8,
+    "price": 5500,
+    "color": "#2c3e50",
+    "desc": "Heavy armored 6x6 combat battle truck with dual rear drive axles, reinforced ramming push-bumper, and impenetrable reinforced plating.",
+    "upgradeLevels": [
+      { "level": 1, "cost": 450, "speedBoost": 15 },
+      { "level": 2, "cost": 900, "speedBoost": 30 },
+      { "level": 3, "cost": 1350, "speedBoost": 45 },
+      { "level": 4, "cost": 1800, "speedBoost": 60 },
+      { "level": 5, "cost": 2250, "speedBoost": 75 }
+    ]
+  },
+  {
+    "id": "lmp1",
+    "name": "Valixis Apex Le Mans Prototype (LMP1)",
+    "tier": "ENDURANCE PROTOTYPE",
+    "baseSpeed": 360,
+    "acceleration": 10.2,
+    "handling": 10.0,
+    "price": 7500,
+    "color": "#e74c3c",
+    "desc": "Ultra-lightweight aerodynamic carbon prototype with central shark fin, active ground-effect tunnels, and maximum cornering grip.",
+    "upgradeLevels": [
+      { "level": 1, "cost": 600, "speedBoost": 22 },
+      { "level": 2, "cost": 1200, "speedBoost": 44 },
+      { "level": 3, "cost": 1800, "speedBoost": 66 },
+      { "level": 4, "cost": 2400, "speedBoost": 88 },
+      { "level": 5, "cost": 3000, "speedBoost": 110 }
+    ]
   }
 ]

@@ -50,7 +50,9 @@ export class ProgressionManager {
         titan: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
         hyperion: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
         valkyrie: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        spectre: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 }
+        spectre: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
+        juggernaut: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
+        lmp1: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 }
       },
       settings: {
         masterVolume: 0.85,

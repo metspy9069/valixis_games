@@ -262,6 +262,32 @@ export const VEHICLE_ROSTER = {
     cost: 6500,
     unlocked: false,
     engineProfile: 'electric'
+  },
+  juggernaut: {
+    id: 'juggernaut',
+    name: 'Valixis Titan Juggernaut 6x6',
+    tier: '6x6 BATTLE TRUCK',
+    desc: 'Heavy armored 6x6 combat battle truck with dual rear drive axles, reinforced ramming push-bumper, and impenetrable reinforced plating.',
+    modelAsset: './assets/titan.glb',
+    baseStats: { topSpeed: 29, accel: 30, handling: 27, nitro: 50, armor: 260 },
+    paint: 0x2c3e50, // Battleship Slate Gunmetal
+    glow: 0xffa500,  // Amber Hazard Glow
+    cost: 5500,
+    unlocked: false,
+    engineProfile: 'heavy'
+  },
+  lmp1: {
+    id: 'lmp1',
+    name: 'Valixis Apex Le Mans Prototype (LMP1)',
+    tier: 'ENDURANCE PROTOTYPE',
+    desc: 'Ultra-lightweight aerodynamic carbon prototype with central shark fin, active ground-effect tunnels, and maximum cornering grip.',
+    modelAsset: './assets/player-apex.glb',
+    baseStats: { topSpeed: 44, accel: 50, handling: 48, nitro: 90, armor: 110 },
+    paint: 0xe74c3c, // Apex Endurance Red
+    glow: 0x00f0ff,  // Laser Cyan
+    cost: 7500,
+    unlocked: false,
+    engineProfile: 'v10'
   }
 };
 
@@ -911,6 +937,19 @@ export class PlayerCar {
       this.carModel = null;
     }
 
+    // Day 20: Dedicated procedural geometry for 6x6 Juggernaut Battle Truck and Le Mans Prototype
+    if (this.currentVehicleId === 'juggernaut') {
+      this.carModel = this.buildProceduralJuggernaut();
+      this.chassis.add(this.carModel);
+      return;
+    }
+
+    if (this.currentVehicleId === 'lmp1') {
+      this.carModel = this.buildProceduralLmp1();
+      this.chassis.add(this.carModel);
+      return;
+    }
+
     const proto = this.assetPrototypes[this.currentVehicleId] || this.assetPrototypes.player;
     if (proto) {
       const model = proto.clone(true);
@@ -1401,6 +1440,421 @@ export class PlayerCar {
     this.wheels.rr.position.set(1.12, 0.44, 1.35);
     this.wheels.rr.add(createWheel());
     group.add(this.wheels.rr);
+
+    group.traverse(node => {
+      if (node.isMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+      }
+    });
+
+    return group;
+  }
+
+  /**
+   * Day 20: Valixis Titan Juggernaut 6x6 Heavy Armored Battle Truck
+   * High ramming force, 6 heavy off-road wheels (dual rear axles), reinforced push-bumper cowcatcher,
+   * elevated vertical dual exhaust stacks with heat shields, and roof-mounted off-road LED light bar.
+   */
+  buildProceduralJuggernaut() {
+    const group = new THREE.Group();
+    group.name = 'ValixisTitanJuggernaut6x6';
+
+    const armorPaintMat = new THREE.MeshPhysicalMaterial({
+      color: this.paintColor || 0x2c3e50,
+      metalness: 0.75,
+      roughness: 0.35,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.25,
+      reflectivity: 0.7
+    });
+    applyMetallicFlakeShader(armorPaintMat, 100.0, 0.15);
+
+    const darkSteelMat = new THREE.MeshStandardMaterial({
+      color: 0x1a2129,
+      metalness: 0.85,
+      roughness: 0.4
+    });
+
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xdde4ec,
+      metalness: 0.95,
+      roughness: 0.15
+    });
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x07111a,
+      metalness: 0.2,
+      roughness: 0.08,
+      transparent: true,
+      opacity: 0.75,
+      transmission: 0.5,
+      thickness: 0.6,
+      depthWrite: false
+    });
+
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: 0x111316,
+      roughness: 0.92,
+      metalness: 0.04
+    });
+
+    // 1. Lower Reinforced Chassis Frame (6x6 Heavy Bed)
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.55, 6.2), darkSteelMat);
+    frame.position.set(0, 0.65, 0.2);
+    group.add(frame);
+
+    // 2. Armored Front Cab / Cockpit
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.95, 2.7), armorPaintMat);
+    cab.position.set(0, 1.35, -0.9);
+    group.add(cab);
+
+    // Cab Hood Section
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 1.6), armorPaintMat);
+    hood.position.set(0, 1.05, -2.4);
+    group.add(hood);
+
+    // 3. Narrow Ballistic Windshield & Side Windows
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.45, 0.08), glassMat);
+    windshield.position.set(0, 1.45, -2.26);
+    windshield.rotation.x = 0.18;
+    group.add(windshield);
+
+    // Protective Window Louver / Steel Bars
+    [-0.6, 0, 0.6].forEach(x => {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.48, 6), darkSteelMat);
+      bar.position.set(x, 1.45, -2.23);
+      bar.rotation.x = 0.18;
+      group.add(bar);
+    });
+
+    // 4. Heavy Reinforced Steel Bull-Bar / Ramming Cowcatcher
+    const bullBar = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.75, 0.45), darkSteelMat);
+    bullBar.position.set(0, 0.65, -3.2);
+    group.add(bullBar);
+
+    [-1.0, 1.0].forEach(x => {
+      const vertGuard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.9, 0.2), darkSteelMat);
+      vertGuard.position.set(x, 0.95, -3.22);
+      group.add(vertGuard);
+    });
+
+    // 5. Rear Armored Cargo Bed & External Tubular Roll-Cage
+    const bedSides = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 3.2), armorPaintMat);
+    bedSides.position.set(0, 1.15, 1.7);
+    group.add(bedSides);
+
+    const bedInterior = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.5, 3.0), darkSteelMat);
+    bedInterior.position.set(0, 1.3, 1.7);
+    group.add(bedInterior);
+
+    // Roll-Cage Tubular Arch
+    const cageArch = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.05, 8, 16, Math.PI), darkSteelMat);
+    cageArch.position.set(0, 1.82, 0.45);
+    cageArch.rotation.z = Math.PI;
+    group.add(cageArch);
+
+    // 6. Dual Vertical Chrome Exhaust Stacks with Heat Shields
+    [-1.15, 1.15].forEach(x => {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 12), chromeMat);
+      pipe.position.set(x, 1.95, 0.35);
+      group.add(pipe);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.15, 8), darkSteelMat);
+      cap.position.set(x, 2.75, 0.35);
+      group.add(cap);
+    });
+
+    // 7. Roof-Mounted Off-Road High-Output LED Floodlight Bar
+    const lightBar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 0.18), darkSteelMat);
+    lightBar.position.set(0, 1.9, -1.0);
+    group.add(lightBar);
+
+    for (let i = -3; i <= 3; i++) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.06), new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffb800,
+        emissiveIntensity: 3.5
+      }));
+      lamp.position.set(i * 0.24, 1.9, -1.1);
+      group.add(lamp);
+    }
+
+    // 8. 6 Heavy All-Terrain Wheels (6x6 Drivetrain)
+    this.wheels = { fl: null, fr: null, rl: null, rr: null };
+    this.wheelSpinners = [];
+
+    const createHeavyWheel = () => {
+      const wheelGroup = new THREE.Group();
+      // Outer Deep-Tread Off-Road Tire
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.42, 20), rubberMat);
+      tire.rotation.z = Math.PI / 2;
+      wheelGroup.add(tire);
+      // Heavy Steel 8-Lug Rim
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.44, 12), darkSteelMat);
+      rim.rotation.z = Math.PI / 2;
+      wheelGroup.add(rim);
+      // Chrome Hub Center & Heavy Lug Ring
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.46, 8), chromeMat);
+      hub.rotation.z = Math.PI / 2;
+      wheelGroup.add(hub);
+
+      this.attachWheelBlurDisc(wheelGroup, 0.56);
+      return wheelGroup;
+    };
+
+    // Front Axle (Steerable, x = ±1.35, z = -1.8)
+    this.wheels.fl = new THREE.Group();
+    this.wheels.fl.position.set(-1.35, 0.56, -1.8);
+    const flWheel = createHeavyWheel();
+    this.wheels.fl.add(flWheel);
+    this.wheelSpinners.push(flWheel);
+    group.add(this.wheels.fl);
+
+    this.wheels.fr = new THREE.Group();
+    this.wheels.fr.position.set(1.35, 0.56, -1.8);
+    const frWheel = createHeavyWheel();
+    this.wheels.fr.add(frWheel);
+    this.wheelSpinners.push(frWheel);
+    group.add(this.wheels.fr);
+
+    // Middle Axle (Drive, x = ±1.35, z = 0.8)
+    const mlGroup = new THREE.Group();
+    mlGroup.position.set(-1.35, 0.56, 0.8);
+    const mlWheel = createHeavyWheel();
+    mlGroup.add(mlWheel);
+    this.wheelSpinners.push(mlWheel);
+    group.add(mlGroup);
+
+    const mrGroup = new THREE.Group();
+    mrGroup.position.set(1.35, 0.56, 0.8);
+    const mrWheel = createHeavyWheel();
+    mrGroup.add(mrWheel);
+    this.wheelSpinners.push(mrWheel);
+    group.add(mrGroup);
+
+    // Rear Axle (Drive, x = ±1.35, z = 2.3)
+    this.wheels.rl = new THREE.Group();
+    this.wheels.rl.position.set(-1.35, 0.56, 2.3);
+    const rlWheel = createHeavyWheel();
+    this.wheels.rl.add(rlWheel);
+    this.wheelSpinners.push(rlWheel);
+    group.add(this.wheels.rl);
+
+    this.wheels.rr = new THREE.Group();
+    this.wheels.rr.position.set(1.35, 0.56, 2.3);
+    const rrWheel = createHeavyWheel();
+    this.wheels.rr.add(rrWheel);
+    this.wheelSpinners.push(rrWheel);
+    group.add(this.wheels.rr);
+
+    this.attachVehicleLamps(group);
+
+    group.traverse(node => {
+      if (node.isMesh) {
+        node.castShadow = true;
+        node.receiveShadow = true;
+      }
+    });
+
+    return group;
+  }
+
+  /**
+   * Day 20: Valixis Apex Le Mans Prototype (LMP1)
+   * Ultra-lightweight aerodynamic carbon prototype, central dorsal shark fin,
+   * giant swan-neck dual-element rear wing, fighter-jet cockpit bubble, and high cornering grip.
+   */
+  buildProceduralLmp1() {
+    const group = new THREE.Group();
+    group.name = 'ValixisApexLeMansLMP1';
+
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: this.paintColor || 0xe74c3c,
+      metalness: 0.90,
+      roughness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      reflectivity: 0.98
+    });
+    applyMetallicFlakeShader(bodyMat, 160.0, 0.22);
+
+    const carbonMat = new THREE.MeshPhysicalMaterial({
+      color: 0x14161a,
+      map: getCarbonFiberTexture(),
+      roughness: 0.30,
+      metalness: 0.55,
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.10
+    });
+
+    const canopyMat = new THREE.MeshPhysicalMaterial({
+      color: 0x051a2e,
+      metalness: 0.2,
+      roughness: 0.04,
+      transparent: true,
+      opacity: 0.70,
+      transmission: 0.70,
+      ior: 1.55,
+      thickness: 0.5,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      depthWrite: false
+    });
+
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd700,
+      metalness: 0.95,
+      roughness: 0.25
+    });
+
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: 0x121417,
+      roughness: 0.85,
+      metalness: 0.05
+    });
+
+    // 1. Ultra-Low Carbon Monocoque Floor & Underbody Venturi Tunnels
+    const monocoque = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.30, 5.0), bodyMat);
+    monocoque.position.set(0, 0.32, 0.0);
+    group.add(monocoque);
+
+    const underTray = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.06, 5.2), carbonMat);
+    underTray.position.set(0, 0.16, 0.0);
+    group.add(underTray);
+
+    // 2. Sculpted Aerodynamic Wheel Pods / Sponsons (Front & Rear)
+    [-1.02, 1.02].forEach(x => {
+      // Front Aerodynamic Fender Pod
+      const frontPod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 1.8), bodyMat);
+      frontPod.position.set(x, 0.44, -1.5);
+      group.add(frontPod);
+
+      // Rear Aerodynamic Fender Pod
+      const rearPod = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 1.9), bodyMat);
+      rearPod.position.set(x, 0.45, 1.4);
+      group.add(rearPod);
+    });
+
+    // 3. Central Cockpit Bubble Canopy (Teardrop LMP1 Fighter-Jet Cockpit)
+    const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 1.8), canopyMat);
+    cockpit.position.set(0, 0.72, -0.2);
+    group.add(cockpit);
+
+    // Cockpit Interior Sub-Cluster (Dashboard, glowing cyan telemetry display, yoke steering)
+    const cockpitGroup = new THREE.Group();
+    cockpitGroup.name = 'CockpitInterior';
+    const dash = new THREE.Mesh(
+      new THREE.BoxGeometry(0.9, 0.18, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0x08090c, roughness: 0.9, metalness: 0.1 })
+    );
+    dash.position.set(0, 0.62, -0.6);
+    cockpitGroup.add(dash);
+
+    const hudCluster = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.10, 0.03),
+      new THREE.MeshBasicMaterial({ color: 0x00f0ff })
+    );
+    hudCluster.position.set(0, 0.70, -0.42);
+    cockpitGroup.add(hudCluster);
+    group.add(cockpitGroup);
+
+    // 4. Central Dorsal Shark Fin (FIA LMP1 Regulation Aero Fin)
+    const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.65, 2.3), carbonMat);
+    sharkFin.position.set(0, 0.95, 0.85);
+    group.add(sharkFin);
+
+    // 5. Giant Swan-Neck LMP1 Dual-Element Carbon Rear Wing
+    const wingElement = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.06, 0.55), carbonMat);
+    wingElement.position.set(0, 1.15, 2.2);
+    group.add(wingElement);
+
+    // Swan-Neck Carbon Pylons
+    [-0.55, 0.55].forEach(x => {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.22), carbonMat);
+      pylon.position.set(x, 0.92, 2.15);
+      group.add(pylon);
+    });
+
+    // Vertical Aero Endplates with Glowing LED Edge Strips
+    [-1.23, 1.23].forEach(x => {
+      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 0.75), carbonMat);
+      endplate.position.set(x, 1.15, 2.2);
+      group.add(endplate);
+
+      const edgeGlow = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.04), new THREE.MeshStandardMaterial({
+        color: 0xff1744,
+        emissive: 0xff0525,
+        emissiveIntensity: 3.5
+      }));
+      edgeGlow.position.set(x, 1.15, 2.58);
+      group.add(edgeGlow);
+    });
+
+    // 6. Front Carbon Splitter & Side Canards
+    const frontSplitter = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.06, 0.7), carbonMat);
+    frontSplitter.position.set(0, 0.18, -2.55);
+    group.add(frontSplitter);
+
+    // 7. Rear Venturi Diffuser & Central Exhaust
+    const rearDiffuser = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.75), carbonMat);
+    rearDiffuser.position.set(0, 0.22, 2.45);
+    group.add(rearDiffuser);
+
+    // 8. 4 Wide Racing Slick Wheels with Gold Center-Lock Magnesium Rims
+    this.wheels = { fl: null, fr: null, rl: null, rr: null };
+    this.wheelSpinners = [];
+
+    const createLmpWheel = () => {
+      const wheelGroup = new THREE.Group();
+      // Outer Racing Slick Tire
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.38, 20), rubberMat);
+      tire.rotation.z = Math.PI / 2;
+      wheelGroup.add(tire);
+      // Center-Lock Magnesium Rim
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.39, 14), carbonMat);
+      rim.rotation.z = Math.PI / 2;
+      wheelGroup.add(rim);
+      // Center-Lock Gold Nut
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.41, 6), goldMat);
+      nut.rotation.z = Math.PI / 2;
+      wheelGroup.add(nut);
+
+      this.attachWheelBlurDisc(wheelGroup, 0.42);
+      return wheelGroup;
+    };
+
+    // Front Wheels (Steerable, x = ±1.02, z = -1.5)
+    this.wheels.fl = new THREE.Group();
+    this.wheels.fl.position.set(-1.02, 0.42, -1.5);
+    const fl = createLmpWheel();
+    this.wheels.fl.add(fl);
+    this.wheelSpinners.push(fl);
+    group.add(this.wheels.fl);
+
+    this.wheels.fr = new THREE.Group();
+    this.wheels.fr.position.set(1.02, 0.42, -1.5);
+    const fr = createLmpWheel();
+    this.wheels.fr.add(fr);
+    this.wheelSpinners.push(fr);
+    group.add(this.wheels.fr);
+
+    // Rear Wheels (Drive, x = ±1.02, z = 1.4)
+    this.wheels.rl = new THREE.Group();
+    this.wheels.rl.position.set(-1.02, 0.42, 1.4);
+    const rl = createLmpWheel();
+    this.wheels.rl.add(rl);
+    this.wheelSpinners.push(rl);
+    group.add(this.wheels.rl);
+
+    this.wheels.rr = new THREE.Group();
+    this.wheels.rr.position.set(1.02, 0.42, 1.4);
+    const rr = createLmpWheel();
+    this.wheels.rr.add(rr);
+    this.wheelSpinners.push(rr);
+    group.add(this.wheels.rr);
+
+    this.attachVehicleLamps(group);
 
     group.traverse(node => {
       if (node.isMesh) {
@@ -2334,11 +2788,12 @@ export function calculateDynoCurveData(vehicleId = 'apex', upgradeLevel = 0) {
   const isV12 = car.engineProfile === 'v12';
   const isV10 = car.engineProfile === 'v10';
   const isTurbo4 = car.engineProfile === 'turbo_i4';
+  const isHeavy = car.engineProfile === 'heavy';
 
-  const maxRpm = isEv ? 16000 : (isV12 ? 9200 : (isV10 ? 8800 : 8200));
-  const idleRpm = isEv ? 0 : 1200;
-  const peakTorqueRpm = isEv ? 2500 : (isV12 ? 6200 : (isTurbo4 ? 3800 : 4900));
-  const peakHpRpm = isEv ? 9500 : (isV12 ? 8500 : (isV10 ? 8100 : 7200));
+  const maxRpm = isEv ? 16000 : (isV12 ? 9200 : (isV10 ? 8800 : (isHeavy ? 5500 : 8200)));
+  const idleRpm = isEv ? 0 : (isHeavy ? 800 : 1200);
+  const peakTorqueRpm = isEv ? 2500 : (isV12 ? 6200 : (isTurbo4 ? 3800 : (isHeavy ? 2200 : 4900)));
+  const peakHpRpm = isEv ? 9500 : (isV12 ? 8500 : (isV10 ? 8100 : (isHeavy ? 4600 : 7200)));
 
   const speedKmh = car.baseStats.topSpeed < 100 ? car.baseStats.topSpeed * 10 : car.baseStats.topSpeed;
   const accelScale = car.baseStats.accel < 15 ? car.baseStats.accel : (car.baseStats.accel / 4.0);

@@ -577,8 +577,8 @@ class RoadAudioEngine {
     this.engineLoad += (targetLoad - this.engineLoad) * 0.22;
     this.lastSpeed = speedKmh;
 
-    // Turbocharger Spool Pressure Dynamics (V8 & Turbo-I4)
-    const hasTurbo = this.engineProfile === 'v8' || this.engineProfile === 'turbo_i4';
+    // Turbocharger Spool Pressure Dynamics (V8, Turbo-I4 & Heavy Diesel)
+    const hasTurbo = this.engineProfile === 'v8' || this.engineProfile === 'turbo_i4' || this.engineProfile === 'heavy';
     const targetSpool = hasTurbo ? (this.engineLoad * 0.78 + (isBoosting ? 0.22 : 0)) : 0.0;
     const spoolRate = targetSpool > this.turboSpool ? 0.18 : 0.35;
     this.turboSpool += (targetSpool - this.turboSpool) * spoolRate;

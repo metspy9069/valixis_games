@@ -315,6 +315,136 @@ export const CAR_PREVIEWS = {
       <circle cx="214" cy="89" r="14" fill="url(#spec-neon)"/>
       <circle cx="214" cy="89" r="5" fill="#55efc4"/>
     </svg>
+  `,
+
+  juggernaut: `
+    <svg viewBox="0 0 280 120" xmlns="http://www.w3.org/2000/svg" class="car-preview-svg">
+      <defs>
+        <linearGradient id="jug-body" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#475569"/>
+          <stop offset="45%" stop-color="#2c3e50"/>
+          <stop offset="100%" stop-color="#111827"/>
+        </linearGradient>
+        <linearGradient id="jug-steel" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#64748b"/>
+          <stop offset="100%" stop-color="#1e293b"/>
+        </linearGradient>
+        <radialGradient id="jug-wheel" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#cbd5e1"/>
+          <stop offset="35%" stop-color="#475569"/>
+          <stop offset="70%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </radialGradient>
+        <filter id="jug-amber-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.5" result="blur"/>
+          <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+        </filter>
+      </defs>
+      <!-- Heavy Ground Shadow for 6 Wheels -->
+      <ellipse cx="140" cy="106" rx="130" ry="11" fill="#000000" opacity="0.85" filter="blur(4px)"/>
+      <!-- Dual Chrome Exhaust Stacks -->
+      <rect x="118" y="24" width="7" height="34" fill="#94a3b8" rx="2"/>
+      <polygon points="116,24 127,24 125,20 118,20" fill="#334155"/>
+      <rect x="127" y="24" width="7" height="34" fill="#cbd5e1" rx="2"/>
+      <polygon points="125,24 136,24 134,20 127,20" fill="#334155"/>
+      <!-- 6x6 Armored Truck Body Profile -->
+      <path d="M 14 86 L 24 78 L 38 68 L 82 66 L 90 48 L 138 48 L 146 58 L 246 58 L 254 70 L 266 84 L 266 92 L 244 92 C 242 80 230 72 216 72 C 202 72 192 80 188 92 L 180 92 C 176 80 166 72 152 72 C 138 72 128 80 124 92 L 86 92 C 82 80 72 72 58 72 C 44 72 34 80 30 92 L 12 92 Z" fill="url(#jug-body)"/>
+      <!-- Front Heavy Ramming Bull-Bar -->
+      <rect x="8" y="74" width="12" height="20" fill="url(#jug-steel)" rx="2"/>
+      <line x1="8" y1="80" x2="20" y2="80" stroke="#0f172a" stroke-width="2"/>
+      <line x1="8" y1="88" x2="20" y2="88" stroke="#0f172a" stroke-width="2"/>
+      <!-- Armored Slit Windows -->
+      <polygon points="86,64 92,52 134,52 130,64" fill="#0f172a" stroke="#ffa500" stroke-width="0.8"/>
+      <!-- Protective Cab Window Bars -->
+      <line x1="102" y1="52" x2="98" y2="64" stroke="#475569" stroke-width="1.5"/>
+      <line x1="118" y1="52" x2="114" y2="64" stroke="#475569" stroke-width="1.5"/>
+      <!-- Roof-Mounted Amber LED Light Bar -->
+      <rect x="94" y="44" width="40" height="4" fill="#1e293b" rx="1"/>
+      <circle cx="98" cy="46" r="1.8" fill="#ffa500" filter="url(#jug-amber-glow)"/>
+      <circle cx="106" cy="46" r="1.8" fill="#ffa500" filter="url(#jug-amber-glow)"/>
+      <circle cx="114" cy="46" r="1.8" fill="#ffffff" filter="url(#jug-amber-glow)"/>
+      <circle cx="122" cy="46" r="1.8" fill="#ffa500" filter="url(#jug-amber-glow)"/>
+      <circle cx="130" cy="46" r="1.8" fill="#ffa500" filter="url(#jug-amber-glow)"/>
+      <!-- Rear Cargo Bed Armor Plating & Steel Trusses -->
+      <rect x="146" y="62" width="100" height="4" fill="#1e293b"/>
+      <line x1="170" y1="62" x2="170" y2="72" stroke="#334155" stroke-width="2"/>
+      <line x1="210" y1="62" x2="210" y2="72" stroke="#334155" stroke-width="2"/>
+      <!-- High-Intensity Front LED Headlight -->
+      <polygon points="12,82 24,78 24,84 12,86" fill="#ffa500" filter="url(#jug-amber-glow)"/>
+      <!-- Front Axle Wheel (Steer) -->
+      <circle cx="58" cy="90" r="18" fill="#0f172a"/>
+      <circle cx="58" cy="90" r="13" fill="url(#jug-wheel)"/>
+      <circle cx="58" cy="90" r="4.5" fill="#ffa500"/>
+      <!-- Middle Axle Wheel (Drive) -->
+      <circle cx="152" cy="90" r="18" fill="#0f172a"/>
+      <circle cx="152" cy="90" r="13" fill="url(#jug-wheel)"/>
+      <circle cx="152" cy="90" r="4.5" fill="#475569"/>
+      <!-- Rear Axle Wheel (Drive) -->
+      <circle cx="216" cy="90" r="18" fill="#0f172a"/>
+      <circle cx="216" cy="90" r="13" fill="url(#jug-wheel)"/>
+      <circle cx="216" cy="90" r="4.5" fill="#475569"/>
+    </svg>
+  `,
+
+  lmp1: `
+    <svg viewBox="0 0 280 120" xmlns="http://www.w3.org/2000/svg" class="car-preview-svg">
+      <defs>
+        <linearGradient id="lmp-body" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ff4d4d"/>
+          <stop offset="45%" stop-color="#e74c3c"/>
+          <stop offset="100%" stop-color="#640d0d"/>
+        </linearGradient>
+        <linearGradient id="lmp-fin" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </linearGradient>
+        <linearGradient id="lmp-canopy" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.9"/>
+          <stop offset="40%" stop-color="#0284c7" stop-opacity="0.8"/>
+          <stop offset="100%" stop-color="#03172e" stop-opacity="0.95"/>
+        </linearGradient>
+        <radialGradient id="lmp-wheel" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#f59e0b"/>
+          <stop offset="40%" stop-color="#78350f"/>
+          <stop offset="70%" stop-color="#1e293b"/>
+          <stop offset="100%" stop-color="#090d16"/>
+        </radialGradient>
+        <filter id="lmp-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+        </filter>
+      </defs>
+      <!-- Ground Shadow & Endurance Laser Underglow -->
+      <ellipse cx="140" cy="105" rx="126" ry="10" fill="#000000" opacity="0.85" filter="blur(4px)"/>
+      <ellipse cx="140" cy="103" rx="100" ry="7" fill="#ff2a3b" opacity="0.55" filter="blur(8px)"/>
+      <!-- Giant Swan-Neck LMP1 Rear Wing -->
+      <path d="M 230 36 L 272 34 L 274 42 L 232 44 Z" fill="url(#lmp-fin)"/>
+      <!-- Swan-Neck Carbon Pylons -->
+      <path d="M 238 44 L 244 64 L 238 64 Z" fill="#090d16"/>
+      <!-- Illuminated Vertical Endplate Edge Strip -->
+      <line x1="272" y1="32" x2="272" y2="52" stroke="#ff0525" stroke-width="2.5" filter="url(#lmp-glow)"/>
+      <!-- Central Dorsal Shark Fin (Cockpit to Rear Wing) -->
+      <path d="M 148 40 L 234 40 L 234 62 L 148 62 Z" fill="url(#lmp-fin)"/>
+      <line x1="148" y1="40" x2="234" y2="40" stroke="#00f0ff" stroke-width="1.2"/>
+      <!-- Ultra-Low Le Mans Aerodynamic Monocoque -->
+      <path d="M 12 86 C 22 80 40 68 64 68 C 84 68 98 74 116 52 C 132 34 166 34 186 52 C 196 60 204 68 220 68 C 242 68 258 76 266 84 C 270 88 266 92 256 92 L 242 92 C 238 80 228 74 214 74 C 200 74 190 80 186 92 L 96 92 C 92 80 80 74 66 74 C 52 74 42 80 38 92 L 12 92 C 8 92 6 88 12 86 Z" fill="url(#lmp-body)"/>
+      <!-- Rounded Teardrop Fighter Jet Canopy -->
+      <path d="M 122 50 C 138 36 172 36 188 48 C 198 54 200 62 198 64 L 124 64 Z" fill="url(#lmp-canopy)"/>
+      <!-- Front Aero Dive-Planes / Carbon Canards -->
+      <polygon points="10,88 36,88 34,92 6,92" fill="#090d16"/>
+      <polygon points="16,82 34,78 36,81 18,84" fill="#00f0ff" filter="url(#lmp-glow)"/>
+      <!-- Race Number Livery #1 Endurance Winner -->
+      <circle cx="152" cy="74" r="11" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+      <text x="152" y="78" font-family="'Rajdhani', sans-serif" font-size="12" font-weight="900" fill="#000000" text-anchor="middle">1</text>
+      <!-- Front Racing Slick Wheel (Gold Center-Lock) -->
+      <circle cx="66" cy="90" r="17" fill="#090d16"/>
+      <circle cx="66" cy="90" r="13" fill="url(#lmp-wheel)"/>
+      <circle cx="66" cy="90" r="4.5" fill="#f59e0b"/>
+      <!-- Rear Racing Slick Wheel (Gold Center-Lock) -->
+      <circle cx="214" cy="90" r="17" fill="#090d16"/>
+      <circle cx="214" cy="90" r="13" fill="url(#lmp-wheel)"/>
+      <circle cx="214" cy="90" r="4.5" fill="#f59e0b"/>
+    </svg>
   `
 };
 

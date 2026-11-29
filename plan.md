@@ -232,14 +232,22 @@ flowchart LR
     * Integrated 64-bin FFT analyser node on engine master bus and exposed `getAudioAcousticTelemetry()` and `window.game.getAudioAcousticTelemetry()` measuring RPM, gear, load, turbo spool, fundamental frequency, active harmonic count, and frequency spectra.
 * **Verification:** Automated unit tests (90/90 passing in road-riot, 261/261 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day15_audio.py`) capturing `day15_audio_v8_dyno.png`, `day15_audio_v12_showroom.png`, and `day15_audio_ev_hyperion.png` with 0 page errors and 100% test pass rate.
 
-### Day 16: Environmental Spatial Acoustics & Reverb Pipeline
-* **Focus Area:** Spatial audio and FX in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js).
+### Day 16: Environmental Spatial Acoustics & Reverb Pipeline [COMPLETED]
+* **Focus Area:** Spatial audio and FX in [road-riot/js/audio.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/audio.js) and engine integration in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Implement Web Audio `PannerNode` for 3D positional audio of overtaking traffic, rival racers, and police sirens.
-  - Add dynamic Doppler pitch shifting on oncoming highway vehicles.
-  - Implement environmental convolution reverb for highway tunnel interiors and concrete overpasses.
-  - Add atmospheric audio layers: rain patter on vehicle roof, tire hiss on wet asphalt, and supersonic wind roar above 300 km/h.
-* **Verification:** Test spatial stereo panning with headphones; confirm smooth Doppler frequency sweeps.
+  - Environmental Convolution Reverb for Tunnels & Concrete Overpasses:
+    * Synthesized high-fidelity stereo impulse response buffer (2.2s duration, $e^{-2.6t}$ decay, discrete early reflection spikes at 14ms, 28ms, 48ms, 82ms, 125ms) simulating subterranean concrete tunnel reverberation.
+    * Routed wet/dry bus through `tunnelReverbFilter` (3,600 Hz lowpass) and `tunnelReverbGain` dynamically scaling wet mix from 0.0 under open skies up to 0.65 inside highway tunnels.
+  - 3D Positional Audio & Dynamic Doppler Pitch Shifting:
+    * Created 4-voice `spatialEmitterPool` featuring stereo panning ($x_{rel} / 7.5$), inverse-distance attenuation curve ($1 / (1 + (d / 14)^{1.4})$), and front/rear windshield acoustic absorption filter (3,200 Hz ahead vs 1,800 Hz behind).
+    * Implemented Doppler shift frequency scaling ($f_{perceived} = f_{source} \times \frac{c}{c - v_{radial}}$) with velocity safety clamping (0.55 to 1.85) producing realistic high-pitch approach and post-overtake pitch drops on civilian traffic, heavy trucks, and police cruisers.
+  - Multi-Layer Atmospheric Acoustics:
+    * **Rain Patter Layer**: Granular impulse noise through 2,800 Hz bandpass filter, dynamically scaling with road wetness and rain/Neo-Tokyo biomes.
+    * **Wet Asphalt Tire Spray Hiss**: High-frequency frictional tire spray noise through 3,200 Hz bandpass filter, active above 40 km/h on wet surfaces.
+    * **Supersonic Aerodynamic Roar**: High-velocity air shear and cabin pressure rumble active above 300 km/h with lowpass filter opening from 1,200 Hz to 5,500 Hz at top speed.
+  - Spatial Telemetry & Inspection API:
+    * Exposed `getSpatialAcousticsTelemetry()` on `audio` and `window.game` reporting `reverbWet`, `inTunnel`, `activeSpatialEmittersCount`, `spatialEmitters` list, `rainPatterLevel`, `wetRoadHissLevel`, and `supersonicRoarLevel`.
+* **Verification:** Automated unit tests (94/94 passing in road-riot, 265/265 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day16_spatial_audio.py`) capturing `day16_tunnel_reverb_active.png`, `day16_rain_wet_asphalt_acoustics.png`, and `day16_supersonic_wind_roar.png` with 0 page errors and 100% test pass rate.
 
 ### Day 17: New Game Mode — Time Attack & Ghost Telemetry
 * **Focus Area:** Time Attack mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js) & [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js).

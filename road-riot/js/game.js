@@ -456,6 +456,10 @@ class RoadRiotGame {
     return audio.getAudioAcousticTelemetry ? audio.getAudioAcousticTelemetry() : null;
   }
 
+  getSpatialAcousticsTelemetry() {
+    return audio.getSpatialAcousticsTelemetry ? audio.getSpatialAcousticsTelemetry() : null;
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }
@@ -2270,6 +2274,28 @@ class RoadRiotGame {
 
     // 4. Audio Engine Update (6-Speed Dual-Clutch Model)
     audio.updateEngine(kmh, this.player.isBoosting, isDrifting, isBrakingKey);
+
+    // Day 16: Environmental Spatial Acoustics & Reverb Pipeline
+    if (audio.updateSpatialAcoustics) {
+      const nearbyVehicles = (this.traffic && this.traffic.vehicles ? this.traffic.vehicles : [])
+        .map(v => ({
+          x: v.mesh ? v.mesh.position.x : (v.x ?? 0),
+          z: v.mesh ? v.mesh.position.z : (v.z ?? 0),
+          speed: (v.speed || 15) * 3.6,
+          type: v.isPolice ? 'police' : (v.isTruck ? 'truck' : 'car')
+        }));
+      audio.updateSpatialAcoustics({
+        inTunnel: this.world ? this.world.isInsideTunnel : false,
+        tunnelTransition: this.world ? this.world.tunnelTransition : 0,
+        roadWetness: this.world ? this.world.roadWetness : 0,
+        biome: this.currentBiome || (this.world ? this.world.currentTheme : 'highway'),
+        weatherType: this.world ? this.world.weatherType : 'clear',
+        speedKmh: kmh,
+        playerX: this.player ? this.player.x : 0,
+        playerZ: this.player && this.player.mesh ? this.player.mesh.position.z : -8,
+        nearbyVehicles
+      });
+    }
 
     // 5. World Scrolling & Jump Ramps / Speed Panels Detection
     this.world.update(dt, currentSpeed, this.distance, {

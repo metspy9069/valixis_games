@@ -65,6 +65,35 @@ class RoadAudioEngine {
     this.activeHarmonicsCount = 4;
     this.engineAnalyser = null;
 
+    // Day 16: Environmental Spatial Acoustics & Reverb Pipeline
+    this.tunnelConvolver = null;
+    this.tunnelReverbGain = null;
+    this.tunnelReverbFilter = null;
+    this.reverbWet = 0.0;
+    this.inTunnel = false;
+    this.tunnelTransition = 0.0;
+
+    // Atmospheric Acoustic Layers
+    this.rainPatterNode = null;
+    this.rainPatterGain = null;
+    this.rainPatterFilter = null;
+    this.rainPatterLevel = 0.0;
+
+    this.wetRoadNode = null;
+    this.wetRoadGain = null;
+    this.wetRoadFilter = null;
+    this.wetRoadHissLevel = 0.0;
+
+    this.supersonicWindNode = null;
+    this.supersonicWindGain = null;
+    this.supersonicWindFilter = null;
+    this.supersonicRoarLevel = 0.0;
+
+    // Spatial Audio Emitter Pool (up to 4 dynamic voices for overtaking traffic & sirens)
+    this.spatialEmitterPool = [];
+    this.activeSpatialEmittersCount = 0;
+    this.spatialTelemetryData = [];
+
     // Realistic SFX State: Police Siren, Slipstream Vortex, Backfire Pops
     this.policeSiren = null;
     this.draftVortex = null;
@@ -114,6 +143,11 @@ class RoadAudioEngine {
       this.engineAnalyser = this.ctx.createAnalyser();
       this.engineAnalyser.fftSize = 64;
       this.engineGain.connect(this.engineAnalyser);
+
+      // Day 16: Environmental Reverb & Spatial Acoustics Initialization
+      this.initTunnelReverb();
+      this.initAtmosphericLayers();
+      this.initSpatialEmitterPool(4);
 
       this.preloadSamples();
     } catch (e) {
@@ -531,6 +565,7 @@ class RoadAudioEngine {
     if (this.engineGain && this.ctx) {
       this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
     }
+    this.silenceSpatialAcoustics();
   }
 
   updateEngine(speedKmh, isBoosting, isDrifting = false, isBraking = false, throttleLoad = undefined) {
@@ -836,6 +871,401 @@ class RoadAudioEngine {
       isBraking: !!this.lastBraking,
       isBoosting: !!this.lastBoosting,
       spectrumSamples: this.getFrequencySpectrum(16)
+    };
+  }
+
+  // Day 16: Environmental Spatial Acoustics & Reverb Pipeline
+  generateTunnelImpulseResponse(durationSec = 2.0, decayRate = 2.8) {
+    if (!this.ctx) return null;
+    try {
+      const rate = this.ctx.sampleRate;
+      const length = Math.floor(rate * durationSec);
+      const buffer = this.ctx.createBuffer(2, length, rate);
+      const left = buffer.getChannelData(0);
+      const right = buffer.getChannelData(1);
+
+      // Discrete early reflections (seconds) simulating concrete tunnel walls & arched roof
+      const earlyReflections = [
+        { t: 0.014, amp: 0.65 },
+        { t: 0.028, amp: 0.52 },
+        { t: 0.048, amp: 0.42 },
+        { t: 0.082, amp: 0.35 },
+        { t: 0.125, amp: 0.28 }
+      ];
+
+      for (let i = 0; i < length; i++) {
+        const t = i / rate;
+        const decay = Math.exp(-t * decayRate);
+        const hfDamp = Math.exp(-t * 1.6);
+        let noiseL = (Math.random() * 2 - 1) * decay * hfDamp;
+        let noiseR = (Math.random() * 2 - 1) * decay * hfDamp;
+
+        for (let r = 0; r < earlyReflections.length; r++) {
+          const er = earlyReflections[r];
+          const erSample = Math.floor(er.t * rate);
+          if (Math.abs(i - erSample) <= 2) {
+            noiseL += er.amp * 0.45;
+            noiseR += er.amp * 0.42;
+          }
+        }
+
+        left[i] = noiseL;
+        right[i] = noiseR;
+      }
+      return buffer;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  initTunnelReverb() {
+    if (!this.ctx || this.tunnelConvolver) return;
+    try {
+      const impulse = this.generateTunnelImpulseResponse(2.2, 2.6);
+      if (!impulse) return;
+
+      this.tunnelConvolver = this.ctx.createConvolver();
+      this.tunnelConvolver.buffer = impulse;
+
+      this.tunnelReverbFilter = this.ctx.createBiquadFilter();
+      this.tunnelReverbFilter.type = 'lowpass';
+      this.tunnelReverbFilter.frequency.value = 3600;
+
+      this.tunnelReverbGain = this.ctx.createGain();
+      this.tunnelReverbGain.gain.value = 0.0;
+
+      this.tunnelReverbFilter.connect(this.tunnelConvolver);
+      this.tunnelConvolver.connect(this.tunnelReverbGain);
+      this.tunnelReverbGain.connect(this.masterGain);
+
+      if (this.engineGain) {
+        this.engineGain.connect(this.tunnelReverbFilter);
+      }
+      if (this.sfxGain) {
+        this.sfxGain.connect(this.tunnelReverbFilter);
+      }
+    } catch (e) {}
+  }
+
+  initAtmosphericLayers() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const sampleRate = this.ctx.sampleRate;
+    const bufferSize = sampleRate * 2;
+
+    // 1. Rain Patter Layer (droplet ping impacts on vehicle roof)
+    try {
+      const rainBuf = this.ctx.createBuffer(1, bufferSize, sampleRate);
+      const rainData = rainBuf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        const isDrop = Math.random() < 0.04;
+        rainData[i] = isDrop ? (Math.random() * 2 - 1) * 0.8 : (Math.random() * 2 - 1) * 0.12;
+      }
+      const rainSrc = this.ctx.createBufferSource();
+      rainSrc.buffer = rainBuf;
+      rainSrc.loop = true;
+
+      const rainFilter = this.ctx.createBiquadFilter();
+      rainFilter.type = 'bandpass';
+      rainFilter.frequency.setValueAtTime(2800, now);
+      rainFilter.Q.setValueAtTime(1.8, now);
+
+      const rainGain = this.ctx.createGain();
+      rainGain.gain.setValueAtTime(0, now);
+
+      rainSrc.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(this.masterGain);
+
+      rainSrc.start(now);
+      this.rainPatterNode = rainSrc;
+      this.rainPatterFilter = rainFilter;
+      this.rainPatterGain = rainGain;
+    } catch (e) {}
+
+    // 2. Wet Asphalt Tire Spray Hiss Layer
+    try {
+      const wetBuf = this.ctx.createBuffer(1, bufferSize, sampleRate);
+      const wetData = wetBuf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        wetData[i] = Math.random() * 2 - 1;
+      }
+      const wetSrc = this.ctx.createBufferSource();
+      wetSrc.buffer = wetBuf;
+      wetSrc.loop = true;
+
+      const wetFilter = this.ctx.createBiquadFilter();
+      wetFilter.type = 'bandpass';
+      wetFilter.frequency.setValueAtTime(3200, now);
+      wetFilter.Q.setValueAtTime(2.2, now);
+
+      const wetGain = this.ctx.createGain();
+      wetGain.gain.setValueAtTime(0, now);
+
+      wetSrc.connect(wetFilter);
+      wetFilter.connect(wetGain);
+      wetGain.connect(this.masterGain);
+
+      wetSrc.start(now);
+      this.wetRoadNode = wetSrc;
+      this.wetRoadFilter = wetFilter;
+      this.wetRoadGain = wetGain;
+    } catch (e) {}
+
+    // 3. Supersonic Aerodynamic Roar (Activates > 300 km/h)
+    try {
+      const roarBuf = this.ctx.createBuffer(1, bufferSize, sampleRate);
+      const roarData = roarBuf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        roarData[i] = Math.random() * 2 - 1;
+      }
+      const roarSrc = this.ctx.createBufferSource();
+      roarSrc.buffer = roarBuf;
+      roarSrc.loop = true;
+
+      const roarFilter = this.ctx.createBiquadFilter();
+      roarFilter.type = 'lowpass';
+      roarFilter.frequency.setValueAtTime(1200, now);
+
+      const roarGain = this.ctx.createGain();
+      roarGain.gain.setValueAtTime(0, now);
+
+      roarSrc.connect(roarFilter);
+      roarFilter.connect(roarGain);
+      roarGain.connect(this.masterGain);
+
+      roarSrc.start(now);
+      this.supersonicWindNode = roarSrc;
+      this.supersonicWindFilter = roarFilter;
+      this.supersonicWindGain = roarGain;
+    } catch (e) {}
+  }
+
+  initSpatialEmitterPool(maxVoices = 4) {
+    if (!this.ctx || this.spatialEmitterPool.length > 0) return;
+    const now = this.ctx.currentTime;
+    for (let i = 0; i < maxVoices; i++) {
+      try {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(60, now);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2200, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0, now);
+
+        let panner = null;
+        if (this.ctx.createStereoPanner) {
+          panner = this.ctx.createStereoPanner();
+          panner.pan.setValueAtTime(0, now);
+        }
+
+        osc.connect(filter);
+        filter.connect(gain);
+        if (panner) {
+          gain.connect(panner);
+          panner.connect(this.sfxGain);
+          if (this.tunnelReverbFilter) panner.connect(this.tunnelReverbFilter);
+        } else {
+          gain.connect(this.sfxGain);
+          if (this.tunnelReverbFilter) gain.connect(this.tunnelReverbFilter);
+        }
+
+        osc.start(now);
+        this.spatialEmitterPool.push({
+          osc,
+          filter,
+          gain,
+          panner,
+          active: false
+        });
+      } catch (e) {}
+    }
+  }
+
+  silenceSpatialAcoustics() {
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this.reverbWet = 0.0;
+    this.inTunnel = false;
+    this.tunnelTransition = 0.0;
+    this.rainPatterLevel = 0.0;
+    this.wetRoadHissLevel = 0.0;
+    this.supersonicRoarLevel = 0.0;
+    this.activeSpatialEmittersCount = 0;
+    this.spatialTelemetryData = [];
+
+    if (!this.ctx) return;
+    if (this.tunnelReverbGain) this.tunnelReverbGain.gain.setTargetAtTime(0, now, 0.05);
+    if (this.rainPatterGain) this.rainPatterGain.gain.setTargetAtTime(0, now, 0.05);
+    if (this.wetRoadGain) this.wetRoadGain.gain.setTargetAtTime(0, now, 0.05);
+    if (this.supersonicWindGain) this.supersonicWindGain.gain.setTargetAtTime(0, now, 0.05);
+
+    for (let i = 0; i < this.spatialEmitterPool.length; i++) {
+      const emitter = this.spatialEmitterPool[i];
+      if (emitter && emitter.gain) {
+        emitter.active = false;
+        emitter.gain.gain.setTargetAtTime(0, now, 0.05);
+      }
+    }
+  }
+
+  calculateDopplerShift(relativeRadialVelocity) {
+    const speedOfSound = 343.0; // m/s
+    return Math.max(0.55, Math.min(1.85, speedOfSound / Math.max(1.0, speedOfSound - relativeRadialVelocity)));
+  }
+
+  updateSpatialAcoustics(environment = {}) {
+    const now = this.ctx ? this.ctx.currentTime : 0;
+
+    // 1. Environmental Tunnel Reverb
+    this.inTunnel = Boolean(environment.inTunnel);
+    this.tunnelTransition = environment.tunnelTransition !== undefined
+      ? environment.tunnelTransition
+      : (this.inTunnel ? 1.0 : 0.0);
+    this.reverbWet = Math.max(0, Math.min(0.65, this.tunnelTransition * 0.65));
+
+    if (this.tunnelReverbGain && this.ctx) {
+      this.tunnelReverbGain.gain.setTargetAtTime(this.reverbWet, now, 0.08);
+    }
+
+    // 2. Atmospheric Acoustic Layer: Rain Patter on Roof
+    const isRaining = environment.biome === 'rain' ||
+      environment.weatherType === 'rain' ||
+      ((environment.roadWetness || 0) > 0.4 && environment.biome === 'neotokyo');
+    const targetRain = isRaining ? Math.min(0.24, 0.08 + (environment.roadWetness || 0.5) * 0.16) : 0.0;
+    this.rainPatterLevel = targetRain;
+    if (this.rainPatterGain && this.ctx) {
+      this.rainPatterGain.gain.setTargetAtTime(targetRain, now, 0.1);
+    }
+
+    // 3. Atmospheric Acoustic Layer: Wet Asphalt Tire Spray Hiss
+    const speed = environment.speedKmh || 0;
+    const wetSpeedFactor = Math.max(0, (speed - 40) / 220);
+    const targetWetHiss = (environment.roadWetness || 0) * wetSpeedFactor * 0.28;
+    this.wetRoadHissLevel = targetWetHiss;
+    if (this.wetRoadGain && this.ctx) {
+      this.wetRoadGain.gain.setTargetAtTime(targetWetHiss, now, 0.08);
+    }
+
+    // 4. Atmospheric Acoustic Layer: Supersonic Aerodynamic Roar (> 300 km/h)
+    const supersonicFactor = Math.max(0, (speed - 300) / 80);
+    const targetRoar = Math.pow(supersonicFactor, 1.3) * 0.38;
+    this.supersonicRoarLevel = targetRoar;
+    if (this.supersonicWindGain && this.ctx) {
+      this.supersonicWindGain.gain.setTargetAtTime(targetRoar, now, 0.08);
+      if (this.supersonicWindFilter) {
+        this.supersonicWindFilter.frequency.setTargetAtTime(1200 + supersonicFactor * 4300, now, 0.08);
+      }
+    }
+
+    // 5. 3D Positional Audio & Doppler Pitch Shift for Traffic & Police
+    const playerX = environment.playerX || 0;
+    const playerZ = environment.playerZ || -8;
+    const playerSpeedMs = (speed || 0) / 3.6;
+    const vehicles = Array.isArray(environment.nearbyVehicles) ? environment.nearbyVehicles : [];
+
+    // Filter to vehicles within 80m and sort by Euclidean distance
+    const candidateVehicles = vehicles
+      .map((v, idx) => {
+        const vx = v.x !== undefined ? v.x : (v.mesh?.position?.x || 0);
+        const vz = v.z !== undefined ? v.z : (v.mesh?.position?.z || 0);
+        const dx = vx - playerX;
+        const dz = vz - playerZ;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        const vSpeedMs = ((v.speed !== undefined ? v.speed : 50) / 3.6);
+        return {
+          id: v.id || `veh_${idx}`,
+          x: vx,
+          z: vz,
+          dx,
+          dz,
+          distance: dist,
+          speedMs: vSpeedMs,
+          type: v.type || (v.isPolice ? 'police' : (v.isTruck ? 'truck' : 'car'))
+        };
+      })
+      .filter(v => v.distance < 80.0)
+      .sort((a, b) => a.distance - b.distance);
+
+    const maxVoices = Math.max(4, this.spatialEmitterPool.length || 4);
+    const activeVehicles = candidateVehicles.slice(0, maxVoices);
+    this.activeSpatialEmittersCount = activeVehicles.length;
+
+    const telemList = [];
+
+    for (let i = 0; i < maxVoices; i++) {
+      const emitter = this.spatialEmitterPool[i];
+      if (i < activeVehicles.length) {
+        const v = activeVehicles[i];
+        // Stereo Pan: -1.0 (left) to +1.0 (right)
+        const pan = Math.max(-1.0, Math.min(1.0, v.dx / 7.5));
+
+        // Distance Attenuation
+        const distAtten = Math.max(0, 1.0 / (1.0 + Math.pow(v.distance / 14.0, 1.4)));
+        const targetVol = distAtten * (v.type === 'police' ? 0.38 : 0.28);
+
+        // Doppler Shift Calculation
+        const zSign = v.dz < 0 ? 1 : -1;
+        const relativeSpeed = (playerSpeedMs - v.speedMs);
+        const cosTheta = Math.abs(v.dz) / Math.max(0.1, v.distance);
+        const vRadial = zSign * relativeSpeed * cosTheta;
+        const dopplerShift = this.calculateDopplerShift(vRadial);
+
+        // Base Frequency per Vehicle Type
+        let baseFreq = 62;
+        if (v.type === 'truck') baseFreq = 44;
+        else if (v.type === 'police') {
+          const sirenCycle = Math.sin(now * 5.2);
+          baseFreq = 850 + sirenCycle * 220;
+        }
+
+        const shiftedFreq = baseFreq * dopplerShift;
+        const filterCutoff = v.dz > 0 ? 1800 : (v.type === 'police' ? 4200 : 3200);
+
+        telemList.push({
+          id: v.id,
+          type: v.type,
+          x: parseFloat(v.x.toFixed(2)),
+          z: parseFloat(v.z.toFixed(2)),
+          pan: parseFloat(pan.toFixed(2)),
+          distance: parseFloat(v.distance.toFixed(2)),
+          dopplerShift: parseFloat(dopplerShift.toFixed(2)),
+          volume: parseFloat(targetVol.toFixed(2))
+        });
+
+        if (emitter && this.ctx) {
+          emitter.active = true;
+          emitter.osc.frequency.setTargetAtTime(shiftedFreq, now, 0.04);
+          emitter.filter.frequency.setTargetAtTime(filterCutoff, now, 0.05);
+          emitter.gain.gain.setTargetAtTime(targetVol, now, 0.05);
+          if (emitter.panner && emitter.panner.pan) {
+            emitter.panner.pan.setTargetAtTime(pan, now, 0.04);
+          }
+        }
+      } else {
+        if (emitter && this.ctx) {
+          emitter.active = false;
+          emitter.gain.gain.setTargetAtTime(0, now, 0.08);
+        }
+      }
+    }
+
+    this.spatialTelemetryData = telemList;
+  }
+
+  getSpatialAcousticsTelemetry() {
+    return {
+      reverbWet: parseFloat((this.reverbWet || 0).toFixed(2)),
+      inTunnel: !!this.inTunnel,
+      tunnelTransition: parseFloat((this.tunnelTransition || 0).toFixed(2)),
+      activeSpatialEmittersCount: this.activeSpatialEmittersCount || 0,
+      spatialEmitters: this.spatialTelemetryData || [],
+      rainPatterLevel: parseFloat((this.rainPatterLevel || 0).toFixed(2)),
+      wetRoadHissLevel: parseFloat((this.wetRoadHissLevel || 0).toFixed(2)),
+      supersonicRoarLevel: parseFloat((this.supersonicRoarLevel || 0).toFixed(2))
     };
   }
 

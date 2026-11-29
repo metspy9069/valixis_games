@@ -2434,4 +2434,120 @@ test('Pneumatic wastegate flutter and acoustic telemetry structure', () => {
   }, 'playWastegateFlutter executes safely');
 });
 
+test('Day 16: Environmental Tunnel Reverb & Subterranean Wet/Dry Mix', () => {
+  // 1. Outside tunnel under open sky
+  audio.updateSpatialAcoustics({ inTunnel: false, tunnelTransition: 0.0 });
+  let telemetry = audio.getSpatialAcousticsTelemetry();
+  assert.equal(telemetry.inTunnel, false, 'Tunnel flag is false outside tunnel');
+  assert.equal(telemetry.reverbWet, 0.0, 'Reverb wet mix is 0.0 under open sky');
+
+  // 2. Full tunnel entrance (subterranean highway)
+  audio.updateSpatialAcoustics({ inTunnel: true, tunnelTransition: 1.0 });
+  telemetry = audio.getSpatialAcousticsTelemetry();
+  assert.equal(telemetry.inTunnel, true, 'Tunnel flag is true inside tunnel');
+  assert.equal(telemetry.reverbWet, 0.65, 'Reverb wet mix reaches 0.65 peak in tunnel');
+
+  // 3. Partial tunnel portal transition
+  audio.updateSpatialAcoustics({ inTunnel: true, tunnelTransition: 0.5 });
+  telemetry = audio.getSpatialAcousticsTelemetry();
+  assert.ok(telemetry.reverbWet >= 0.32 && telemetry.reverbWet <= 0.33, 'Reverb scales linearly across tunnel portal transition');
+});
+
+test('Day 16: Dynamic Doppler Pitch Shifting Formula & Velocity Vectors', () => {
+  // 1. Stationary zero relative velocity
+  const stationaryShift = audio.calculateDopplerShift(0);
+  assert.equal(stationaryShift, 1.0, 'Doppler shift is exactly 1.0 at zero relative velocity');
+
+  // 2. High-speed closing approach (player closing in at 41.7 m/s ~ 150 km/h delta)
+  const approachShift = audio.calculateDopplerShift(41.67);
+  assert.ok(approachShift > 1.12 && approachShift < 1.16, `Approach Doppler shift pitch increases (${approachShift.toFixed(3)})`);
+
+  // 3. Post-overtake departure (player pulling away at 41.7 m/s)
+  const departureShift = audio.calculateDopplerShift(-41.67);
+  assert.ok(departureShift < 0.92 && departureShift > 0.88, `Departure Doppler shift pitch drops (${departureShift.toFixed(3)})`);
+
+  // 4. Extreme velocity safety clamping
+  const supersonicApproach = audio.calculateDopplerShift(500);
+  assert.equal(supersonicApproach, 1.85, 'Supersonic approach is safely clamped to 1.85 ceiling');
+
+  const supersonicDeparture = audio.calculateDopplerShift(-500);
+  assert.equal(supersonicDeparture, 0.55, 'Supersonic departure is safely clamped to 0.55 floor');
+});
+
+test('Day 16: 3D Positional Stereo Panning & Distance Attenuation', () => {
+  const player = { x: 0, z: -8, speedKmh: 200 };
+  const vehicles = [
+    { id: 'left_traffic', x: -6.0, z: 12.0, speed: 80, type: 'car' },
+    { id: 'right_traffic', x: 6.0, z: 12.0, speed: 80, type: 'truck' },
+    { id: 'center_traffic', x: 0.0, z: 15.0, speed: 90, type: 'car' },
+    { id: 'distant_police', x: -2.0, z: 50.0, speed: 180, type: 'police' }
+  ];
+
+  audio.updateSpatialAcoustics({
+    playerX: player.x,
+    playerZ: player.z,
+    speedKmh: player.speedKmh,
+    nearbyVehicles: vehicles
+  });
+
+  const telemetry = audio.getSpatialAcousticsTelemetry();
+  assert.equal(telemetry.activeSpatialEmittersCount, 4, 'Tracks all 4 active spatial emitters');
+
+  const leftEmitter = telemetry.spatialEmitters.find(e => e.id === 'left_traffic');
+  assert.ok(leftEmitter.pan < -0.75, `Left lane traffic pans strongly to left ear (${leftEmitter.pan})`);
+
+  const rightEmitter = telemetry.spatialEmitters.find(e => e.id === 'right_traffic');
+  assert.ok(rightEmitter.pan > 0.75, `Right lane traffic pans strongly to right ear (${rightEmitter.pan})`);
+
+  const centerEmitter = telemetry.spatialEmitters.find(e => e.id === 'center_traffic');
+  assert.equal(centerEmitter.pan, 0.0, 'Center lane vehicle is centered in stereo field');
+
+  // Verify distance attenuation: near vehicle (dist ~ 20m) vs distant police (dist ~ 58m)
+  assert.ok(leftEmitter.volume > rightEmitter.volume * 0.9, 'Similar distance vehicles have comparable volume');
+  const distantEmitter = telemetry.spatialEmitters.find(e => e.id === 'distant_police');
+  assert.ok(leftEmitter.volume > distantEmitter.volume * 1.8, 'Distant entity is attenuated by inverse distance curve');
+});
+
+test('Day 16: Atmospheric Acoustic Layers & Spatial Telemetry Schema', () => {
+  // 1. Dry highway cruising at 180 km/h
+  audio.updateSpatialAcoustics({
+    biome: 'highway',
+    roadWetness: 0.0,
+    speedKmh: 180
+  });
+  let telem = audio.getSpatialAcousticsTelemetry();
+  assert.equal(telem.rainPatterLevel, 0.0, 'No rain patter on dry highway');
+  assert.equal(telem.wetRoadHissLevel, 0.0, 'No wet road hiss on dry highway');
+  assert.equal(telem.supersonicRoarLevel, 0.0, 'No supersonic roar below 300 km/h');
+
+  // 2. Heavy rainstorm biome
+  audio.updateSpatialAcoustics({
+    biome: 'rain',
+    roadWetness: 0.9,
+    speedKmh: 180
+  });
+  telem = audio.getSpatialAcousticsTelemetry();
+  assert.ok(telem.rainPatterLevel > 0.15, 'Rain patter active during rainstorm');
+  assert.ok(telem.wetRoadHissLevel > 0.12, 'Wet asphalt spray hiss active at 180 km/h on wet road');
+
+  // 3. Supersonic 360 km/h nitro boost
+  audio.updateSpatialAcoustics({
+    biome: 'highway',
+    roadWetness: 0.0,
+    speedKmh: 360
+  });
+  telem = audio.getSpatialAcousticsTelemetry();
+  assert.ok(telem.supersonicRoarLevel > 0.20, 'Supersonic aerodynamic roar activates above 300 km/h');
+
+  // 4. Verify silenceSpatialAcoustics resets all layers
+  audio.silenceSpatialAcoustics();
+  telem = audio.getSpatialAcousticsTelemetry();
+  assert.equal(telem.reverbWet, 0.0);
+  assert.equal(telem.rainPatterLevel, 0.0);
+  assert.equal(telem.wetRoadHissLevel, 0.0);
+  assert.equal(telem.supersonicRoarLevel, 0.0);
+  assert.equal(telem.activeSpatialEmittersCount, 0);
+});
+
+
 

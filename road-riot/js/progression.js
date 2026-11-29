@@ -71,7 +71,12 @@ export class ProgressionManager {
         { id: 'near_miss', desc: 'Pull off 8 Near Misses', target: 8, current: 0, reward: 300, claimed: false },
         { id: 'top_speed', desc: 'Reach 270 KM/H in Nitro', target: 270, current: 0, reward: 250, claimed: false },
         { id: 'distance', desc: 'Reach 3,500m in a single run', target: 3500, current: 0, reward: 450, claimed: false }
-      ]
+      ],
+      // Day 17: Time Attack Ghost Telemetry Records
+      timeAttack: {
+        bestTimes: { 2000: null, 5000: null },
+        ghosts: {}
+      }
     };
   }
 
@@ -96,7 +101,11 @@ export class ProgressionManager {
           ...parsed,
           coins: parsed.coins !== undefined ? parsed.coins : def.coins,
           settings: { ...def.settings, ...(parsed.settings || {}) },
-          upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) }
+          upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
+          timeAttack: {
+            bestTimes: { ...(def.timeAttack.bestTimes), ...(parsed.timeAttack?.bestTimes || {}) },
+            ghosts: { ...(def.timeAttack.ghosts), ...(parsed.timeAttack?.ghosts || {}) }
+          }
         };
       }
     } catch (e) {}
@@ -241,6 +250,59 @@ export class ProgressionManager {
     if (distance >= 3000) return { title: 'HIGHWAY OUTLAW', color: '#00d9ff' };
     if (distance >= 1200) return { title: 'STREET RACER', color: '#00ff88' };
     return { title: 'ROOKIE SPEEDER', color: '#8fa0b5' };
+  }
+
+  // Day 17: Time Attack Ghost & Lap Storage
+  getTimeAttackBest(courseLength = 2000) {
+    if (!this.data.timeAttack) return null;
+    const bestTimes = this.data.timeAttack.bestTimes || {};
+    const bestTime = bestTimes[courseLength] ?? null;
+    const ghost = this.getTimeAttackGhost(courseLength);
+    if (!bestTime && !ghost) return null;
+    return {
+      bestTime,
+      date: ghost ? ghost.date : null,
+      sectorSplits: ghost ? (ghost.sectors || {}) : {}
+    };
+  }
+
+  getTimeAttackGhost(courseLength = 2000) {
+    if (!this.data.timeAttack || !this.data.timeAttack.ghosts) return null;
+    return this.data.timeAttack.ghosts[courseLength] || null;
+  }
+
+  saveTimeAttackLap(courseLength, lapTime, sectors = {}, samples = [], vehicleId = 'apex') {
+    if (!this.data.timeAttack) {
+      this.data.timeAttack = { bestTimes: {}, ghosts: {} };
+    }
+    if (!this.data.timeAttack.bestTimes) {
+      this.data.timeAttack.bestTimes = {};
+    }
+    if (!this.data.timeAttack.ghosts) {
+      this.data.timeAttack.ghosts = {};
+    }
+    const currentBest = this.data.timeAttack.bestTimes[courseLength];
+    const isNewRecord = currentBest === null || currentBest === undefined || lapTime < currentBest;
+
+    if (isNewRecord) {
+      this.data.timeAttack.bestTimes[courseLength] = parseFloat(lapTime.toFixed(2));
+      this.data.timeAttack.ghosts[courseLength] = {
+        lapTime: parseFloat(lapTime.toFixed(2)),
+        vehicleId,
+        date: new Date().toISOString().slice(0, 10),
+        sectors: { ...sectors },
+        samples: samples.slice(0, 1500) // bounded storage limit (~50s of 30Hz telemetry)
+      };
+      this.save();
+    }
+
+    return {
+      isNewRecord,
+      lapTime: parseFloat(lapTime.toFixed(2)),
+      bestTime: this.data.timeAttack.bestTimes[courseLength],
+      previousBest: currentBest ?? null,
+      difference: currentBest !== undefined && currentBest !== null ? parseFloat((lapTime - currentBest).toFixed(2)) : null
+    };
   }
 
   // --- VIRAL CHALLENGE & SOCIAL SHARING ---

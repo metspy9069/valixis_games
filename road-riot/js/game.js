@@ -101,11 +101,22 @@ class RoadRiotGame {
     this.countdownTimer = 0;
 
     // Game Mode & Biome
-    this.gameMode = 'ENDLESS'; // 'ENDLESS' | 'SPRINT'
+    this.gameMode = 'ENDLESS'; // 'ENDLESS' | 'SPRINT' | 'TIME_ATTACK'
     this.sprintTargetDistance = 3000;
     this.rivalCars = [];
     this.racePosition = 1;
     this.currentBiome = 'midnight';
+
+    // Day 17: Time Attack & Ghost Telemetry State
+    this.timeAttackCourseLength = 2000; // 2000m Sprint or 5000m Grand Course
+    this.timeAttackElapsed = 0.0;
+    this.ghostRecordTimer = 0.0;
+    this.recordedGhostSamples = [];
+    this.activeGhostData = null;
+    this.ghostCarMesh = null;
+    this.currentRunSectorSplits = {};
+    this.nextSectorMarker = 500;
+    this.liveDeltaVsGhost = 0.0;
 
     // 3D Turntable Drag Rotation (Default hero 3/4 pose facing player)
     this.turntableAngle = 2.45;
@@ -253,6 +264,7 @@ class RoadRiotGame {
     this.loadAssets();
     this.checkUrlChallenge();
     this.initSpeedLines();
+    this.initGhostCar();
 
     // Start render loop
     this.lastTime = performance.now();
@@ -412,6 +424,15 @@ class RoadRiotGame {
       racePosNum: document.querySelector('#hud-race-pos'),
       modeEndlessBtn: document.querySelector('#mode-endless-btn'),
       modeSprintBtn: document.querySelector('#mode-sprint-btn'),
+      modeTimeAttackBtn: document.querySelector('#mode-timeattack-btn'),
+      cardTimeAttack: document.querySelector('#mode-card-timeattack'),
+      timeattackCourse2000: document.querySelector('#timeattack-course-2000'),
+      timeattackCourse5000: document.querySelector('#timeattack-course-5000'),
+      timeattackPbDisplay: document.querySelector('#timeattack-pb-display'),
+      timeattackBox: document.querySelector('#hud-timeattack-box'),
+      timeattackTimer: document.querySelector('#hud-timeattack-timer'),
+      deltaSplitBox: document.querySelector('#hud-delta-split-box'),
+      deltaSplit: document.querySelector('#hud-delta-split'),
       biomeBtns: document.querySelectorAll('.biome-btn'),
       runDriftPts: document.querySelector('#run-drift-pts'),
       runRampsJumped: document.querySelector('#run-ramps-jumped'),
@@ -458,6 +479,144 @@ class RoadRiotGame {
 
   getSpatialAcousticsTelemetry() {
     return audio.getSpatialAcousticsTelemetry ? audio.getSpatialAcousticsTelemetry() : null;
+  }
+
+  // Day 17: Time Attack & Ghost Car Holographic Visualization
+  initGhostCar() {
+    if (this.ghostCarMesh || !this.scene) return;
+    try {
+      const ghostGroup = new THREE.Group();
+      ghostGroup.name = 'GhostCar';
+
+      const ghostMat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x00d9ff,
+        emissiveIntensity: 0.95,
+        roughness: 0.2,
+        metalness: 0.8,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const ghostChassis = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 0.65, 4.4),
+        ghostMat
+      );
+      ghostChassis.position.y = 0.35;
+      ghostGroup.add(ghostChassis);
+
+      const ghostCabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 0.52, 2.2),
+        ghostMat
+      );
+      ghostCabin.position.set(0, 0.82, -0.2);
+      ghostGroup.add(ghostCabin);
+
+      const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.35, 16);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelPositions = [
+        [-1.05, 0.38, 1.3],
+        [1.05, 0.38, 1.3],
+        [-1.05, 0.38, -1.3],
+        [1.05, 0.38, -1.3]
+      ];
+      wheelPositions.forEach(pos => {
+        const w = new THREE.Mesh(wheelGeo, ghostMat);
+        w.position.set(...pos);
+        ghostGroup.add(w);
+      });
+
+      ghostGroup.userData.ghostMaterial = ghostMat;
+      ghostGroup.visible = false;
+      this.scene.add(ghostGroup);
+      this.ghostCarMesh = ghostGroup;
+    } catch (e) {}
+  }
+
+  selectTimeAttack(courseLength = 2000) {
+    this.gameMode = 'TIME_ATTACK';
+    this.timeAttackCourseLength = courseLength;
+    if (this.ui.modeTimeAttackBtn) {
+      this.ui.modeTimeAttackBtn.classList.add('active');
+      this.ui.modeTimeAttackBtn.textContent = 'SELECTED • TIME ATTACK';
+    }
+    if (this.ui.modeEndlessBtn) {
+      this.ui.modeEndlessBtn.classList.remove('active');
+      this.ui.modeEndlessBtn.textContent = 'SELECT ENDLESS';
+    }
+    if (this.ui.modeSprintBtn) {
+      this.ui.modeSprintBtn.classList.remove('active');
+      this.ui.modeSprintBtn.textContent = 'SELECT SPRINT';
+    }
+    if (this.ui.cardTimeAttack) {
+      this.ui.cardTimeAttack.style.borderColor = '#00f0ff';
+    }
+    if (this.ui.cardSprint) {
+      this.ui.cardSprint.style.borderColor = 'rgba(0, 217, 255, 0.25)';
+    }
+    const cardEndless = document.querySelector('#mode-card-endless');
+    if (cardEndless) cardEndless.style.borderColor = 'rgba(0, 217, 255, 0.25)';
+
+    if (courseLength === 2000) {
+      this.ui.timeattackCourse2000?.classList.add('active');
+      this.ui.timeattackCourse5000?.classList.remove('active');
+      if (this.ui.timeattackCourse2000) {
+        this.ui.timeattackCourse2000.style.background = '#00f0ff';
+        this.ui.timeattackCourse2000.style.color = '#000';
+      }
+      if (this.ui.timeattackCourse5000) {
+        this.ui.timeattackCourse5000.style.background = 'rgba(255, 255, 255, 0.08)';
+        this.ui.timeattackCourse5000.style.color = '#8fa0b5';
+      }
+    } else {
+      this.ui.timeattackCourse5000?.classList.add('active');
+      this.ui.timeattackCourse2000?.classList.remove('active');
+      if (this.ui.timeattackCourse5000) {
+        this.ui.timeattackCourse5000.style.background = '#00f0ff';
+        this.ui.timeattackCourse5000.style.color = '#000';
+      }
+      if (this.ui.timeattackCourse2000) {
+        this.ui.timeattackCourse2000.style.background = 'rgba(255, 255, 255, 0.08)';
+        this.ui.timeattackCourse2000.style.color = '#8fa0b5';
+      }
+    }
+    const best = progression.getTimeAttackBest ? progression.getTimeAttackBest(this.timeAttackCourseLength) : null;
+    if (this.ui.timeattackPbDisplay) {
+      if (best && best.bestTime) {
+        this.ui.timeattackPbDisplay.textContent = `PB: ${best.bestTime.toFixed(2)}s`;
+        this.ui.timeattackPbDisplay.style.color = '#00ff88';
+      } else {
+        this.ui.timeattackPbDisplay.textContent = 'PB: --.--';
+        this.ui.timeattackPbDisplay.style.color = '#8fa0b5';
+      }
+    }
+  }
+
+  getTimeAttackTelemetry() {
+    const elapsed = this.timeAttackElapsed || 0;
+    const mins = Math.floor(elapsed / 60);
+    const secs = Math.floor(elapsed % 60);
+    const ms = Math.floor((elapsed * 100) % 100);
+    const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+    return {
+      gameMode: this.gameMode,
+      courseLength: this.timeAttackCourseLength || 2000,
+      elapsedTime: parseFloat(elapsed.toFixed(3)),
+      formattedTime: formatted,
+      hasGhost: Boolean(this.activeGhostData && this.activeGhostData.samples?.length > 0),
+      ghostPosition: this.ghostCarMesh ? {
+        x: parseFloat(this.ghostCarMesh.position.x.toFixed(2)),
+        z: parseFloat(this.ghostCarMesh.position.z.toFixed(2)),
+        visible: this.ghostCarMesh.visible
+      } : null,
+      liveDeltaVsGhost: this.liveDeltaVsGhost || 0,
+      currentSector: Math.floor((this.distance || 0) / 500),
+      sectorSplits: { ...(this.currentRunSectorSplits || {}) },
+      personalBest: progression.getTimeAttackBest(this.timeAttackCourseLength || 2000),
+      recordedSamplesCount: this.recordedGhostSamples ? this.recordedGhostSamples.length : 0
+    };
   }
 
   buildTurntableMesh() {
@@ -971,14 +1130,32 @@ class RoadRiotGame {
     // Game Mode & Biome Selectors
     const cardEndless = document.querySelector('#mode-card-endless');
     const cardSprint = document.querySelector('#mode-card-sprint');
+    const cardTimeAttack = document.querySelector('#mode-card-timeattack');
+
+    const updateTimeAttackPbDisplay = () => {
+      const best = progression.getTimeAttackBest ? progression.getTimeAttackBest(this.timeAttackCourseLength) : null;
+      if (this.ui.timeattackPbDisplay) {
+        if (best) {
+          const mins = Math.floor(best / 60);
+          const secs = (best % 60).toFixed(2).padStart(5, '0');
+          this.ui.timeattackPbDisplay.textContent = `PB: ${mins}:${secs}`;
+        } else {
+          this.ui.timeattackPbDisplay.textContent = 'PB: --:--.--';
+        }
+      }
+    };
+
     const selectEndless = () => {
       this.gameMode = 'ENDLESS';
       this.ui.modeEndlessBtn?.classList.add('active');
       if (this.ui.modeEndlessBtn) this.ui.modeEndlessBtn.textContent = 'SELECTED • ENDLESS';
       this.ui.modeSprintBtn?.classList.remove('active');
       if (this.ui.modeSprintBtn) this.ui.modeSprintBtn.textContent = 'SELECT SPRINT';
+      this.ui.modeTimeAttackBtn?.classList.remove('active');
+      if (this.ui.modeTimeAttackBtn) this.ui.modeTimeAttackBtn.textContent = 'SELECT TIME ATTACK';
       cardEndless?.style.setProperty('border-color', 'var(--neon-cyan)');
       cardSprint?.style.setProperty('border-color', 'rgba(255, 42, 133, 0.25)');
+      cardTimeAttack?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
       this.toast('MODE: ENDLESS HIGHWAY', 'cyan');
     };
     const selectSprint = () => {
@@ -987,14 +1164,70 @@ class RoadRiotGame {
       if (this.ui.modeSprintBtn) this.ui.modeSprintBtn.textContent = 'SELECTED • SPRINT';
       this.ui.modeEndlessBtn?.classList.remove('active');
       if (this.ui.modeEndlessBtn) this.ui.modeEndlessBtn.textContent = 'SELECT ENDLESS';
+      this.ui.modeTimeAttackBtn?.classList.remove('active');
+      if (this.ui.modeTimeAttackBtn) this.ui.modeTimeAttackBtn.textContent = 'SELECT TIME ATTACK';
       cardSprint?.style.setProperty('border-color', 'var(--neon-magenta)');
       cardEndless?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
-      this.toast('MODE: 4-CAR RIVAL SPRINT (3,000M)', 'gold');
+      cardTimeAttack?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+      this.toast('MODE: 4-CAR RIVAL SPRINT (1,500M)', 'gold');
     };
+    const selectTimeAttack = () => {
+      this.gameMode = 'TIME_ATTACK';
+      this.ui.modeTimeAttackBtn?.classList.add('active');
+      if (this.ui.modeTimeAttackBtn) this.ui.modeTimeAttackBtn.textContent = 'SELECTED • TIME ATTACK';
+      this.ui.modeEndlessBtn?.classList.remove('active');
+      if (this.ui.modeEndlessBtn) this.ui.modeEndlessBtn.textContent = 'SELECT ENDLESS';
+      this.ui.modeSprintBtn?.classList.remove('active');
+      if (this.ui.modeSprintBtn) this.ui.modeSprintBtn.textContent = 'SELECT SPRINT';
+      cardTimeAttack?.style.setProperty('border-color', 'var(--neon-cyan)');
+      cardEndless?.style.setProperty('border-color', 'rgba(0, 217, 255, 0.25)');
+      cardSprint?.style.setProperty('border-color', 'rgba(255, 42, 133, 0.25)');
+      updateTimeAttackPbDisplay();
+      this.toast(`MODE: TIME ATTACK (${(this.timeAttackCourseLength || 2000).toLocaleString()}M GHOST)`, 'cyan');
+    };
+
     this.ui.modeEndlessBtn?.addEventListener('click', (e) => { e.stopPropagation(); selectEndless(); });
     cardEndless?.addEventListener('click', selectEndless);
     this.ui.modeSprintBtn?.addEventListener('click', (e) => { e.stopPropagation(); selectSprint(); });
     cardSprint?.addEventListener('click', selectSprint);
+    this.ui.modeTimeAttackBtn?.addEventListener('click', (e) => { e.stopPropagation(); selectTimeAttack(); });
+    cardTimeAttack?.addEventListener('click', selectTimeAttack);
+
+    this.ui.timeattackCourse2000?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.timeAttackCourseLength = 2000;
+      this.ui.timeattackCourse2000.classList.add('active');
+      this.ui.timeattackCourse5000?.classList.remove('active');
+      this.ui.timeattackCourse2000.style.background = 'rgba(0,217,255,0.2)';
+      this.ui.timeattackCourse2000.style.borderColor = 'var(--neon-cyan)';
+      this.ui.timeattackCourse2000.style.color = '#fff';
+      if (this.ui.timeattackCourse5000) {
+        this.ui.timeattackCourse5000.style.background = 'rgba(255,255,255,0.06)';
+        this.ui.timeattackCourse5000.style.borderColor = 'rgba(255,255,255,0.2)';
+        this.ui.timeattackCourse5000.style.color = '#8fa0b5';
+      }
+      updateTimeAttackPbDisplay();
+      selectTimeAttack();
+    });
+
+    this.ui.timeattackCourse5000?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.timeAttackCourseLength = 5000;
+      this.ui.timeattackCourse5000.classList.add('active');
+      this.ui.timeattackCourse2000?.classList.remove('active');
+      this.ui.timeattackCourse5000.style.background = 'rgba(0,217,255,0.2)';
+      this.ui.timeattackCourse5000.style.borderColor = 'var(--neon-cyan)';
+      this.ui.timeattackCourse5000.style.color = '#fff';
+      if (this.ui.timeattackCourse2000) {
+        this.ui.timeattackCourse2000.style.background = 'rgba(255,255,255,0.06)';
+        this.ui.timeattackCourse2000.style.borderColor = 'rgba(255,255,255,0.2)';
+        this.ui.timeattackCourse2000.style.color = '#8fa0b5';
+      }
+      updateTimeAttackPbDisplay();
+      selectTimeAttack();
+    });
+
+    updateTimeAttackPbDisplay();
 
     this.ui.biomeBtns?.forEach(b => {
       b.addEventListener('click', () => {
@@ -1427,14 +1660,40 @@ class RoadRiotGame {
 
     if (this.gameMode === 'SPRINT') {
       if (this.ui.racePosBox) this.ui.racePosBox.classList.remove('hidden');
+      if (this.ui.timeattackBox) this.ui.timeattackBox.classList.add('hidden');
+      if (this.ui.deltaSplitBox) this.ui.deltaSplitBox.classList.add('hidden');
       this.racePosition = 1;
       this.rivalCars = [
         { name: 'Viper GT', dist: 0, speed: 25.0 + Math.random() * 2.0 },
         { name: 'Shadow Racer', dist: 0, speed: 24.5 + Math.random() * 2.0 },
         { name: 'Ghost Interceptor', dist: 0, speed: 24.0 + Math.random() * 2.0 }
       ];
+    } else if (this.gameMode === 'TIME_ATTACK') {
+      if (this.ui.racePosBox) this.ui.racePosBox.classList.add('hidden');
+      if (this.ui.timeattackBox) this.ui.timeattackBox.classList.remove('hidden');
+      if (this.ui.deltaSplitBox) this.ui.deltaSplitBox.classList.remove('hidden');
+      if (this.ui.timeattackTimer) this.ui.timeattackTimer.textContent = '00:00.00';
+      if (this.ui.deltaSplit) {
+        this.ui.deltaSplit.textContent = '--.--';
+        this.ui.deltaSplit.style.color = '#8fa0b5';
+      }
+      this.rivalCars = [];
+      this.timeAttackElapsed = 0;
+      this.ghostRecordTimer = 0;
+      this.recordedGhostSamples = [];
+      this.currentRunSectorSplits = {};
+      this.nextSectorMarker = 500;
+      this.liveDeltaVsGhost = 0.0;
+      this.activeGhostData = progression.getTimeAttackGhost ? progression.getTimeAttackGhost(this.timeAttackCourseLength) : null;
+      if (this.ghostCarMesh) {
+        this.ghostCarMesh.visible = Boolean(this.activeGhostData && this.activeGhostData.samples?.length > 0);
+        this.ghostCarMesh.position.set(0, 0.19, -8);
+      }
     } else {
       if (this.ui.racePosBox) this.ui.racePosBox.classList.add('hidden');
+      if (this.ui.timeattackBox) this.ui.timeattackBox.classList.add('hidden');
+      if (this.ui.deltaSplitBox) this.ui.deltaSplitBox.classList.add('hidden');
+      if (this.ghostCarMesh) this.ghostCarMesh.visible = false;
       this.rivalCars = [];
     }
 
@@ -1470,11 +1729,15 @@ class RoadRiotGame {
 
     // Calibrate Checkpoint Distance:
     // Sprint Mode: Exactly halfway through the 1,500m race (750m)!
+    // Time Attack Mode: Sector checkpoints every 500m!
     // Endless Mode: Quick to reach (380m, ~12-15s), repeats every 850m!
     if (this.gameMode === 'SPRINT') {
       this.sprintTargetDistance = 1500;
       this.checkpointDistance = 750;
       this.checkpointInterval = 2000;
+    } else if (this.gameMode === 'TIME_ATTACK') {
+      this.checkpointDistance = 500;
+      this.checkpointInterval = 500;
     } else {
       this.checkpointDistance = 380;
       this.checkpointInterval = 850;
@@ -1508,7 +1771,10 @@ class RoadRiotGame {
     }
 
     if (this.ui.gameoverStatusEyebrow) {
-      if (isSprintFinish) {
+      if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
+        this.ui.gameoverStatusEyebrow.textContent = isWinner ? `TIME ATTACK — NEW RECORD! (${this.timeAttackCourseLength}M)` : `TIME ATTACK COMPLETE (${this.timeAttackCourseLength}M)`;
+        this.ui.gameoverStatusEyebrow.style.color = isWinner ? '#00ff88' : '#00d9ff';
+      } else if (isSprintFinish) {
         this.ui.gameoverStatusEyebrow.textContent = isWinner ? '1ST PLACE FINISH — SPRINT CHAMPION' : `SPRINT FINISHED — ${this.racePosition}TH PLACE`;
         this.ui.gameoverStatusEyebrow.style.color = isWinner ? '#00ff88' : '#ffb800';
       } else {
@@ -1517,7 +1783,11 @@ class RoadRiotGame {
       }
     }
     if (this.ui.gameoverStatusTitle) {
-      this.ui.gameoverStatusTitle.textContent = isSprintFinish ? (isWinner ? 'VICTORY PODIUM' : 'RACE COMPLETE') : 'DRIVER RECORD';
+      if (this.gameMode === 'TIME_ATTACK' && isSprintFinish) {
+        this.ui.gameoverStatusTitle.textContent = isWinner ? 'NEW LAP RECORD!' : 'COURSE COMPLETE';
+      } else {
+        this.ui.gameoverStatusTitle.textContent = isSprintFinish ? (isWinner ? 'VICTORY PODIUM' : 'RACE COMPLETE') : 'DRIVER RECORD';
+      }
     }
 
     progression.activeRunStats.distance = this.distance;
@@ -3051,6 +3321,175 @@ class RoadRiotGame {
           this.toast(`SPRINT FINISHED: ${this.racePosition}TH PLACE! +400 CREDITS`, 'cyan');
         }
         this.gameOver(true, won);
+        return;
+      }
+    }
+
+    // Time Attack Mode Ghost Telemetry & Sector Splits Tracking
+    if (this.gameMode === 'TIME_ATTACK') {
+      this.timeAttackElapsed += dt;
+      if (this.ui.timeattackTimer) {
+        const mins = Math.floor(this.timeAttackElapsed / 60);
+        const secs = Math.floor(this.timeAttackElapsed % 60);
+        const ms = Math.floor((this.timeAttackElapsed % 1) * 100);
+        this.ui.timeattackTimer.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+      }
+
+      // 30 Hz Telemetry Recording (~0.0333s)
+      this.ghostRecordTimer += dt;
+      if (this.ghostRecordTimer >= 0.0333) {
+        this.ghostRecordTimer = 0;
+        this.recordedGhostSamples.push({
+          t: Number(this.timeAttackElapsed.toFixed(3)),
+          x: Number(this.player.x.toFixed(3)),
+          z: Number(this.player.mesh.position.z.toFixed(3)),
+          dist: Number(this.distance.toFixed(1)),
+          speed: Number(this.player.speed.toFixed(2)),
+          steer: Number((this.player.steerInput || 0).toFixed(2)),
+          yaw: Number(this.player.mesh.rotation.y.toFixed(3)),
+          boost: Boolean(this.player.isBoosting),
+          drift: Boolean(this.player.isDrifting)
+        });
+      }
+
+      // Ghost Car Playback & Interpolation
+      if (this.activeGhostData && this.activeGhostData.samples && this.activeGhostData.samples.length > 0) {
+        const samples = this.activeGhostData.samples;
+        const curT = this.timeAttackElapsed;
+        let ghostFrame = samples[0];
+
+        if (curT <= samples[0].t) {
+          ghostFrame = samples[0];
+        } else if (curT >= samples[samples.length - 1].t) {
+          ghostFrame = samples[samples.length - 1];
+        } else {
+          let low = 0;
+          let high = samples.length - 1;
+          while (low <= high) {
+            const mid = Math.floor((low + high) / 2);
+            if (samples[mid].t <= curT) {
+              low = mid + 1;
+            } else {
+              high = mid - 1;
+            }
+          }
+          const idx0 = Math.max(0, high);
+          const idx1 = Math.min(samples.length - 1, idx0 + 1);
+          const s0 = samples[idx0];
+          const s1 = samples[idx1];
+          const span = s1.t - s0.t;
+          const ratio = span > 0.0001 ? (curT - s0.t) / span : 0;
+          ghostFrame = {
+            t: curT,
+            x: s0.x + (s1.x - s0.x) * ratio,
+            z: s0.z + (s1.z - s0.z) * ratio,
+            dist: s0.dist + (s1.dist - s0.dist) * ratio,
+            yaw: s0.yaw + (s1.yaw - s0.yaw) * ratio,
+            speed: s0.speed + (s1.speed - s0.speed) * ratio
+          };
+        }
+
+        if (this.ghostCarMesh) {
+          const deltaDist = ghostFrame.dist - this.distance;
+          const ghostScreenZ = -8 - deltaDist;
+          this.ghostCarMesh.position.set(ghostFrame.x, 0.19, ghostScreenZ);
+          this.ghostCarMesh.rotation.set(0, ghostFrame.yaw, 0);
+          this.ghostCarMesh.visible = (ghostScreenZ >= -140 && ghostScreenZ <= 15);
+        }
+
+        // Live Delta Split Calculation at current distance:
+        // Find ghost elapsed time when ghost was at this.distance
+        let ghostTimeAtDist = null;
+        if (this.distance <= samples[0].dist) {
+          ghostTimeAtDist = samples[0].t;
+        } else if (this.distance >= samples[samples.length - 1].dist) {
+          ghostTimeAtDist = samples[samples.length - 1].t;
+        } else {
+          let low = 0;
+          let high = samples.length - 1;
+          while (low <= high) {
+            const mid = Math.floor((low + high) / 2);
+            if (samples[mid].dist <= this.distance) {
+              low = mid + 1;
+            } else {
+              high = mid - 1;
+            }
+          }
+          const d0 = Math.max(0, high);
+          const d1 = Math.min(samples.length - 1, d0 + 1);
+          const s0 = samples[d0];
+          const s1 = samples[d1];
+          const distSpan = s1.dist - s0.dist;
+          const distRatio = distSpan > 0.01 ? (this.distance - s0.dist) / distSpan : 0;
+          ghostTimeAtDist = s0.t + (s1.t - s0.t) * distRatio;
+        }
+
+        if (ghostTimeAtDist !== null) {
+          const deltaT = this.timeAttackElapsed - ghostTimeAtDist;
+          this.liveDeltaVsGhost = Number(deltaT.toFixed(2));
+          if (this.ui.deltaSplit) {
+            if (deltaT < 0) {
+              this.ui.deltaSplit.textContent = `-${Math.abs(deltaT).toFixed(2)}s`;
+              this.ui.deltaSplit.style.color = '#00ff88';
+            } else if (deltaT > 0) {
+              this.ui.deltaSplit.textContent = `+${deltaT.toFixed(2)}s`;
+              this.ui.deltaSplit.style.color = '#ff2a85';
+            } else {
+              this.ui.deltaSplit.textContent = `+0.00s`;
+              this.ui.deltaSplit.style.color = '#8fa0b5';
+            }
+          }
+        }
+      } else {
+        if (this.ghostCarMesh) this.ghostCarMesh.visible = false;
+        if (this.ui.deltaSplit) {
+          this.ui.deltaSplit.textContent = '--.--';
+          this.ui.deltaSplit.style.color = '#8fa0b5';
+        }
+      }
+
+      // Check 500m Sector Markers
+      if (this.distance >= this.nextSectorMarker && this.nextSectorMarker < this.timeAttackCourseLength) {
+        const sector = this.nextSectorMarker;
+        this.currentRunSectorSplits[sector] = Number(this.timeAttackElapsed.toFixed(2));
+        const ghostSectorTime = this.activeGhostData?.sectorSplits?.[sector];
+        if (ghostSectorTime !== undefined) {
+          const splitDiff = this.timeAttackElapsed - ghostSectorTime;
+          if (splitDiff < 0) {
+            audio.play('fever');
+            this.toast(`SECTOR ${sector}M: -${Math.abs(splitDiff).toFixed(2)}s (AHEAD)`, 'green');
+          } else {
+            audio.play('collision');
+            this.toast(`SECTOR ${sector}M: +${splitDiff.toFixed(2)}s (BEHIND)`, 'gold');
+          }
+        } else {
+          audio.play('gear_shift');
+          this.toast(`SECTOR ${sector}M: ${this.timeAttackElapsed.toFixed(2)}s`, 'cyan');
+        }
+        this.nextSectorMarker += 500;
+      }
+
+      // Check Course Finish Line
+      if (this.distance >= this.timeAttackCourseLength) {
+        const finalTime = Number(this.timeAttackElapsed.toFixed(2));
+        const course = this.timeAttackCourseLength;
+        this.currentRunSectorSplits[course] = finalTime;
+        let result = { isNewRecord: false, previousBest: null, difference: null };
+        if (progression.saveTimeAttackLap) {
+          result = progression.saveTimeAttackLap(course, finalTime, this.currentRunSectorSplits, this.recordedGhostSamples);
+        }
+        audio.play('fever');
+        this.vibrate([100, 100, 300]);
+        if (result.isNewRecord) {
+          this.toast(`NEW RECORD! ${finalTime.toFixed(2)}s ON ${course}M! +2,000 CREDITS`, 'gold');
+          progression.data.coins += 2000;
+          progression.save();
+        } else {
+          this.toast(`FINISH! ${finalTime.toFixed(2)}s (+${result.difference ? result.difference.toFixed(2) : 0}s). +600 CREDITS`, 'cyan');
+          progression.data.coins += 600;
+          progression.save();
+        }
+        this.gameOver(true, result.isNewRecord);
         return;
       }
     }

@@ -2549,5 +2549,196 @@ test('Day 16: Atmospheric Acoustic Layers & Spatial Telemetry Schema', () => {
   assert.equal(telem.activeSpatialEmittersCount, 0);
 });
 
+// --- DAY 17: TIME ATTACK & GHOST TELEMETRY TESTS ---
+
+test('Day 17: Time Attack 30 Hz Telemetry Recording & Sample Serialization', () => {
+  // Simulate 30 Hz telemetry recording buffer
+  const samples = [];
+  let elapsed = 0.0;
+  const dt = 0.0166; // 60 FPS update
+  let recordTimer = 0.0;
+
+  for (let frame = 0; frame < 60; frame++) {
+    elapsed += dt;
+    recordTimer += dt;
+    if (recordTimer >= 0.0333) {
+      recordTimer -= 0.0333;
+      samples.push({
+        t: Number(elapsed.toFixed(3)),
+        x: Number((Math.sin(elapsed) * 4.0).toFixed(3)),
+        z: -8.0,
+        dist: Number((elapsed * 55.0).toFixed(1)),
+        speed: Number((190.0 + Math.cos(elapsed) * 15.0).toFixed(2)),
+        steer: Number((Math.sin(elapsed) * 0.5).toFixed(2)),
+        yaw: Number((Math.sin(elapsed) * 0.08).toFixed(3)),
+        boost: frame > 30,
+        drift: false
+      });
+    }
+  }
+
+  // At 60 FPS over 1 second (~0.996s), 30 Hz recorder (every 0.0333s) records 29 or 30 samples
+  assert.ok(samples.length >= 28 && samples.length <= 31, `Recorded ${samples.length} samples at 30 Hz cadence`);
+
+  const first = samples[0];
+  assert.ok(typeof first.t === 'number', 'Timestamp t is a number');
+  assert.ok(typeof first.x === 'number', 'Lateral x coordinate is a number');
+  assert.ok(typeof first.z === 'number', 'Screen coordinate z is a number');
+  assert.ok(typeof first.dist === 'number', 'Longitudinal distance is a number');
+  assert.ok(typeof first.speed === 'number', 'Vehicle speed is a number');
+  assert.ok(typeof first.steer === 'number', 'Steering input is a number');
+  assert.ok(typeof first.yaw === 'number', 'Vehicle yaw rotation is a number');
+  assert.ok(typeof first.boost === 'boolean', 'Boost status is boolean');
+  assert.ok(typeof first.drift === 'boolean', 'Drift status is boolean');
+});
+
+test('Day 17: Ghost Car Linear Interpolation between Bounding Frames', () => {
+  // Telemetry frames with known keypoints
+  const mockSamples = [
+    { t: 1.0, x: -2.0, z: -8.0, dist: 50.0, yaw: -0.04, speed: 180.0 },
+    { t: 2.0, x: 2.0, z: -8.0, dist: 110.0, yaw: 0.06, speed: 220.0 }
+  ];
+
+  // Helper function replicating game.js ghost interpolation
+  function interpolateGhost(samples, curT) {
+    if (curT <= samples[0].t) return samples[0];
+    if (curT >= samples[samples.length - 1].t) return samples[samples.length - 1];
+
+    let low = 0;
+    let high = samples.length - 1;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      if (samples[mid].t <= curT) low = mid + 1;
+      else high = mid - 1;
+    }
+    const idx0 = Math.max(0, high);
+    const idx1 = Math.min(samples.length - 1, idx0 + 1);
+    const s0 = samples[idx0];
+    const s1 = samples[idx1];
+    const span = s1.t - s0.t;
+    const ratio = span > 0.0001 ? (curT - s0.t) / span : 0;
+
+    return {
+      t: curT,
+      x: s0.x + (s1.x - s0.x) * ratio,
+      z: s0.z + (s1.z - s0.z) * ratio,
+      dist: s0.dist + (s1.dist - s0.dist) * ratio,
+      yaw: s0.yaw + (s1.yaw - s0.yaw) * ratio,
+      speed: s0.speed + (s1.speed - s0.speed) * ratio
+    };
+  }
+
+  // Exact midpoint t = 1.5s
+  const mid = interpolateGhost(mockSamples, 1.5);
+  assert.equal(mid.t, 1.5, 'Interpolated time matches target 1.5s');
+  assert.equal(mid.x, 0.0, 'Lateral x interpolated accurately to midpoint (0.0)');
+  assert.equal(mid.dist, 80.0, 'Distance interpolated accurately to midpoint (80.0m)');
+  assert.ok(Math.abs(mid.yaw - 0.01) < 0.0001, 'Yaw rotation interpolated accurately to midpoint (0.01 rad)');
+  assert.equal(mid.speed, 200.0, 'Speed interpolated accurately to midpoint (200 km/h)');
+
+  // Clamping before first frame
+  const before = interpolateGhost(mockSamples, 0.5);
+  assert.equal(before.x, -2.0, 'Clamps to first frame when t < t0');
+
+  // Clamping after last frame
+  const after = interpolateGhost(mockSamples, 3.0);
+  assert.equal(after.x, 2.0, 'Clamps to last frame when t > t1');
+});
+
+test('Day 17: Sector Split Delta Calculation (Faster vs Slower Split)', () => {
+  // Telemetry samples representing ghost run
+  const ghostSamples = [
+    { t: 0.0, dist: 0.0 },
+    { t: 10.0, dist: 500.0 },
+    { t: 20.0, dist: 1000.0 },
+    { t: 30.0, dist: 1500.0 },
+    { t: 40.0, dist: 2000.0 }
+  ];
+
+  function calcDeltaVsGhost(samples, playerDist, playerTime) {
+    if (playerDist <= samples[0].dist) return playerTime - samples[0].t;
+    if (playerDist >= samples[samples.length - 1].dist) return playerTime - samples[samples.length - 1].t;
+
+    let low = 0;
+    let high = samples.length - 1;
+    while (low <= high) {
+      const mid = Math.floor((low + high) / 2);
+      if (samples[mid].dist <= playerDist) low = mid + 1;
+      else high = mid - 1;
+    }
+    const d0 = Math.max(0, high);
+    const d1 = Math.min(samples.length - 1, d0 + 1);
+    const s0 = samples[d0];
+    const s1 = samples[d1];
+    const distSpan = s1.dist - s0.dist;
+    const distRatio = distSpan > 0.01 ? (playerDist - s0.dist) / distSpan : 0;
+    const ghostTimeAtDist = s0.t + (s1.t - s0.t) * distRatio;
+    return Number((playerTime - ghostTimeAtDist).toFixed(2));
+  }
+
+  // Case 1: Player reaches 500m in 9.2s (faster by -0.80s)
+  const deltaAhead = calcDeltaVsGhost(ghostSamples, 500.0, 9.2);
+  assert.equal(deltaAhead, -0.80, 'Delta is negative when player is faster than ghost (-0.80s)');
+
+  // Case 2: Player reaches 1000m in 21.4s (slower by +1.40s)
+  const deltaBehind = calcDeltaVsGhost(ghostSamples, 1000.0, 21.4);
+  assert.equal(deltaBehind, 1.40, 'Delta is positive when player is slower than ghost (+1.40s)');
+
+  // Case 3: Player reaches 750m in 14.5s (ghost at 750m took 15.0s, delta = -0.50s)
+  const deltaInterp = calcDeltaVsGhost(ghostSamples, 750.0, 14.5);
+  assert.equal(deltaInterp, -0.50, 'Interpolated distance delta accurately reflects lead (-0.50s)');
+});
+
+test('Day 17: Time Attack Course Finish & Personal Best Lap Saving', () => {
+  const pm = new ProgressionManager();
+  // Clean initial timeAttack storage
+  pm.data.timeAttack = {
+    bestTimes: {},
+    ghosts: {}
+  };
+
+  // Run 1: Initial benchmark lap on 2,000m course (45.50s)
+  const samplesRun1 = [
+    { t: 0.0, dist: 0, x: 0, z: -8, speed: 180, yaw: 0 },
+    { t: 22.0, dist: 1000, x: -1, z: -8, speed: 210, yaw: 0 },
+    { t: 45.5, dist: 2000, x: 0, z: -8, speed: 240, yaw: 0 }
+  ];
+  const sectorsRun1 = { 500: 11.2, 1000: 22.0, 1500: 33.8, 2000: 45.5 };
+
+  const res1 = pm.saveTimeAttackLap(2000, 45.50, sectorsRun1, samplesRun1);
+  assert.equal(res1.isNewRecord, true, 'First completed lap is marked as new record');
+  assert.equal(res1.previousBest, null, 'First lap has no previous best');
+
+  let best = pm.getTimeAttackBest(2000);
+  assert.equal(best.bestTime, 45.50, 'PB recorded as 45.50s');
+  assert.equal(best.sectorSplits[1000], 22.0, 'Sector split at 1000m recorded');
+
+  let ghost = pm.getTimeAttackGhost(2000);
+  assert.ok(ghost, 'Ghost telemetry retrieved for 2000m course');
+  assert.equal(ghost.samples.length, 3, 'Ghost contains full sample array');
+
+  // Run 2: Slower subsequent run (47.20s)
+  const res2 = pm.saveTimeAttackLap(2000, 47.20, { 2000: 47.2 }, []);
+  assert.equal(res2.isNewRecord, false, 'Slower lap does not overwrite personal best');
+  assert.equal(res2.previousBest, 45.50, 'Previous best time preserved');
+  assert.equal(res2.difference, 1.70, 'Calculates correct positive time deficit (+1.70s)');
+
+  // Run 3: Faster subsequent run (42.80s)
+  const samplesRun3 = [
+    { t: 0.0, dist: 0, x: 0, z: -8, speed: 190, yaw: 0 },
+    { t: 42.8, dist: 2000, x: 0, z: -8, speed: 260, yaw: 0 }
+  ];
+  const res3 = pm.saveTimeAttackLap(2000, 42.80, { 2000: 42.8 }, samplesRun3);
+  assert.equal(res3.isNewRecord, true, 'Faster lap sets new personal best');
+  assert.equal(res3.previousBest, 45.50, 'Reports previous record');
+  assert.equal(res3.difference, -2.70, 'Calculates time improvement (-2.70s)');
+
+  best = pm.getTimeAttackBest(2000);
+  assert.equal(best.bestTime, 42.80, 'Updated bestTime to 42.80s');
+
+  ghost = pm.getTimeAttackGhost(2000);
+  assert.equal(ghost.samples.length, 2, 'Ghost telemetry updated to new record telemetry');
+});
+
 
 

@@ -249,14 +249,15 @@ flowchart LR
     * Exposed `getSpatialAcousticsTelemetry()` on `audio` and `window.game` reporting `reverbWet`, `inTunnel`, `activeSpatialEmittersCount`, `spatialEmitters` list, `rainPatterLevel`, `wetRoadHissLevel`, and `supersonicRoarLevel`.
 * **Verification:** Automated unit tests (94/94 passing in road-riot, 265/265 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day16_spatial_audio.py`) capturing `day16_tunnel_reverb_active.png`, `day16_rain_wet_asphalt_acoustics.png`, and `day16_supersonic_wind_roar.png` with 0 page errors and 100% test pass rate.
 
-### Day 17: New Game Mode — Time Attack & Ghost Telemetry
-* **Focus Area:** Time Attack mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js) & [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js).
+### Day 17: New Game Mode — Time Attack & Ghost Telemetry [COMPLETED]
+* **Focus Area:** Time Attack mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js) & [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js), UI elements in [road-riot/index.html](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/index.html).
 * **Features & Fixes:**
-  - Implement Time Attack sprint course (2,000m and 5,000m tracks).
-  - Add 30 Hz position/rotation telemetry recorder that stores player's best lap run.
-  - Render a translucent holographic "Ghost Car" representing the player's personal best record.
-  - Display live delta split times (+/- seconds relative to ghost) at 500m sector markers.
-* **Verification:** Run consecutive Time Attack laps; verify ghost car renders and synchronizes with previous lap.
+  - **Selectable Time Attack Courses**: Added 2,000m Sprint Course & 5,000m Grand Course toggleable from menu mode card (`#mode-card-timeattack`), including personal best (PB) indicator and active course pill switchers.
+  - **30 Hz Telemetry Recorder**: Records high-fidelity timestamped samples `{ t, x, z, dist, speed, steer, yaw, boost, drift }` during Time Attack runs and saves personal best telemetry into `progression.data.timeAttack.ghosts`.
+  - **Translucent Holographic Ghost Car**: Renders personal best record car using additive-blended holographic cyber material (`THREE.MeshStandardMaterial`, `color: 0x00f0ff`, `emissive: 0x00d9ff`, `opacity: 0.42`, `blending: THREE.AdditiveBlending`, `depthWrite: false`) synchronized and interpolated at current elapsed time.
+  - **Live Delta Split Times & 500m Sector Markers**: Real-time delta $\Delta t = t_{player} - t_{ghost}$ displayed continuously on HUD (`#hud-delta-split-box`), coloring green for ahead (`-X.XXs`) and magenta for behind (`+X.XXs`), with audio chimes and toasts at 500m sector markers.
+  - **Finish Line & PB Recording**: Calculates lap completion time, updates personal records in `progression.saveTimeAttackLap()`, awards bonus credits (+2,000 CR for new record, +600 CR for course completion), and exposes `getTimeAttackTelemetry()` on `window.game`.
+* **Verification:** Automated unit tests (98/98 passing in road-riot, 283/283 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day17_timeattack.py`) capturing `day17_timeattack_hud_active.png`, `day17_ghost_car_interpolated.png`, and `day17_sector_split_delta.png` with 0 page errors and full telemetry capture in `road_riot_day17_verification_telemetry.json`.
 
 ### Day 18: New Game Mode — Highway Patrol Interceptor (Play as Police)
 * **Focus Area:** Interceptor gameplay mode in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).

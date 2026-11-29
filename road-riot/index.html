@@ -123,6 +123,14 @@
           <div class="hud-stat-label">🏁 POSITION</div>
           <div class="hud-stat-value" style="color:#ffea00"><span id="hud-race-pos">1ST</span><span class="hud-stat-unit" style="color:#8fa0b5">/4</span></div>
         </div>
+        <div id="hud-timeattack-box" class="glass-panel hud-stat-box timeattack-badge hidden" style="border-color: rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.1);">
+          <div class="hud-stat-label">⏱ LAP TIME</div>
+          <div class="hud-stat-value" style="color:#00f0ff; font-family: monospace;"><span id="hud-timeattack-timer">00:00.00</span></div>
+        </div>
+        <div id="hud-delta-split-box" class="glass-panel hud-stat-box delta-split-badge hidden" style="border-color: rgba(0, 255, 136, 0.5); background: rgba(0, 255, 136, 0.1);">
+          <div class="hud-stat-label">VS GHOST</div>
+          <div class="hud-stat-value" style="font-family: monospace;"><span id="hud-delta-split">--.--</span></div>
+        </div>
         <div class="glass-panel hud-stat-box">
           <div class="hud-stat-label">HIGHWAY DIST</div>
           <div class="hud-stat-value"><span id="hud-distance">0</span><span class="hud-stat-unit">m</span></div>
@@ -379,6 +387,22 @@
               High-stakes dash against 3 rival street racers. Slipstream slingshots, stunt ramps, and podium finish!
             </p>
             <button id="mode-sprint-btn" class="setting-toggle">SELECT SPRINT</button>
+          </div>
+
+          <div id="mode-card-timeattack" class="race-mode-card">
+            <div class="mode-card-header">
+              <span class="mode-title">TIME ATTACK</span>
+              <span class="mode-badge-tag cyan">GHOST TELEMETRY</span>
+            </div>
+            <p class="mode-desc">
+              Solo sprint against your personal best holographic ghost car with 500m sector split deltas!
+            </p>
+            <div class="mode-subselector" style="display: flex; gap: 6px; margin: 6px 0;">
+              <button id="timeattack-course-2000" class="sub-pill active" style="flex:1; padding: 4px; font-size: 10px; background: rgba(0,217,255,0.2); border: 1px solid var(--neon-cyan); border-radius: 4px; color: #fff; cursor: pointer;">2,000M SPRINT</button>
+              <button id="timeattack-course-5000" class="sub-pill" style="flex:1; padding: 4px; font-size: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: #8fa0b5; cursor: pointer;">5,000M GRAND</button>
+            </div>
+            <div id="timeattack-pb-display" style="font-size: 11px; color: #ffb800; margin-bottom: 6px; font-family: monospace;">PB: --:--.--</div>
+            <button id="mode-timeattack-btn" class="setting-toggle">SELECT TIME ATTACK</button>
           </div>
         </div>
       </aside>

@@ -2253,12 +2253,14 @@ export class PlayerCar {
     this.suspensionRoll += (targetRoll - this.suspensionRoll) * Math.min(1, dt * 8.5);
 
     // 8. Vehicle Yaw Slide with Anti-Snapback Alignment
-    // During drift recovery, targetYaw smoothly straightens back to neutral forward alignment
-    const targetYaw = this.isDrifting
+    // LMP1 Ground-Effect Cornering: reduces lateral drift slip angle by 55% below 320 km/h
+    const speedKmh = this.speed * 10;
+    const groundEffectGrip = (this.currentVehicleId === 'lmp1' && speedKmh < 320) ? 0.45 : 1.0;
+    const targetYaw = (this.isDrifting
       ? -normTurn * 0.44
       : (this.onBlackIce
           ? -normTurn * 0.28
-          : (-normTurn * 0.08 * (1.0 - recoveryFactor)));
+          : (-normTurn * 0.08 * (1.0 - recoveryFactor)))) * groundEffectGrip;
     this.driftAngle = this.mesh.rotation.y;
     this.mesh.rotation.y += (targetYaw - this.mesh.rotation.y) * Math.min(1, dt * 7.8);
   }

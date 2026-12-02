@@ -413,6 +413,11 @@ class RoadRiotGame {
       liveryDecalBtns: document.querySelectorAll('.livery-decal-btn'),
       glowSwatches: document.querySelectorAll('.glow-swatch'),
       glowModeBtns: document.querySelectorAll('.glow-mode-btn'),
+      garageSubtabBtns: document.querySelectorAll('.garage-subtab-btn'),
+      garageSubtabTuning: document.querySelector('#garage-subtab-tuning'),
+      garageSubtabCustomize: document.querySelector('#garage-subtab-customize'),
+      garageSubtabCareer: document.querySelector('#garage-subtab-career'),
+      garageCareerList: document.querySelector('#garage-career-list'),
 
       // Settings Modal
       settingsModal: document.querySelector('#settings-modal'),
@@ -446,6 +451,7 @@ class RoadRiotGame {
       runNearMiss: document.querySelector('#run-nearmiss'),
       runRank: document.querySelector('#run-rank'),
       runCoinsAwarded: document.querySelector('#run-coins-awarded'),
+      gameoverCareerBreakdown: document.querySelector('#gameover-career-breakdown'),
       hudGarageBtn: document.querySelector('#hud-garage-btn'),
       racePosBox: document.querySelector('#hud-race-pos-box'),
       racePosNum: document.querySelector('#hud-race-pos'),
@@ -1921,6 +1927,16 @@ class RoadRiotGame {
       });
     });
 
+    this.ui.garageSubtabBtns?.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.subtab;
+        this.ui.garageSubtabBtns.forEach(b => b.classList.toggle('active', b === btn));
+        this.ui.garageSubtabTuning?.classList.toggle('hidden', tab !== 'tuning');
+        this.ui.garageSubtabCustomize?.classList.toggle('hidden', tab !== 'customize');
+        this.ui.garageSubtabCareer?.classList.toggle('hidden', tab !== 'career');
+      });
+    });
+
     // Settings Sliders & Toggles
     this.ui.sliderVolMaster?.addEventListener('input', e => {
       const v = parseFloat(e.target.value);
@@ -2790,6 +2806,26 @@ class RoadRiotGame {
     this.ui.runRank.textContent = rank.title;
     this.ui.runRank.style.color = rank.color;
 
+    if (this.ui.gameoverCareerBreakdown) {
+      const s = progression.activeRunStats;
+      const mp = progression.getMileagePassStatus();
+      const mileagePct = Math.min(100, Math.round((mp.totalMileageKm / 150) * 100));
+      const readyBounties = progression.data.dailyQuests.filter(q => !q.claimed && q.current >= q.target).length;
+      this.ui.gameoverCareerBreakdown.innerHTML = `
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px; color:#00ff88; font-weight:800;">
+          <span>RUN ECONOMY &amp; SEASON PASS</span>
+          <span>+${s.coinsEarned} CR EARNED</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; color:#94a3b8; margin-bottom:6px;">
+          <span>NEAR MISSES: ${s.nearMisses} &bull; SLINGSHOTS: ${s.slingshots || 0} &bull; TRAPS: ${s.speedTraps || 0}</span>
+          <span>${readyBounties > 0 ? `${readyBounties} BOUNTY READY` : 'PASS TIER ' + mp.currentTier + '/30'}</span>
+        </div>
+        <div style="height:5px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;">
+          <div style="width:${mileagePct}%; height:100%; background:linear-gradient(90deg, #00d9ff, #00ff88);"></div>
+        </div>
+      `;
+    }
+
     this.ui.hud.classList.add('hidden');
     this.ui.gameoverModal.classList.remove('hidden');
   }
@@ -3184,7 +3220,13 @@ class RoadRiotGame {
       </div>
     `;
 
-    this.ui.garageStatsList.innerHTML = statsHtml + questsHtml + mileageHtml;
+    this.ui.garageStatsList.innerHTML = statsHtml;
+    const careerContainer = this.ui.garageCareerList || this.ui.garageStatsList;
+    if (this.ui.garageCareerList) {
+      this.ui.garageCareerList.innerHTML = questsHtml + mileageHtml;
+    } else {
+      this.ui.garageStatsList.innerHTML = statsHtml + questsHtml + mileageHtml;
+    }
 
     // Equip / Unlock Button
     if (!isUnlocked) {
@@ -3234,7 +3276,7 @@ class RoadRiotGame {
     });
 
     // Attach quest claims
-    this.ui.garageStatsList.querySelectorAll('.claim-quest-btn').forEach(btn => {
+    careerContainer.querySelectorAll('.claim-quest-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const qId = btn.dataset.quest;
         const reward = progression.claimQuest(qId);
@@ -3247,7 +3289,7 @@ class RoadRiotGame {
     });
 
     // Attach Mileage Pass & Offline Bank claims
-    this.ui.garageStatsList.querySelector('#claim-mileage-tier-btn')?.addEventListener('click', e => {
+    careerContainer.querySelector('#claim-mileage-tier-btn')?.addEventListener('click', e => {
       const tierNum = parseInt(e.currentTarget.dataset.tier, 10);
       const claimed = progression.claimMileageTier(tierNum);
       if (claimed) {
@@ -3256,7 +3298,7 @@ class RoadRiotGame {
         this.renderGarageCarousel();
       }
     });
-    this.ui.garageStatsList.querySelector('#claim-offline-bank-btn')?.addEventListener('click', () => {
+    careerContainer.querySelector('#claim-offline-bank-btn')?.addEventListener('click', () => {
       const cr = progression.claimOfflineBank();
       if (cr > 0) {
         audio.play('coin');
@@ -3745,11 +3787,13 @@ class RoadRiotGame {
         this.draftCharge = 0;
         this.player.triggerSpeedBoost(1.52, 2.8);
         this.player.nitro = Math.min(this.player.maxNitro, this.player.nitro + 40);
+        progression.activeRunStats.slingshots = (progression.activeRunStats.slingshots || 0) + 1;
+        progression.activeRunStats.coinsEarned += 40;
         audio.play('slingshot');
         this.vibrate([60, 40, 120]);
         this.camShake = 0.35;
         this.score += 500 * this.multiplier;
-        this.spawnScorePopup('+500 SLIPSTREAM SLINGSHOT', '#00ffcc');
+        this.spawnScorePopup('+500 SLIPSTREAM SLINGSHOT (+40 CR)', '#00ffcc');
         this.toast('SLIPSTREAM SLINGSHOT CATAPULT FIRED!', 'cyan');
       }
     } else {
@@ -3771,7 +3815,8 @@ class RoadRiotGame {
           setTimeout(() => this.ui.speedTrapFlash?.classList.add('hidden'), 220);
         }
         audio.play('speed_trap');
-        this.toast(`📸 RADAR SPEED TRAP: ${Math.round(kmh)} KM/H! +350 PTS`, 'gold');
+        const trapCr = progression.recordEconomyEvent('speedTrap', 1);
+        this.toast(`📸 RADAR SPEED TRAP: ${Math.round(kmh)} KM/H! +350 PTS (+${trapCr} CR)`, 'gold');
         this.score += 350 * this.multiplier;
         this.increaseHeat(1);
       }
@@ -3966,9 +4011,10 @@ class RoadRiotGame {
       if (isInstantOverlap || isSweptIntersect) {
         // OVERLAPPING OR TRAJECTORY INTERCEPT! SOLID COLLISION ENFORCEMENT
         const isOverdrive = this.player.isBoosting && this.multiplier >= 4;
+        const isJuggernautRam = this.player.currentVehicleId === 'juggernaut' && this.player.isBoosting && !v.isTruck && !v.isTanker;
 
-        if (isOverdrive) {
-          // Overdrive Ramming blasts vehicle away
+        if (isOverdrive || isJuggernautRam) {
+          // Overdrive / Juggernaut Armored Ramming blasts vehicle away
           if (!v.hit) {
             v.hit = true;
             this.traffic.spawnExplosion(v.mesh.position, 0xffaa00, 24);
@@ -3978,9 +4024,12 @@ class RoadRiotGame {
             v.mesh.rotation.x += 3;
             v.speed = -15; // launches away
             this.score += 1000;
+            if (isJuggernautRam) {
+              progression.activeRunStats.coinsEarned += 50;
+            }
             this.camShake = 0.45;
-            this.toast('RAMMING OVERDRIVE!', 'gold');
-            this.spawnScorePopup('+1,000 RAM', '#ffb800');
+            this.toast(isJuggernautRam ? 'JUGGERNAUT ARMORED RAM (+50 CR)!' : 'RAMMING OVERDRIVE!', 'gold');
+            this.spawnScorePopup(isJuggernautRam ? '+1,000 RAM (+50 CR)' : '+1,000 RAM', '#ffb800');
           }
         } else {
           // PURE SOLID IMPASSE: YOU CANNOT PASS THROUGH!

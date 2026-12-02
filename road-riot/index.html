@@ -679,8 +679,15 @@
           </div>
         </div>
 
-        <!-- Custom Paint, Livery Decals & Underglow Station (Day 23) -->
-        <div class="customizer-section" style="margin-top:16px; padding:14px; background:rgba(0,0,0,0.25); border-radius:10px; border:1px solid rgba(255,255,255,0.08);">
+        <!-- Garage 3-Tab Sub-Navigation (TUNING / CUSTOMIZE / CAREER) -->
+        <div class="garage-subtabs" style="display:flex; gap:6px; margin-top:14px;">
+          <button type="button" class="pill-btn garage-subtab-btn active" data-subtab="tuning" style="flex:1;">TUNING</button>
+          <button type="button" class="pill-btn garage-subtab-btn" data-subtab="customize" style="flex:1;">CUSTOMIZE</button>
+          <button type="button" class="pill-btn garage-subtab-btn" data-subtab="career" style="flex:1;">CAREER / PASS</button>
+        </div>
+
+        <!-- Tab 2: Custom Paint, Livery Decals & Underglow Station (Day 23) -->
+        <div id="garage-subtab-customize" class="customizer-section hidden" style="margin-top:12px; padding:14px; background:rgba(0,0,0,0.25); border-radius:10px; border:1px solid rgba(255,255,255,0.08);">
           <div class="customizer-title" style="font-family:var(--font-mono); font-size:10px; color:#7ddcff; font-weight:700;">BODY PAINT PALETTE (16 COLORS)</div>
           <div class="color-picker-group" style="margin-top:8px; flex-wrap:wrap; gap:6px;">
             <div class="color-swatch paint-swatch active" data-color="d71920" style="background:#d71920;" title="Apex Red"></div>
@@ -732,21 +739,20 @@
           </div>
         </div>
 
-        <!-- Performance Upgrades List -->
-        <div class="upgrades-section" style="margin-top:16px;">
+        <!-- Tab 1: Performance Upgrades & Dyno -->
+        <div id="garage-subtab-tuning" class="upgrades-section" style="margin-top:12px;">
           <div class="customizer-title" style="font-family:var(--font-hud); font-size:11px; color:#ffb800; font-weight:800; letter-spacing:1px; margin-bottom:10px;">PERFORMANCE UPGRADE STAGES (LEVEL 0 - 5)</div>
           <div class="car-specs" id="garage-stats-list">
-            <!-- Dynamically populated with 5 visual level blocks and upgrade buttons -->
+            <!-- Dynamically populated with 6 component categories -->
           </div>
-        </div>
 
-        <!-- Dyno Speed Benchmark Test -->
-        <button id="garage-dyno-btn" class="btn-primary dyno-btn" style="margin-top:16px; width:100%; font-size:11px; padding:10px; background:linear-gradient(135deg, #ff8800, #ff2a44); border-color:#ffaa00; font-weight:800;">
-          &#9881; REV ENGINE &amp; RUN DYNO BENCHMARK
-        </button>
+          <!-- Dyno Speed Benchmark Test -->
+          <button id="garage-dyno-btn" class="btn-primary dyno-btn" style="margin-top:16px; width:100%; font-size:11px; padding:10px; background:linear-gradient(135deg, #ff8800, #ff2a44); border-color:#ffaa00; font-weight:800;">
+            &#9881; REV ENGINE &amp; RUN DYNO BENCHMARK
+          </button>
 
-        <!-- Live Dynamometer Telemetry & Power Curves (Day 13) -->
-        <div class="dyno-chart-card glass-panel" id="garage-dyno-card" style="margin-top:14px; padding:12px;">
+          <!-- Live Dynamometer Telemetry & Power Curves (Day 13) -->
+          <div class="dyno-chart-card glass-panel" id="garage-dyno-card" style="margin-top:14px; padding:12px;">
           <div class="dyno-chart-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span class="dyno-title" style="font-family:var(--font-hud); font-size:11px; color:#ffb800; font-weight:800; letter-spacing:1px;">
               LIVE DYNAMOMETER TELEMETRY
@@ -775,6 +781,12 @@
             <span style="color:#ff3b30; display:flex; align-items:center; gap:5px;"><span style="display:inline-block; width:10px; height:3px; background:#ff3b30; border-radius:2px;"></span> HORSEPOWER (BHP)</span>
             <span style="color:#00d9ff; display:flex; align-items:center; gap:5px;"><span style="display:inline-block; width:10px; height:3px; background:#00d9ff; border-radius:2px;"></span> TORQUE (Nm)</span>
           </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Daily Bounties, Mileage Pass & Offline Bank -->
+        <div id="garage-subtab-career" class="hidden" style="margin-top:12px;">
+          <div id="garage-career-list"></div>
         </div>
       </div>
 
@@ -946,6 +958,10 @@
               <div style="font-family:var(--font-mono); font-size:9px; color:#8fa0b5; letter-spacing:1px;">HULL DAMAGE</div>
               <div id="run-damage-taken" style="font-family:var(--font-mono); font-size:16px; font-weight:800; color:#ff2a44; margin-top:2px;">0</div>
             </div>
+          </div>
+
+          <!-- Post-Race Economy & Career Pass Breakdown -->
+          <div id="gameover-career-breakdown" style="margin-top:12px; padding:12px; background:rgba(0,255,136,0.07); border:1px solid rgba(0,255,136,0.22); border-radius:10px; font-family:var(--font-mono); font-size:10px; color:#e2e8f0;">
           </div>
         </div>
       </div>

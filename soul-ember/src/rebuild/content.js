@@ -17,7 +17,18 @@ export const ARMORY={
  fortune:{name:'Gilded Ember',desc:'+8% gold-drop chance per rank.',max:5},
 };
 export const ARMORY_COSTS=[75,150,300,500,800];
-export const MASTERY_COSTS=[250,500,900];
+export const MASTERY_COSTS=[250,500,900,1500];
+
+export const MASTERY_PERKS={
+ cinder:{name:'Ascended Ignition',desc:'Permanent Ignition Mote aura.'},
+ grave:{name:'Undying Bulwark',desc:'Fatal blows grant 3s invulnerability, +50% damage, and 35% vitality once per run.'},
+ thorn:{name:'Seeking Briars',desc:'Critical arrow strikes spawn 2 seeking thornlings.'},
+ frost:{name:'Shatter Harvest',desc:'Enemies killed while frozen drop 2x souls.'},
+ bone:{name:'Fortified Ossuary',desc:'Max Ward shield capacity increased by +50.'},
+ storm:{name:'Static Afterimage',desc:'Dodges leave a lightning arc that shocks chasing enemies.'},
+ plague:{name:'Leeching Catalyst',desc:'Acid pools heal the alchemist for 5% of damage dealt.'},
+ bell:{name:'Harmonic Deflection',desc:'Resonant waves deflect enemy ranged projectiles back at attackers.'}
+};
 
 export const RELICS={
  quickwick:{name:'Quickwick',cost:25,desc:'Auto attacks recover 15% faster.'},
@@ -33,6 +44,46 @@ export const RELICS={
  frostSalt:{name:'Frost Salt',cost:35,desc:'Weapon hits briefly slow enemies.'},
  hunterSigil:{name:"Hunter's Sigil",cost:30,desc:'+25% damage against elites and guardians.'},
 };
+
+export const RELIC_SETS={
+ immortalFlesh:{
+  id:'immortalFlesh',
+  name:'Immortal Flesh',
+  relics:['bloodVessel','graveThread'],
+  desc:'+20% max vitality and grants +1 additional revive.'
+ },
+ apexPredator:{
+  id:'apexPredator',
+  name:'Apex Predator',
+  relics:['hunterSigil','glassFang'],
+  desc:'+25% critical strike chance and +15% damage against Elites and Guardians.'
+ },
+ eternalPilgrim:{
+  id:'eternalPilgrim',
+  name:'Eternal Pilgrim',
+  relics:['pilgrimBoots','quickwick'],
+  desc:'+15% movement speed and dodges grant 1.2s of +25% attack cadence.'
+ },
+ resonantEchoes:{
+  id:'resonantEchoes',
+  name:'Resonant Echoes',
+  relics:['echoBell','piercingNail'],
+  desc:'Echo attacks pierce all enemies in their path with +25% damage.'
+ },
+ elementalCatalyst:{
+  id:'elementalCatalyst',
+  name:'Elemental Catalyst',
+  relics:['emberOil','frostSalt'],
+  desc:'Inflicting opposing elements triggers Thermal Shock (90 AoE cryo-fire blast).'
+ },
+ midasGreed:{
+  id:'midasGreed',
+  name:'Midas Greed',
+  relics:['gildedTooth','soulMagnet'],
+  desc:'Collecting gold motes draws in all room drops and grants +12% movement speed.'
+ }
+};
+export const RELIC_SET_KEYS=Object.keys(RELIC_SETS);
 
 export const RITES={
  warfire:{name:'Rite of Warfire',cost:35,desc:'+6% damage. Repeatable in the endless descent.'},
@@ -59,3 +110,23 @@ export const AFFIX_KEYS=['molten','vortex','frostbound','shielded','avenger'];
 
 export function blankArmory(){return Object.fromEntries(Object.keys(ARMORY).map(id=>[id,0]));}
 export function blankMastery(heroIds=[]){return Object.fromEntries(heroIds.map(id=>[id,0]));}
+
+export const CHALLENGE_MODIFIERS={
+ glassEmber:{id:'glassEmber',name:'Glass Ember',desc:'Player has 1 HP, but deals 300% damage.',hpOverride:1,damageMult:3.0,rewardMult:1.5},
+ colosseumOfBone:{id:'colosseumOfBone',name:'Colosseum of Bone',desc:'Infinite enemy spawns in a single open arena without doors.',arenaOnly:true,spawnMult:0.55,rewardMult:1.4},
+ turboDescent:{id:'turboDescent',name:'Turbo Descent',desc:'Game runs at 1.4x global speed.',timeScale:1.4,rewardMult:1.35},
+ darknessDescends:{id:'darknessDescends',name:'Darkness Descends',desc:'View distance limited to a 6-meter torchlight circle.',torchRadius:6.0,rewardMult:1.45}
+};
+
+export function getWeeklyChallenge(date=new Date()){
+ const start=new Date(Date.UTC(date.getUTCFullYear(),0,1));
+ const days=Math.floor((date-start)/86400000);
+ const week=Math.ceil((days+start.getUTCDay()+1)/7);
+ const year=date.getUTCFullYear();
+ const seed=year*1000+week*17+42;
+ const modKeys=Object.keys(CHALLENGE_MODIFIERS);
+ const modId=modKeys[week%modKeys.length];
+ const heroes=['cinder','grave','thorn','frost','bone','storm','plague','bell'];
+ const hero=heroes[week%heroes.length];
+ return {id:`${year}-W${week}`,seed,hero,modifier:modId,modifierInfo:CHALLENGE_MODIFIERS[modId],rewardGold:350};
+}

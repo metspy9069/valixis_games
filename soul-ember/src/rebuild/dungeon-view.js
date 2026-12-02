@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ROOMS,WALLS,FLOORS,PILLARS,TORCHES} from './dungeon.js';
 
 function stoneTexture(){
+ if(typeof document==='undefined')return new T.Texture();
  const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');ctx.fillStyle='#252924';ctx.fillRect(0,0,1024,1024);let seed=912;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};
  for(let row=0;row<8;row++)for(let col=0;col<8;col++){
   const x=col*128,y=row*128,v=88+rand()*24;ctx.fillStyle=`rgb(${v+6},${v+5},${v})`;ctx.beginPath();ctx.moveTo(x+4,y+5);ctx.lineTo(x+120,y+3);ctx.lineTo(x+125,y+12);ctx.lineTo(x+123,y+119);ctx.lineTo(x+113,y+125);ctx.lineTo(x+5,y+122);ctx.closePath();ctx.fill();
@@ -101,23 +102,144 @@ export class DungeonView{
   }
   for(const f of FLOORS){const mesh=new T.Mesh(new T.BoxGeometry(f.w,.5,f.d),this.floorMaterial);mesh.position.set(f.x,-.26,f.z);mesh.receiveShadow=true;this.root.add(mesh);}
   this.regionProps=[];
-  for(let region=0;region<3;region++){
+  for(let region=0;region<4;region++){
    const group=new T.Group();this.root.add(group);this.regionProps.push(group);
-   const deco=new T.InstancedMesh(region===2?new T.CylinderGeometry(.06,.13,1,5):new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:[0x9a8b6e,0x5b7168,0x554c34][region],roughness:1}),216);group.add(deco);const d=new T.Object3D();
-   for(let i=0;i<216;i++){const room=ROOMS[Math.floor(i/24)],a=i*2.399,r=6+(i%5)*.9;d.position.set(room.x+Math.sin(a)*r,region===2?.12:.06,room.z+Math.cos(a)*r);d.rotation.set(region===2?1.3:0,a,region===2?.5:0);d.scale.set(region===2?1:.08+(i%3)*.08,region===2?1+(i%4)*.3:.08,region===2?1:.25+(i%4)*.15);d.updateMatrix();deco.setMatrixAt(i,d.matrix);}
-   if(region===1)for(const room of ROOMS){const water=new T.Mesh(new T.CircleGeometry(4.5,40),new T.MeshStandardMaterial({color:0x4d7470,roughness:.22,metalness:.4,transparent:true,opacity:.32,depthWrite:false}));water.rotation.x=-Math.PI/2;water.scale.y=.6;water.position.set(room.x+4,.018,room.z-4);group.add(water);}
+   if(region<3){
+    const deco=new T.InstancedMesh(region===2?new T.CylinderGeometry(.06,.13,1,5):new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:[0x9a8b6e,0x5b7168,0x554c34][region],roughness:1}),216);group.add(deco);const d=new T.Object3D();
+    for(let i=0;i<216;i++){const room=ROOMS[Math.floor(i/24)],a=i*2.399,r=6+(i%5)*.9;d.position.set(room.x+Math.sin(a)*r,region===2?.12:.06,room.z+Math.cos(a)*r);d.rotation.set(region===2?1.3:0,a,region===2?.5:0);d.scale.set(region===2?1:.08+(i%3)*.08,region===2?1+(i%4)*.3:.08,region===2?1:.25+(i%4)*.15);d.updateMatrix();deco.setMatrixAt(i,d.matrix);}
+    if(region===1)for(const room of ROOMS){const water=new T.Mesh(new T.CircleGeometry(4.5,40),new T.MeshStandardMaterial({color:0x4d7470,roughness:.22,metalness:.4,transparent:true,opacity:.32,depthWrite:false}));water.rotation.x=-Math.PI/2;water.scale.y=.6;water.position.set(room.x+4,.018,room.z-4);group.add(water);}
+   }else{
+    const crystalMat=new T.MeshStandardMaterial({color:0x8b5cf6,emissive:0x6d28d9,emissiveIntensity:0.65,roughness:.2,metalness:.5});
+    const voidDeco=new T.InstancedMesh(new T.OctahedronGeometry(.45,0),crystalMat,180);
+    group.add(voidDeco);
+    const vd=new T.Object3D();
+    for(let i=0;i<180;i++){
+     const room=ROOMS[Math.floor(i/20)],a=i*2.399,r=6.5+(i%6)*.85;
+     vd.position.set(room.x+Math.sin(a)*r,0.35+Math.sin(i)*.15,room.z+Math.cos(a)*r);
+     vd.rotation.set(a,a*1.5,a*0.5);
+     vd.scale.setScalar(0.7+(i%4)*0.25);
+     vd.updateMatrix();
+     voidDeco.setMatrixAt(i,vd.matrix);
+    }
+   }
   }
+
+  // Floating celestial columns for Biome 4 (The Void Citadel)
+  this.celestialColumns=[];
+  this.celestialGroup=new T.Group();
+  this.root.add(this.celestialGroup);
+  const colBaseMat=new T.MeshStandardMaterial({color:0x15102a,roughness:.35,metalness:.8});
+  const colCrystalMat=new T.MeshStandardMaterial({color:0xa78bfa,emissive:0x7c3aed,emissiveIntensity:0.9,roughness:.15,metalness:.6});
+  ROOMS.forEach((room,rIdx)=>{
+   for(const [cx,cz] of [[-8,-8],[8,-8],[-8,8],[8,8]]){
+    const colG=new T.Group();
+    colG.position.set(room.x+cx,1.8,room.z+cz);
+    const shaft=new T.Mesh(new T.CylinderGeometry(.32,.45,3.4,6),colBaseMat);
+    colG.add(shaft);
+    const crystal=new T.Mesh(new T.OctahedronGeometry(.42,0),colCrystalMat);
+    crystal.position.y=2.1;
+    colG.add(crystal);
+    const ring=new T.Mesh(new T.TorusGeometry(.65,.04,6,18),colCrystalMat);
+    ring.rotation.x=Math.PI/2;
+    ring.position.y=1.2;
+    colG.add(ring);
+    this.celestialGroup.add(colG);
+    this.celestialColumns.push({group:colG,shaft,crystal,ring,baseX:room.x+cx,baseZ:room.z+cz,offset:rIdx*0.7+cx*0.2});
+   }
+  });
+
+  // Floating obsidian underside extrusions
+  this.obsidianUnderplatforms=new T.Group();
+  this.root.add(this.obsidianUnderplatforms);
+  const underMat=new T.MeshStandardMaterial({color:0x0d091a,roughness:.7,metalness:.6});
+  FLOORS.forEach(f=>{
+   const under=new T.Mesh(new T.BoxGeometry(f.w*0.96,2.4,f.d*0.96),underMat);
+   under.position.set(f.x,-1.5,f.z);
+   this.obsidianUnderplatforms.add(under);
+  });
+
+  // Glowing gravity wells (rooms 1 and 7)
+  this.gravityWells=[];
+  this.gravityWellGroup=new T.Group();
+  this.root.add(this.gravityWellGroup);
+  const gwRuneMat=new T.MeshStandardMaterial({color:0x8b5cf6,emissive:0x9333ea,emissiveIntensity:1.8,roughness:.2,metalness:.8});
+  for(const rIdx of [1,7]){
+   const r=ROOMS[rIdx];
+   const gwG=new T.Group();
+   gwG.position.set(r.x,0.06,r.z);
+   const core=new T.Mesh(new T.SphereGeometry(.48,16,16),new T.MeshBasicMaterial({color:0x090514}));
+   core.position.y=0.45;
+   gwG.add(core);
+   const outerRing=new T.Mesh(new T.TorusGeometry(2.2,.08,8,32),gwRuneMat);
+   outerRing.rotation.x=Math.PI/2;
+   gwG.add(outerRing);
+   const innerRing=new T.Mesh(new T.TorusGeometry(1.2,.06,8,24),gwRuneMat);
+   innerRing.rotation.x=Math.PI/2;
+   gwG.add(innerRing);
+   this.gravityWellGroup.add(gwG);
+   this.gravityWells.push({group:gwG,core,outerRing,innerRing,x:r.x,z:r.z});
+  }
+
+  // Procedural Starfield & Celestial Cosmic Nebula Shader
+  this.nebulaShader=new T.ShaderMaterial({
+   uniforms:{
+    uTime:{value:0},
+    uColorA:{value:new T.Color(0x060312)},
+    uColorB:{value:new T.Color(0x3b0764)},
+    uColorC:{value:new T.Color(0x8b5cf6)},
+    uColorStar:{value:new T.Color(0x67e8f9)}
+   },
+   vertexShader:`
+    varying vec2 vUv;
+    void main(){
+     vUv=uv;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+    }
+   `,
+   fragmentShader:`
+    uniform float uTime;
+    uniform vec3 uColorA;
+    uniform vec3 uColorB;
+    uniform vec3 uColorC;
+    uniform vec3 uColorStar;
+    varying vec2 vUv;
+    void main(){
+     vec2 p=(vUv-0.5)*6.0;
+     float r=length(p);
+     float a=atan(p.y,p.x);
+     float spiral=a+r*1.2-uTime*0.08;
+     float w1=sin(spiral*2.0+sin(r*2.5-uTime*0.12))*0.5+0.5;
+     float w2=cos(p.x*0.9+cos(p.y*1.1+uTime*0.1))*0.5+0.5;
+     float nebula=smoothstep(0.2,0.9,(w1*0.65+w2*0.35)*exp(-r*0.06));
+     vec2 grid=fract(p*8.0)-0.5;
+     float starId=dot(floor(p*8.0),vec2(127.1,311.7));
+     float starRnd=fract(sin(starId)*43758.5453);
+     float star=step(0.96,starRnd)*smoothstep(0.14,0.0,length(grid))*(0.5+0.5*sin(uTime*3.5+starRnd*6.28));
+     float runes=sin(p.x*4.0+sin(p.y*4.0))*cos(p.y*4.0)*0.5+0.5;
+     runes=smoothstep(0.85,1.0,runes)*0.35*exp(-r*0.1);
+     vec3 col=mix(uColorA,uColorB,nebula);
+     col+=uColorC*(nebula*0.5+runes);
+     col+=uColorStar*(star*1.6);
+     gl_FragColor=vec4(col,1.0);
+    }
+   `,
+   depthWrite:false
+  });
+  this.nebulaMesh=new T.Mesh(new T.PlaneGeometry(280,280),this.nebulaShader);
+  this.nebulaMesh.rotation.x=-Math.PI/2;
+  this.nebulaMesh.position.set(0,-8.5,0);
+  this.root.add(this.nebulaMesh);
   this.flames=new T.InstancedMesh(new T.ConeGeometry(.18,.65,5),new T.MeshBasicMaterial({color:0xffb65a}),TORCHES.length);this.flames.frustumCulled=false;this.root.add(this.flames);this.dummy=new T.Object3D();
   for(const t of TORCHES){const sconce=new T.Mesh(new T.CylinderGeometry(.28,.12,.18,6),this.iron);sconce.position.set(t.x,t.y-.3,t.z);this.root.add(sconce);}
   this.lights=Array.from({length:4},()=>{const light=new T.PointLight(0xffa657,35,13,2);scene.add(light);return light;});
   const points=new Float32Array(180*3);for(let i=0;i<180;i++){points[i*3]=Math.sin(i*2.39)*20;points[i*3+1]=(i%20)*.15;points[i*3+2]=Math.cos(i*2.39)*20;}const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(points,3));this.dust=new T.Points(geometry,new T.PointsMaterial({color:0xe3b878,size:.035,transparent:true,opacity:.45,depthWrite:false}));scene.add(this.dust);
  }
  update(player,time,biome,reduced,bossActive=false,bossPhase=1){
-  this.regionProps.forEach((g,i)=>g.visible=i===biome);this.cloth.color.setHex([0x62302d,0x345957,0x515737][biome]);
+  this.regionProps.forEach((g,i)=>g.visible=i===biome);this.cloth.color.setHex([0x62302d,0x345957,0x515737,0x3b185f][biome]||0x3b185f);
   const abbotTones=[0xff4411,0x2288ff,0xaa22ff];
-  const tones=[0xffaf62,0x99c9c3,0xb4c38a];
-  const bossTones=[abbotTones[Math.min(2,Math.max(0,bossPhase-1))],bossPhase>=3?0x0feeee:0x22eedd,bossPhase>=3?0x77ff33:0x55ff44];
-  const activeColor=bossActive?bossTones[biome]:tones[biome];
+  const tones=[0xffaf62,0x99c9c3,0xb4c38a,0xa78bfa];
+  const bossTones=[abbotTones[Math.min(2,Math.max(0,bossPhase-1))],bossPhase>=3?0x0feeee:0x22eedd,bossPhase>=3?0x77ff33:0x55ff44,bossPhase>=3?0xe879f9:0xc084fc];
+  const activeColor=bossActive?(bossTones[biome]||0xc084fc):(tones[biome]||0xa78bfa);
   this.arches.forEach(({arch,x,z})=>arch.visible=!(Math.abs(player.x-x)<6&&player.z<z+1&&player.z>z-8));
   this.rooms.forEach(({group,room})=>group.visible=Math.hypot(player.x-room.x,player.z-room.z)<45);
   this.flames.material.color.setHex(activeColor);
@@ -186,7 +308,34 @@ export class DungeonView{
     }
    });
   }
-  this.dust.material.color.setHex(bossActive?activeColor:0xe3b878);
+  // Biome 4: The Void Citadel (Celestial animations & dynamic nebula)
+  const isVoid=biome===3;
+  if(this.nebulaMesh){
+   this.nebulaMesh.visible=isVoid;
+   if(isVoid){
+    this.nebulaShader.uniforms.uTime.value=time;
+    this.nebulaMesh.position.x=player.x*0.35;
+    this.nebulaMesh.position.z=player.z*0.35;
+   }
+  }
+  if(this.celestialGroup)this.celestialGroup.visible=isVoid;
+  if(this.obsidianUnderplatforms)this.obsidianUnderplatforms.visible=isVoid;
+  if(this.gravityWellGroup)this.gravityWellGroup.visible=isVoid;
+  if(isVoid){
+   this.celestialColumns.forEach(c=>{
+    c.group.position.y=1.8+Math.sin(time*1.5+c.offset)*0.22;
+    c.crystal.rotation.y=time*0.8+c.offset;
+    c.ring.rotation.z=time*1.2+c.offset;
+   });
+   this.gravityWells.forEach((gw,i)=>{
+    gw.outerRing.rotation.z=time*2.2+i*1.5;
+    gw.innerRing.rotation.z=-time*3.1+i*1.5;
+    const s=1.0+Math.sin(time*4.0+i)*0.08;
+    gw.outerRing.scale.set(s,s,1);
+    gw.core.position.y=0.45+Math.sin(time*2.5+i)*0.06;
+   });
+  }
+  this.dust.material.color.setHex(bossActive?activeColor:(isVoid?0xa78bfa:0xe3b878));
   this.dust.position.set(player.x,reduced?0:(time*(bossActive?.35:.12))%1,player.z);
  }
 }

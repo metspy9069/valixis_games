@@ -1,14 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../src/rebuild/game.js';
-import {HEROES,MONSTERS,BOSSES,upgradeOffers,branchEffect,ASCENDED_WEAPONS} from '../src/rebuild/roster.js';
-import {readProgress,saveProgress,buyArmory,buyMastery,KEY,LEGACY_KEY} from '../src/rebuild/progress.js';
-import {solid,clearLine,collide,Navigation} from '../src/rebuild/dungeon.js';
+import {Game,BIOMES} from '../src/rebuild/game.js';
+import {HEROES,MONSTERS,BOSSES,upgradeOffers,branchEffect,ASCENDED_WEAPONS,REGIONS} from '../src/rebuild/roster.js';
+import {readProgress,saveProgress,buyArmory,buyMastery,KEY,LEGACY_KEY,COLORBLIND_MODES,DEFAULT_KEYBINDS,saveProgressIndexedDB,readProgressIndexedDB} from '../src/rebuild/progress.js';
+import fs from 'node:fs';
+import {solid,clearLine,collide,Navigation,FLOORS} from '../src/rebuild/dungeon.js';
+import {DungeonView} from '../src/rebuild/dungeon-view.js';
+import {WEATHER_PROFILES,WEATHER_PARTICLE_COUNT,TELEGRAPH_PALETTES} from '../src/rebuild/scene.js';
+import {AudioSys} from '../src/core/AudioSynth.js';
+import * as THREE from 'three';
 import {HERO_MODELS,MONSTER_MODELS,modelFor,actorPhase} from '../src/rebuild/model-catalog.js';
-import {ACTIVE_SKILLS,RELICS,RITES,ASCENSIONS,CHAMPION_AFFIXES,AFFIX_KEYS,MASTERY_COSTS,MASTERY_PERKS,RELIC_SETS,RELIC_SET_KEYS} from '../src/rebuild/content.js';
+import {ACTIVE_SKILLS,RELICS,RITES,ASCENSIONS,CHAMPION_AFFIXES,AFFIX_KEYS,MASTERY_COSTS,MASTERY_PERKS,RELIC_SETS,RELIC_SET_KEYS,CHALLENGE_MODIFIERS,getWeeklyChallenge} from '../src/rebuild/content.js';
 import {ENEMY_ATTACKS,BOSS_ATTACKS,attacksFor,TELEGRAPHS,telegraphFor} from '../src/rebuild/combat-content.js';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)g.update(1/60);};
-test('complete roster contains eight heroes, twenty-four monsters and three guardians',()=>{assert.equal(Object.keys(HEROES).length,8);assert.equal(Object.values(MONSTERS).filter(e=>!e.boss).length,24);assert.equal(BOSSES.length,3);assert.equal(new Set(Object.values(HEROES).map(h=>h.pattern)).size,8);});
+test('complete roster contains eight heroes, twenty-eight monsters and three guardians',()=>{assert.equal(Object.keys(HEROES).length,8);assert.equal(Object.values(MONSTERS).filter(e=>!e.boss).length,28);assert.equal(BOSSES.length,4);assert.equal(new Set(Object.values(HEROES).map(h=>h.pattern)).size,8);});
 test('every roster entry owns a real 3D model specification',()=>{assert.deepEqual(Object.keys(HERO_MODELS).sort(),Object.keys(HEROES).sort());assert.deepEqual(Object.keys(MONSTER_MODELS).sort(),Object.keys(MONSTERS).sort());for(const id of [...Object.keys(HEROES),...Object.keys(MONSTERS)]){const model=modelFor(id);assert(model,id);assert(['humanoid','winged','hound','swarm','mimic','spitter','wraith','spider'].includes(model.kind),id);assert(Number.isFinite(model.primary),id);assert(Number.isFinite(model.secondary),id);assert(model.scale>0,id);}});
 test('string actor ids produce finite deterministic animation phases',()=>{assert(Number.isFinite(actorPhase('hero')));assert.equal(actorPhase('hero'),actorPhase('hero'));assert.notEqual(actorPhase('hero'),actorPhase('enemy'));});
 test('hero projectiles leave from their weapon side instead of the body center',()=>{for(const hero of Object.keys(HEROES)){const g=new Game({hero});g.shoot(0,1);const bolt=g.bolts[0],side=HERO_MODELS[hero].shotSide||0;assert.equal(bolt.x,side,hero);assert.equal(bolt.z,.55,hero);}});
@@ -20,8 +25,8 @@ test('no passive level damage; only an offered upgrade can mutate ranks',()=>{co
 test('the first meaningful build choice cannot be delayed beyond 50 seconds',()=>{for(const hero of Object.keys(HEROES)){const g=new Game({hero});g.spawnTimer=999;tick(g,50*60+1);assert.equal(g.state,'upgrade',hero);assert(g.levelTimes[0]>=49&&g.levelTimes[0]<=51,hero);}});
 test('dodge costs stamina, respects pause, and defensive evolution pulses',()=>{const g=new Game();g.player.ranks[2]=3;const e=g.spawn('thrall',{x:0,z:2});assert(g.dash(1,0));assert.equal(g.player.stamina,66);assert(e.hp<e.maxHp);assert(!g.dash());g.state='paused';g.player.dash=0;assert(!g.dash());});
 test('stationary dodge follows facing instead of smart-targeting danger',()=>{const g=new Game();g.spawnTimer=999;g.spawn('thrall',{x:-3,z:0});g.player.dx=1;g.player.dz=0;assert(g.dash());assert(g.player.vx>0);assert.equal(g.player.vz,0);});
-test('all twenty-four enemies own distinct readable attack profiles',()=>{assert.equal(Object.keys(ENEMY_ATTACKS).length,24);assert.equal(new Set(Object.values(ENEMY_ATTACKS).map(list=>list[0].id)).size,24);for(const id of Object.keys(ENEMY_ATTACKS)){const g=new Game({seed:1});g.spawnTimer=999;const e=g.spawn(id,{x:0,z:3}),profile=attacksFor(e)[0];assert(!solid(e.x,e.z,e.radius));assert(profile.windup>=.45,id);assert(profile.cooldown>=1.6,id);g.beginEnemyAttack(e,profile);assert.equal(e.attackId,profile.id);assert(g.events.some(event=>event.type==='enemyCue'));const before=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;g.enemyAttack(e);const after=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;assert(after>=before||e.charge>0||e.guarding>0,id);}});
-test('each guardian has a different multi-pattern three-phase script',()=>{for(const id of BOSSES){const phases=BOSS_ATTACKS[id];assert.deepEqual(Object.keys(phases),['1','2','3']);assert(phases[1].length>=2);assert(phases[2].length>=3);assert(phases[3].length>=3);assert(new Set(Object.values(phases).flat().map(a=>a.id)).size>=4,id);}});
+test('all twenty-eight enemies own distinct readable attack profiles',()=>{assert.equal(Object.keys(ENEMY_ATTACKS).length,28);assert.equal(new Set(Object.values(ENEMY_ATTACKS).map(list=>list[0].id)).size,28);for(const id of Object.keys(ENEMY_ATTACKS)){const g=new Game({seed:1});g.spawnTimer=999;const e=g.spawn(id,{x:0,z:3}),profile=attacksFor(e)[0];assert(!solid(e.x,e.z,e.radius));assert(profile.windup>=.45,id);assert(profile.cooldown>=1.6,id);g.beginEnemyAttack(e,profile);assert.equal(e.attackId,profile.id);assert(g.events.some(event=>event.type==='enemyCue'));const before=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;g.enemyAttack(e);const after=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;assert(after>=before||e.charge>0||e.guarding>0,id);}});
+test('each guardian has a different multi-pattern three-phase script',()=>{for(const id of BOSSES){const phases=BOSS_ATTACKS[id];assert.deepEqual(Object.keys(phases),id==='malakor'?['1','2','3','4']:['1','2','3']);assert(phases[1].length>=2);assert(phases[2].length>=3);assert(phases[3].length>=3);assert(new Set(Object.values(phases).flat().map(a=>a.id)).size>=4,id);}});
 test('ranked guardians advance through merchants and finish after the third guardian',()=>{const g=new Game({ranked:true});g.player.level=2;for(let i=0;i<3;i++){g.time=g.regionStart+155;g.spawnTimer=999;tick(g);const e=g.enemies.find(e=>e.boss);assert.equal(e.type,BOSSES[i]);e.hp=e.maxHp*.2;tick(g);assert.equal(e.phase,3);e.hp=0;tick(g);assert.equal(g.bossKills,i+1);assert.equal(g.biome,Math.min(i+1,2));if(i<2){assert.equal(g.state,'merchant');assert.equal(g.merchantOffers.length,3);assert(g.skipMerchant());}}assert.equal(g.state,'victory');});
 test('solo victory offers an endless ascension with rotating modifiers',()=>{const g=new Game({seed:10});g.biome=2;g.bossSpawned=true;const boss=g.spawn('regent',{x:0,z:2});boss.hp=0;tick(g);assert.equal(g.state,'convergence');assert(g.events.some(e=>e.type==='convergence'));assert(g.continueEndless());assert.equal(g.cycle,1);assert.equal(g.ascension,1);assert.equal(g.biome,0);assert(ASCENSIONS[g.ascensionModifier]);assert.equal(g.state,'merchant');assert(g.skipMerchant());const scaled=g.spawn('thrall',{x:0,z:3});assert(scaled.maxHp>MONSTERS.thrall.hp);});
 test('a completed solo expedition can be claimed instead of continued',()=>{const g=new Game();g.state='convergence';assert(g.claimVictory());assert.equal(g.state,'victory');assert(g.events.some(e=>e.type==='end'&&e.victory));});
@@ -2357,4 +2362,598 @@ test('Day 18: Milestone Gate 3 — Comprehensive Ascended Hero Combat Benchmark 
   const scoreBefore = gCombo.comboScore;
   gCombo.update(1/30);
   assert(gCombo.comboScore < scoreBefore, 'Combo score decays when not attacking');
+});
+
+test('Day 19: Biome 4 Definition in REGIONS and BIOMES', () => {
+  assert.equal(REGIONS.length, 4, 'REGIONS contains 4 biomes');
+  assert.equal(BIOMES.length, 4, 'BIOMES alias contains 4 biomes');
+  const b4 = REGIONS[3];
+  assert.equal(b4.name, 'The Void Citadel');
+  assert.equal(b4.color, 0xa78bfa);
+  assert.equal(b4.ground, 0x120e24);
+  assert.equal(b4.sky, 0x090618);
+});
+
+test('Day 19: Biome 4 Entry Condition — Unbroken Run & Convergence Descent', () => {
+  const g = new Game({seed: 1901});
+  g.biome = 2; // Thornbound Ossuary
+  g.bossSpawned = true;
+  const boss = g.spawn('regent', {x: 0, z: 2});
+  boss.hp = 0;
+  
+  // Defeating Regent in solo mode triggers convergence with canEnterVoid option
+  g.update(1/60);
+  assert.equal(g.state, 'convergence');
+  const convEvent = g.events.find(e => e.type === 'convergence');
+  assert(convEvent, 'Convergence event emitted on Regent defeat');
+  assert.equal(convEvent.canEnterVoid, true, 'canEnterVoid flag set for Void Citadel descent');
+
+  // Descend into The Void Citadel
+  assert.equal(g.enterVoidCitadel(), true, 'enterVoidCitadel succeeds');
+  assert.equal(g.biome, 3, 'Game biome advanced to 3 (The Void Citadel)');
+  assert.equal(g.state, 'merchant', 'Game state transitions to merchant before Citadel begins');
+  assert.equal(g.skipMerchant(), true, 'Skipping merchant returns to playing state');
+  assert.equal(g.state, 'playing', 'Game state returned to playing');
+  assert(g.events.some(e => e.type === 'region' && e.name === 'The Void Citadel'), 'Region event emitted for Void Citadel');
+  assert.equal(g.visitedRooms.has(4), true, 'Starting room 4 visited');
+});
+
+test('Day 19: Bridge Corridor Knockback Clamp Safety prevents falling into void', () => {
+  // Position entity in open void abyss between room chambers (no floor exists at -14, -14)
+  const body = {x: -14, z: -14, vx: 35, vz: 45};
+  
+  // Calling collide should clamp body back onto nearest valid floor tile and arrest velocity
+  collide(body, 0.45);
+  assert(Number.isFinite(body.x), 'Body x is finite');
+  assert(Number.isFinite(body.z), 'Body z is finite');
+  assert.equal(body.vx, 0, 'Velocity vx arrested on void edge clamp');
+  assert.equal(body.vz, 0, 'Velocity vz arrested on void edge clamp');
+  
+  // Verify body is inside a valid floor
+  assert(FLOORS.some(f => Math.abs(body.x - f.x) <= f.w / 2 && Math.abs(body.z - f.z) <= f.d / 2), 'Body clamped within floor boundary');
+});
+
+test('Day 19: Gravity Wells spawn in Biome 4 and exert dynamic gravitational pull', () => {
+  const g = new Game({seed: 1902});
+  g.biome = 3;
+  g.initGravityWells();
+
+  const wells = g.zones.filter(z => z.kind === 'gravityWell');
+  assert.equal(wells.length, 2, '2 gravity wells spawned in Biome 4 outer chambers');
+  const gw = wells[0];
+  assert(gw.radius >= 4.5, 'Gravity well has at least 4.5m pull radius');
+  assert(gw.pull >= 2.0, 'Gravity well has pull power');
+
+  // Spawn an enemy within the gravity well's radius
+  const enemy = g.spawn('thrall', {x: gw.x + 2.5, z: gw.z});
+  const distBefore = Math.hypot(enemy.x - gw.x, enemy.z - gw.z);
+  
+  // Run update: enemy should be pulled towards gravity well center
+  g.update(0.1);
+  const distAfter = Math.hypot(enemy.x - gw.x, enemy.z - gw.z);
+  assert(distAfter < distBefore, 'Enemy was pulled closer to gravity well center');
+
+  // Spawn loose gold drop within pull radius
+  g.drop('gold', gw.x + 2.0, gw.z, 10);
+  const drop = g.loot.find(l => l.kind === 'gold');
+  assert(drop, 'Gold drop created');
+  const dropDistBefore = Math.hypot(drop.x - gw.x, drop.z - gw.z);
+  g.update(0.1);
+  const dropDistAfter = Math.hypot(drop.x - gw.x, drop.z - gw.z);
+  assert(dropDistAfter < dropDistBefore, 'Loot drop was pulled towards gravity well');
+});
+
+test('Day 19: Celestial Void Nebula Shader & Floating Obsidian Geometries in Three.js Scene', () => {
+  const scene = new THREE.Scene();
+  const dungeonView = new DungeonView(scene);
+
+  // 1. Verify DungeonView structures exist
+  assert(dungeonView.nebulaShader, 'Procedural nebula shader created');
+  assert(dungeonView.nebulaMesh, 'Nebula mesh quad created');
+  assert(dungeonView.celestialColumns.length > 0, 'Floating celestial columns created');
+  assert(dungeonView.obsidianUnderplatforms, 'Obsidian underplatforms created');
+  assert(dungeonView.gravityWells.length === 2, 'Gravity well 3D vortex meshes created');
+
+  // 2. When in Biome 0 (Ashen Cathedral), Void Citadel structures are hidden
+  const mockPlayer = {x: 0, z: 0};
+  dungeonView.update(mockPlayer, 1.0, 0, false);
+  assert.equal(dungeonView.nebulaMesh.visible, false, 'Nebula mesh hidden in Biome 0');
+  assert.equal(dungeonView.celestialGroup.visible, false, 'Celestial columns hidden in Biome 0');
+  assert.equal(dungeonView.obsidianUnderplatforms.visible, false, 'Obsidian underplatforms hidden in Biome 0');
+
+  // 3. When in Biome 3 (The Void Citadel), Void Citadel structures are active and animated
+  dungeonView.update(mockPlayer, 2.5, 3, false);
+  assert.equal(dungeonView.nebulaMesh.visible, true, 'Nebula mesh visible in Biome 3');
+  assert.equal(dungeonView.celestialGroup.visible, true, 'Celestial columns visible in Biome 3');
+  assert.equal(dungeonView.obsidianUnderplatforms.visible, true, 'Obsidian underplatforms visible in Biome 3');
+  assert.equal(dungeonView.gravityWellGroup.visible, true, 'Gravity wells visible in Biome 3');
+  assert.equal(dungeonView.nebulaShader.uniforms.uTime.value, 2.5, 'Nebula shader uTime uniform updated');
+});
+
+test('Day 20: Biome 4 Monster Roster Registration — All 4 Cosmic Horrors Registered', () => {
+  const vStalker = MONSTERS.void_stalker;
+  const siphon = MONSTERS.siphon;
+  const chrono = MONSTERS.chrono;
+  const devourer = MONSTERS.devourer;
+
+  assert(vStalker, 'Void Stalker registered in MONSTERS');
+  assert.equal(vStalker.region, 3, 'Void Stalker is region 3');
+  assert.equal(vStalker.behavior, 'ambush');
+  assert.equal(vStalker.hp, 165);
+  assert.equal(vStalker.speed, 4.2);
+  assert.equal(vStalker.xp, 8);
+
+  assert(siphon, 'Null Siphon registered in MONSTERS');
+  assert.equal(siphon.region, 3, 'Null Siphon is region 3');
+  assert.equal(siphon.behavior, 'guard');
+  assert.equal(siphon.hp, 280);
+  assert.equal(siphon.speed, 2.1);
+  assert.equal(siphon.xp, 10);
+
+  assert(chrono, 'Chrono Warden registered in MONSTERS');
+  assert.equal(chrono.region, 3, 'Chrono Warden is region 3');
+  assert.equal(chrono.behavior, 'ranged');
+  assert.equal(chrono.hp, 220);
+  assert.equal(chrono.speed, 2.4);
+  assert.equal(chrono.xp, 10);
+
+  assert(devourer, 'Astral Devourer registered in MONSTERS');
+  assert.equal(devourer.region, 3, 'Astral Devourer is region 3');
+  assert.equal(devourer.behavior, 'charge');
+  assert.equal(devourer.hp, 480);
+  assert.equal(devourer.speed, 3.2);
+  assert.equal(devourer.xp, 16);
+
+  // Check 3D models in model-catalog
+  assert.equal(MONSTER_MODELS.void_stalker.kind, 'wraith');
+  assert.equal(MONSTER_MODELS.siphon.kind, 'swarm');
+  assert.equal(MONSTER_MODELS.chrono.kind, 'humanoid');
+  assert.equal(MONSTER_MODELS.devourer.kind, 'hound');
+  assert.equal(MONSTER_MODELS.devourer.scale, 1.55);
+});
+
+test('Day 20: Void Stalker Phasing Ambush & Blink AI', () => {
+  const g = new Game({ seed: 42 });
+  g.spawnTimer = 999;
+  const e = g.spawn('void_stalker', { x: 0, z: 6 });
+  assert.equal(e.type, 'void_stalker');
+  assert.equal(e.hp, 165);
+
+  // Attack: stalker-phase-slash
+  e.attackId = 'stalker-phase-slash';
+  e.aim = 0;
+  const initialDist = Math.hypot(e.x - g.player.x, e.z - g.player.z);
+  g.enemyAttack(e);
+
+  // Stalker blinked near the player
+  const newDist = Math.hypot(e.x - g.player.x, e.z - g.player.z);
+  assert(newDist < initialDist, 'Void Stalker phase-blinked closer to the player');
+  assert(g.events.some(ev => ev.type === 'voidStalkerBlink'), 'voidStalkerBlink event emitted');
+  assert.equal(e.recover, 0.5, 'Stalker recovery set after slash');
+});
+
+test('Day 20: Null Siphon Gravitational Pull, Damage Absorption & 5-Hit Detonation', () => {
+  const g = new Game({ seed: 101 });
+  g.spawnTimer = 999;
+  const s = g.spawn('siphon', { x: 0, z: 4 });
+  assert.equal(s.type, 'siphon');
+  assert.equal(s.hp, 280);
+
+  // Gravitational pull on player bolts
+  g.shoot(0, 10, 15, 1, false, { x: 2, z: 0 }, { kind: 'bolt' });
+  const b = g.bolts[0];
+  const initialVx = b.vx;
+  tick(g, 5);
+  // Bolt velocity in X should be pulled toward siphon at x=0
+  assert(b.vx < initialVx, 'Player bolt trajectory pulled toward Null Siphon by gravity');
+
+  // Damage absorption up to 5 hits
+  assert.equal(s.absorbCount || 0, 0);
+  for (let i = 1; i <= 4; i++) {
+    g.damage(s, 20, 'weapon');
+    assert.equal(s.absorbCount, i, `Absorb count incremented to ${i}`);
+  }
+
+  // 5th hit triggers collapse detonation
+  g.damage(s, 20, 'weapon');
+  assert.equal(s.absorbCount, 0, 'Absorb count reset after detonation');
+  assert(g.events.some(ev => ev.type === 'siphonDetonate'), 'siphonDetonate event emitted');
+  const collapseZone = g.zones.find(z => z.kind === 'collapse' && z.power === 45);
+  assert(collapseZone, 'Gravitational collapse zone spawned with 45 power');
+  assert.equal(collapseZone.radius, 4.5, 'Collapse zone has 4.5m radius');
+});
+
+test('Day 20: Chrono Warden Time-Dilation Bubble Physics', () => {
+  const g = new Game({ seed: 77 });
+  g.spawnTimer = 999;
+  const cw = g.spawn('chrono', { x: 0, z: 5 });
+  const ally = g.spawn('thrall', { x: 0, z: 1 });
+
+  // Cast chrono-dilation at player
+  cw.attackId = 'chrono-dilation';
+  cw.aimX = g.player.x;
+  cw.aimZ = g.player.z;
+  g.enemyAttack(cw);
+
+  const dilationZone = g.zones.find(z => z.kind === 'timeDilation');
+  assert(dilationZone, 'Time dilation zone spawned');
+  assert.equal(dilationZone.radius, 4.2);
+  assert.equal(dilationZone.life, 5.0);
+
+  // Move player into dilation zone
+  g.player.x = dilationZone.x;
+  g.player.z = dilationZone.z;
+  g.player.vx = 6.0;
+  g.player.vz = 6.0;
+
+  // Position ally in dilation zone
+  ally.x = dilationZone.x;
+  ally.z = dilationZone.z;
+
+  dilationZone.warn = 0; // ready
+  tick(g, 1);
+
+  // Player movement slowed by 50%
+  assert(g.player.inTimeDilation, 'Player marked inTimeDilation');
+  assert(g.player.vx < 3.5, 'Player velocity slowed by 50% in time dilation');
+
+  // Ally monster accelerated by +40%
+  assert(ally.timeAccelerated > 0, 'Ally monster accelerated in time dilation zone');
+});
+
+test('Day 20: Astral Devourer Cosmic Beast Charge & Knockback', () => {
+  const g = new Game({ seed: 99 });
+  g.spawnTimer = 999;
+  const dev = g.spawn('devourer', { x: 0, z: 4 });
+
+  // Collision radius
+  assert.equal(dev.radius, 0.7, 'Devourer heavy collision radius is 0.7m');
+
+  // Devourer charge
+  dev.attackId = 'devourer-charge';
+  dev.aim = Math.PI; // aiming south towards player
+  g.enemyAttack(dev);
+
+  assert.equal(dev.chargeDamage, 42, 'Charge damage is 42');
+  assert.equal(dev.knockback, 3.5, 'Knockback is 3.5m');
+  assert(g.events.some(ev => ev.type === 'devourerCharge'), 'devourerCharge event emitted');
+
+  // Simulate charge collision with player
+  g.player.x = dev.x;
+  g.player.z = dev.z + 0.5; // close enough to trigger collision
+  tick(g, 1);
+
+  assert(g.player.vz !== 0 || g.player.hp < g.player.maxHp, 'Player took charge hit and received knockback');
+});
+
+test('Day 21: Malakor, The Eclipse Sovereign Roster, Model & Phase 1-2 Scripts', () => {
+  const mal = MONSTERS.malakor;
+  assert(mal, 'Malakor registered in MONSTERS');
+  assert.equal(mal.boss, true);
+  assert.equal(mal.region, 3);
+  assert.equal(mal.hp, 6800);
+  assert.equal(MONSTER_MODELS.malakor.boss, true);
+  assert.equal(MONSTER_MODELS.malakor.scale, 1.95);
+
+  const phases = BOSS_ATTACKS.malakor;
+  assert(phases[1].length >= 3, 'Phase 1 has 3 Solar Majesty patterns');
+  assert(phases[2].length >= 3, 'Phase 2 has 3 Lunar Eclipse patterns');
+
+  const beamSweep = phases[1].find(a => a.id === 'malakor-beam-sweep');
+  assert(beamSweep, 'malakor-beam-sweep exists in Phase 1');
+  assert.equal(beamSweep.windup, 1.2, 'Solar beam sweep leaves 1.2s visible ground warning prior to firing');
+});
+
+test('Day 21: Malakor Dynamic Flight vs Ground Hitbox & Phase 1-2 Combat', () => {
+  const g = new Game({ seed: 21 });
+  g.spawnTimer = 999;
+  const mal = g.spawn('malakor', { x: 0, z: 6 });
+
+  // Phase 1: Solar Majesty (flying)
+  assert.equal(mal.phase, 1);
+  assert.equal(mal.flying, true, 'Malakor starts flying in Phase 1');
+  assert.equal(mal.radius, 1.4, 'Flight hitbox radius is 1.4m');
+
+  // Execute Phase 1 Solar Flares & Beam Sweep
+  mal.attackId = 'malakor-solar-flares';
+  g.enemyAttack(mal);
+  assert(g.events.some(ev => ev.type === 'malakorSolarFlares'), 'Solar flares emitted');
+
+  mal.attackId = 'malakor-beam-sweep';
+  mal.aim = Math.PI;
+  g.enemyAttack(mal);
+  assert(g.events.some(ev => ev.type === 'malakorBeamSweep'), 'Beam sweep emitted');
+
+  // Transition to Phase 2: Lunar Eclipse (ground)
+  mal.hp = mal.maxHp * 0.5;
+  tick(g, 1);
+  assert.equal(mal.phase, 2, 'Malakor transitions to Phase 2 below 65% HP');
+  assert.equal(mal.flying, false, 'Malakor descends to ground in Phase 2');
+  assert.equal(mal.radius, 1.1, 'Ground hitbox radius adjusts dynamically to 1.1m');
+
+  // Execute Phase 2 Twin Eclipse Scythes & Void Rifts
+  mal.attackId = 'malakor-eclipse-scythes';
+  mal.aim = Math.PI;
+  g.enemyAttack(mal);
+  assert(g.events.some(ev => ev.type === 'malakorEclipseScythe'), 'Eclipse scythes emitted');
+
+  mal.attackId = 'malakor-void-rifts';
+  mal.aimX = g.player.x;
+  mal.aimZ = g.player.z;
+  g.enemyAttack(mal);
+  assert(g.zones.some(z => z.kind === 'voidRift'), 'Void rifts spawned in Phase 2');
+});
+
+test('Day 22: Malakor Phase 3 Cosmic Singularity & Phase 4 Desperation Scripts', () => {
+  const phases = BOSS_ATTACKS.malakor;
+  assert(phases[3].length >= 3, 'Phase 3 has 3 Cosmic Singularity patterns');
+  assert(phases[4].length >= 3, 'Phase 4 has 3 Sovereign Desperation patterns');
+  assert(phases[3].some(a => a.id === 'malakor-singularity-pull'));
+  assert(phases[3].some(a => a.id === 'malakor-void-stars'));
+  assert(phases[4].some(a => a.id === 'malakor-desperation-beams'));
+});
+
+test('Day 22: Malakor Full 4-Phase Battle, Supernova Victory & Crown of the Ascended', () => {
+  const g = new Game({ seed: 22 });
+  g.biome = 3;
+  g.bossSpawned = true;
+  g.spawnTimer = 999;
+  const mal = g.spawn('malakor', { x: 0, z: 6 });
+
+  // Phase 3: Cosmic Singularity (< 40% HP)
+  mal.hp = mal.maxHp * 0.35;
+  tick(g, 1);
+  assert.equal(mal.phase, 3, 'Malakor enters Phase 3 below 40% HP');
+  assert.equal(mal.singularityActive, true, 'Cosmic Singularity activated');
+  const singZone = g.zones.find(z => z.kind === 'singularity');
+  assert(singZone, 'Singularity black hole zone spawned');
+  assert.equal(singZone.radius, 7.5);
+
+  // Void stars bullet hell
+  mal.attackId = 'malakor-void-stars';
+  const boltsBefore = g.bolts.length;
+  g.enemyAttack(mal);
+  assert.equal(g.bolts.length - boltsBefore, 16, '16 void star projectiles fired');
+
+  // Phase 4: Sovereign's Desperation (< 18% HP)
+  mal.hp = mal.maxHp * 0.15;
+  tick(g, 1);
+  assert.equal(mal.phase, 4, 'Malakor enters Phase 4 below 18% HP');
+  assert(mal.desperationTimer > 19.9 && mal.desperationTimer <= 20.0, '20-second desperation phase initialized and ticking');
+  assert.equal(mal.singularityActive, false, 'Singularity deactivated on Phase 4 transition');
+  assert(g.events.some(ev => ev.type === 'malakorDesperation'), 'malakorDesperation event emitted');
+
+  // Rotating desperation beams
+  mal.attackId = 'malakor-desperation-beams';
+  g.enemyAttack(mal);
+  assert(g.events.some(ev => ev.type === 'malakorDesperationBeam'), 'Desperation beams fired');
+
+  // Defeat Malakor -> Supernova + Crown of the Ascended + Convergence/Endless Torment
+  mal.hp = 0;
+  tick(g, 1);
+  assert(g.events.some(ev => ev.type === 'malakorSupernova'), 'Supernova explosion triggered');
+  assert.equal(g.player.crownOfAscended, true, 'Crown of the Ascended unlocked');
+  assert(g.events.some(ev => ev.type === 'crownUnlocked'), 'crownUnlocked event emitted');
+  assert.equal(g.state, 'convergence', 'Convergence/Endless Torment triggered after Malakor defeat');
+});
+
+test('Day 23: Custom Challenge Modifiers Registry & Weekly Seeded Challenge', () => {
+  assert.equal(Object.keys(CHALLENGE_MODIFIERS).length, 4);
+  assert.equal(CHALLENGE_MODIFIERS.glassEmber.hpOverride, 1);
+  assert.equal(CHALLENGE_MODIFIERS.glassEmber.damageMult, 3.0);
+  assert.equal(CHALLENGE_MODIFIERS.colosseumOfBone.arenaOnly, true);
+  assert.equal(CHALLENGE_MODIFIERS.turboDescent.timeScale, 1.4);
+  assert.equal(CHALLENGE_MODIFIERS.darknessDescends.torchRadius, 6.0);
+
+  const wkA = getWeeklyChallenge(new Date('2026-12-02T00:00:00Z'));
+  const wkB = getWeeklyChallenge(new Date('2026-12-02T12:00:00Z'));
+  assert.equal(wkA.seed, wkB.seed, 'Weekly challenge seed is deterministic for the same week');
+  assert(CHALLENGE_MODIFIERS[wkA.modifier], 'Weekly challenge selects a valid modifier');
+  assert.equal(wkA.rewardGold, 350);
+});
+
+test('Day 23: Glass Ember, Colosseum of Bone, Turbo Descent & Darkness Descends Apply Cleanly', () => {
+  const meta = readProgress({ getItem: () => null, setItem: () => {} });
+  meta.armory.vitality = 3;
+  const metaSnapshot = JSON.stringify(meta);
+
+  // Glass Ember: 1 HP, 300% damage
+  const gGlass = new Game({ modifier: 'glassEmber', ranked: true, meta });
+  assert.equal(gGlass.player.hp, 1);
+  assert.equal(gGlass.player.maxHp, 1);
+  assert.equal(gGlass.player.damageMult, 3.0);
+
+  // Colosseum of Bone: arenaOnly, clamped within central arena
+  const gArena = new Game({ modifier: 'colosseumOfBone', ranked: true, meta });
+  assert.equal(gArena.arenaMode, true);
+  gArena.player.x = 50;
+  gArena.player.z = 50;
+  tick(gArena, 1);
+  assert(Math.abs(gArena.player.x) <= 11.5 && Math.abs(gArena.player.z) <= 11.5, 'Player clamped inside Colosseum arena');
+
+  // Turbo Descent: 1.4x timeScale
+  const gTurbo = new Game({ modifier: 'turboDescent', ranked: true, meta });
+  assert.equal(gTurbo.timeScale, 1.4);
+
+  // Darkness Descends: 6.0m torchRadius
+  const gDark = new Game({ modifier: 'darknessDescends', ranked: true, meta });
+  assert.equal(gDark.torchRadius, 6.0);
+
+  // Base save data remains unpolluted
+  assert.equal(JSON.stringify(meta), metaSnapshot, 'Base save data unpolluted by challenge runs');
+});
+
+test('Day 24: Biome Gold & Soul Yield Scaling Across Biomes 1-4', () => {
+  const yields = [];
+  for (let b = 0; b < 4; b++) {
+    const g = new Game({ seed: 24 });
+    g.biome = b;
+    g.spawnTimer = 999;
+    g.player.goldChance = 1.0;
+    const e = g.spawn('thrall', { x: 0, z: 3 });
+    e.hp = 0;
+    tick(g, 1);
+    const xpDrop = g.loot.find(l => l.kind === 'xp');
+    const goldDrop = g.loot.find(l => l.kind === 'gold');
+    yields.push({ xp: xpDrop.value, gold: goldDrop.value });
+  }
+  assert(yields[1].xp > yields[0].xp, 'Biome 2 grants more souls than Biome 1');
+  assert(yields[2].xp > yields[1].xp, 'Biome 3 grants more souls than Biome 2');
+  assert(yields[3].xp > yields[2].xp, 'Biome 4 grants more souls than Biome 3');
+  assert(yields[3].gold > yields[0].gold, 'Biome 4 grants more gold than Biome 1');
+});
+
+test('Day 24: Boss Telegraph Accessibility Audit — All Boss Attacks >= 0.75s Windup', () => {
+  for (const bossId of BOSSES) {
+    const phases = BOSS_ATTACKS[bossId];
+    for (const [phase, list] of Object.entries(phases)) {
+      for (const atk of list) {
+        assert(atk.windup >= 0.75, `${bossId} phase ${phase} ${atk.id} windup (${atk.windup}s) >= 0.75s`);
+        const tel = telegraphFor(atk);
+        assert(tel && tel.shape && tel.radius > 0, `${atk.id} has valid telegraph shape`);
+      }
+    }
+  }
+});
+
+test('Day 24: Milestone Gate 4 — Full Automated Playthrough from Biome 1 Ashen Cathedral through Biome 4 Eclipse Sovereign', () => {
+  const g = new Game({ hero: 'cinder', seed: 2024 });
+  g.player.level = 5;
+
+  // Biomes 1 -> 2 -> 3
+  for (let b = 0; b < 3; b++) {
+    assert.equal(g.biome, b, `Started Biome ${b + 1}`);
+    g.time = g.regionStart + 155;
+    g.spawnTimer = 999;
+    tick(g, 1);
+    const boss = g.enemies.find(e => e.boss);
+    assert.equal(boss.type, BOSSES[b], `Spawned guardian ${BOSSES[b]}`);
+    boss.hp = 0;
+    tick(g, 1);
+    if (b < 2) {
+      assert.equal(g.state, 'merchant', `Merchant after Biome ${b + 1}`);
+      assert(g.skipMerchant());
+    } else {
+      assert.equal(g.state, 'convergence', 'Convergence offered after 3rd guardian');
+    }
+  }
+
+  // Descend into Biome 4: The Void Citadel
+  assert(g.enterVoidCitadel(), 'Entered Void Citadel from convergence');
+  assert.equal(g.biome, 3, 'Now in Biome 4');
+  assert(g.skipMerchant());
+
+  // Spawn & defeat Malakor, The Eclipse Sovereign
+  g.time = g.regionStart + 155;
+  tick(g, 1);
+  const malakor = g.enemies.find(e => e.boss);
+  assert.equal(malakor.type, 'malakor', 'Malakor spawned in Biome 4');
+
+  // Cycle through all 4 phases
+  malakor.hp = malakor.maxHp * 0.55; tick(g, 1); assert.equal(malakor.phase, 2);
+  malakor.hp = malakor.maxHp * 0.35; tick(g, 1); assert.equal(malakor.phase, 3);
+  malakor.hp = malakor.maxHp * 0.12; tick(g, 1); assert.equal(malakor.phase, 4);
+  malakor.hp = 0; tick(g, 1);
+
+  assert.equal(g.bossKills, 4, 'All 4 guardians defeated');
+  assert.equal(g.player.crownOfAscended, true, 'Crown of the Ascended unlocked');
+  assert.equal(g.state, 'convergence', 'Endless Torment convergence unlocked');
+});
+
+test('Day 25: Atmospheric Weather Profiles Defined for All 4 Biomes', () => {
+  assert.equal(WEATHER_PARTICLE_COUNT, 160, 'GPU InstancedMesh uses 160 pooled particles');
+  assert.equal(WEATHER_PROFILES.length, 4, 'All 4 biomes have distinct weather profiles');
+
+  assert.equal(WEATHER_PROFILES[0].name, 'Ashen Cathedral');
+  assert(WEATHER_PROFILES[0].riseFraction > 0.3, 'Biome 1 includes rising heat embers');
+
+  assert.equal(WEATHER_PROFILES[1].name, 'Drowned Catacombs');
+  assert(WEATHER_PROFILES[1].fallSpeed > 5, 'Biome 2 includes fast-falling rain droplets');
+  assert(WEATHER_PROFILES[1].scale[1] > 2, 'Biome 2 rain droplets stretch vertically');
+
+  assert.equal(WEATHER_PROFILES[2].name, 'Thornbound Ossuary');
+  assert(WEATHER_PROFILES[2].sway > 2, 'Biome 3 dry leaves and fungal spores sway broadly');
+
+  assert.equal(WEATHER_PROFILES[3].name, 'The Void Citadel');
+  assert(WEATHER_PROFILES[3].colors.includes(0xc084fc), 'Biome 4 includes cosmic nebula motes');
+});
+
+test('Day 26: Web Audio Procedural Sound Overhaul — Voice Limiter, Mix Buses, Foley & Biome Ambience', () => {
+  assert.equal(AudioSys.maxVoices, 14, 'Anti-clipping SFX voice cap configured');
+  AudioSys.setMix({ master: 0.8, music: 0.6, sfx: 0.9, ambience: 0.4 });
+  assert.deepEqual(AudioSys.mix, { master: 0.8, music: 0.6, sfx: 0.9, ambience: 0.4 });
+
+  AudioSys.setBiomeAmbience(2);
+  assert.equal(AudioSys.biome, 2, 'Biome ambience switches cleanly to Biome 3');
+
+  // Verify weapon foley calls remain safe in headless environment
+  for (const kind of ['cleave', 'flask', 'chain', 'arrow', 'plasma', 'doomsdayWave']) {
+    AudioSys.play('shoot', { kind, pan: 0 });
+  }
+});
+
+test('Day 27: Accessibility — Colorblind Palettes, High Contrast, Reduced Motion & Keybind Persistence', () => {
+  assert.deepEqual(Object.keys(COLORBLIND_MODES), ['none', 'protanopia', 'deuteranopia', 'tritanopia']);
+  assert.deepEqual(Object.keys(TELEGRAPH_PALETTES), ['none', 'protanopia', 'deuteranopia', 'tritanopia']);
+  assert.notEqual(TELEGRAPH_PALETTES.protanopia.primary, TELEGRAPH_PALETTES.none.primary);
+
+  const store = new Map();
+  const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const p = readProgress(storage);
+  assert.equal(p.colorblind, 'none');
+  assert.equal(p.highContrast, false);
+  assert.deepEqual(p.keybinds, DEFAULT_KEYBINDS);
+
+  p.colorblind = 'deuteranopia';
+  p.highContrast = true;
+  p.reduced = true;
+  p.keybinds.skill0 = 'z';
+  saveProgress(p, storage);
+
+  const reloaded = readProgress(storage);
+  assert.equal(reloaded.colorblind, 'deuteranopia');
+  assert.equal(reloaded.highContrast, true);
+  assert.equal(reloaded.reduced, true);
+  assert.equal(reloaded.keybinds.skill0, 'z');
+});
+
+test('Day 28: PWA Offline Support — Manifest, Service Worker & IndexedDB Fallback', async () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL('../public/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, './index.html');
+  assert(manifest.icons.length >= 2);
+
+  const swSrc = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  assert(swSrc.includes('caches.match'), 'Service Worker implements cache-first strategy');
+  assert(swSrc.includes('__BUILD_HASH__'), 'Service Worker supports build-hash cache busting');
+
+  // IndexedDB fallback returns gracefully when unavailable and mirrors when mocked
+  assert.equal(await saveProgressIndexedDB({ gold: 500 }, null), false);
+  assert.equal(await readProgressIndexedDB(null), null);
+});
+
+test('Day 29: Memory Leak Hardening — Bounded Events, Effects, Corpses & 10-Ascension Stress', () => {
+  const g = new Game({ seed: 29 });
+  g.spawnTimer = 999;
+  for (let i = 0; i < 400; i++) {
+    g.emit('testEvent', { i });
+    g.effect(0, 0, 0xffffff, 1, 'impact', 0.5);
+  }
+  assert(g.events.length <= 250, 'Events array strictly capped at 250');
+  assert(g.effects.length <= 180, 'Effects array strictly capped at 180');
+
+  for (let asc = 0; asc < 10; asc++) {
+    for (let k = 0; k < 100; k++) {
+      const e = g.spawn('thrall', { x: 1, z: 1 });
+      e.hp = 0;
+    }
+    g.update(1/60);
+    g.state = 'convergence';
+    g.continueEndless();
+    g.skipMerchant();
+  }
+  assert.equal(g.ascension, 10, 'Survived 10 consecutive ascensions');
+  assert(g.kills >= 1000, 'Processed 1,000+ enemy kills cleanly');
+  assert(g.corpses.length <= 60, 'Corpses array strictly capped at 60');
+  assert(g.loot.length <= 165, 'Loot array remains bounded by compaction');
 });

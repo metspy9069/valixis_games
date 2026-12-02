@@ -34,7 +34,8 @@ export function collide(body,radius){
  for(const o of PILLARS){const dx=body.x-o.x,dz=body.z-o.z,d=Math.hypot(dx,dz),min=o.radius+radius;if(d<min){body.x=o.x+(d?dx/d:1)*min;body.z=o.z+(d?dz/d:0)*min;if(body.vx)body.vx*=.2;if(body.vz)body.vz*=.2;}}
  if(!FLOORS.some(f=>Math.abs(body.x-f.x)<=f.w/2&&Math.abs(body.z-f.z)<=f.d/2)){
   const candidates=FLOORS.map(f=>({x:Math.max(f.x-f.w/2+radius+.6,Math.min(f.x+f.w/2-radius-.6,body.x)),z:Math.max(f.z-f.d/2+radius+.6,Math.min(f.z+f.d/2-radius-.6,body.z))})).filter(p=>!solid(p.x,p.z,radius-.01)).sort((a,b)=>Math.hypot(a.x-body.x,a.z-body.z)-Math.hypot(b.x-body.x,b.z-body.z));
-  if(candidates.length){body.x=candidates[0].x;body.z=candidates[0].z;if(body.vx)body.vx=0;if(body.vz)body.vz=0;}
+  const target=candidates[0]||FLOORS.map(f=>({x:Math.max(f.x-f.w/2+radius+.1,Math.min(f.x+f.w/2-radius-.1,body.x)),z:Math.max(f.z-f.d/2+radius+.1,Math.min(f.z+f.d/2-radius-.1,body.z))})).sort((a,b)=>Math.hypot(a.x-body.x,a.z-body.z)-Math.hypot(b.x-body.x,b.z-body.z))[0];
+  if(target){body.x=target.x;body.z=target.z;if(body.vx)body.vx=0;if(body.vz)body.vz=0;}
  }
 }
 export function clearLine(a,b,radius=.1){

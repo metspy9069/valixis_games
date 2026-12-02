@@ -5,7 +5,9 @@ import {
   existsSync,
   rmSync,
   writeFileSync,
+  readFileSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import { resolve, join, dirname, basename } from "node:path";
 const root = resolve(import.meta.dirname, ".."),
   out = join(root, "site");
@@ -34,6 +36,27 @@ cpSync(join(root, "soul-ember/dist"), join(out, "soul-ember"), {
 cpSync(join(root, "soul-ember/dist"), join(out, "soul_ember"), {
   recursive: true,
 });
+for (const dir of ["soul-ember", "soul_ember"]) {
+  const swPath = join(out, dir, "sw.js");
+  if (existsSync(swPath)) {
+    const assetsDir = join(out, dir, "assets");
+    const assetFiles = existsSync(assetsDir)
+      ? readdirSync(assetsDir)
+          .filter((f) => !f.endsWith(".map"))
+          .map((f) => `./assets/${f}`)
+      : [];
+    const precache = ["./", "./index.html", "./manifest.json", ...assetFiles];
+    const hash = createHash("sha256")
+      .update(precache.join("|"))
+      .digest("hex")
+      .slice(0, 12);
+    let sw = readFileSync(swPath, "utf8");
+    sw = sw
+      .replace("__BUILD_HASH__", hash)
+      .replace("__PRECACHE_ASSETS__", JSON.stringify(precache));
+    writeFileSync(swPath, sw);
+  }
+}
 for (const name of ["road-riot", "dev-tycoon", "dead-signal", "assets"])
   if (existsSync(join(root, name)))
     cpSync(join(root, name), join(out, name), {

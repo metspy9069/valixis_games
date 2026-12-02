@@ -25,6 +25,10 @@ export const ENEMY_ATTACKS={
  sentinel:[attack('sentinel-counter',3,.6,2.0),attack('sentinel-sweep',4.6,.85,3.0)],
  shifter:[attack('shifter-lunge',5.5,.55,2.2),attack('shifter-burst',3.6,.8,3.0)],
  weaver:[attack('weaver-web',8,.75,3.2,3.5),attack('weaver-spore',11,.65,2.4,4.0)],
+ void_stalker:[attack('stalker-phase-slash',7.5,.55,2.4,1.8),attack('stalker-ambush',3.2,.42,1.8)],
+ siphon:[attack('siphon-pulse',5.5,.85,3.0,2.5),attack('siphon-detonate',4.5,.7,4.0)],
+ chrono:[attack('chrono-dilation',11,.9,3.6,3.5),attack('chrono-bolt',12,.6,2.0,3.5)],
+ devourer:[attack('devourer-charge',10,.72,2.8),attack('devourer-sweep',5.2,.85,3.2)],
 };
 
 export const BOSS_ATTACKS={
@@ -42,6 +46,12 @@ export const BOSS_ATTACKS={
   1:[attack('regent-root-lines',13,1.1,3.4,8),attack('regent-seeds',13,1.15,3.7,9)],
   2:[attack('regent-maze',13,1.3,4,9),attack('regent-brood',13,1.15,4.1,9),attack('regent-root-lines',13,.95,3,8)],
   3:[attack('regent-collapse',13,1.1,2.8,9),attack('regent-maze',13,1,3,9),attack('regent-brood',13,.9,3.2,9)],
+ },
+ malakor:{
+  1:[attack('malakor-solar-flares',14,1.0,3.2,8),attack('malakor-beam-sweep',14,1.2,3.6,8),attack('malakor-solar-sentinels',14,1.1,4.2,9)],
+  2:[attack('malakor-eclipse-scythes',6.5,.85,2.5),attack('malakor-void-rifts',12,1.0,3.2,5),attack('malakor-eclipse-charge',12,.9,2.8)],
+  3:[attack('malakor-singularity-pull',16,1.1,3.5,8),attack('malakor-void-stars',16,1.0,2.8,8),attack('malakor-void-rifts',12,.9,3.0,5)],
+  4:[attack('malakor-desperation-beams',16,.85,2.0,6),attack('malakor-void-stars',16,.80,1.8,6),attack('malakor-eclipse-scythes',6.5,.75,1.8)],
  },
 };
 
@@ -82,6 +92,14 @@ export const TELEGRAPHS={
  'shifter-burst':{shape:'ring',radius:3.6,anchor:'self'},
  'weaver-web':{shape:'cone',radius:8,anchor:'self',spread:Math.PI/3},
  'weaver-spore':{shape:'ring',radius:2.6,anchor:'target'},
+ 'stalker-phase-slash':{shape:'cone',radius:4.8,anchor:'self',spread:Math.PI/3},
+ 'stalker-ambush':{shape:'cone',radius:3.2,anchor:'self',spread:Math.PI/4},
+ 'siphon-pulse':{shape:'ring',radius:5.5,anchor:'self'},
+ 'siphon-detonate':{shape:'ring',radius:4.5,anchor:'self'},
+ 'chrono-dilation':{shape:'ring',radius:4.2,anchor:'target'},
+ 'chrono-bolt':{shape:'charge',radius:12,anchor:'self',width:.55},
+ 'devourer-charge':{shape:'charge',radius:10,anchor:'self',width:1.2},
+ 'devourer-sweep':{shape:'cone',radius:5.2,anchor:'self',spread:Math.PI/2},
  'abbot-rings':{shape:'ring',radius:5.5,anchor:'self'},
  'abbot-censers':{shape:'ring',radius:3.8,anchor:'target'},
  'abbot-flame-wall':{shape:'cone',radius:5.1,anchor:'target',spread:Math.PI/3},
@@ -95,7 +113,16 @@ export const TELEGRAPHS={
  'regent-seeds':{shape:'ring',radius:4.4,anchor:'target'},
  'regent-maze':{shape:'ring',radius:5.0,anchor:'target'},
  'regent-brood':{shape:'ring',radius:3.5,anchor:'self'},
- 'regent-collapse':{shape:'ring',radius:5.0,anchor:'target'}
+ 'regent-collapse':{shape:'ring',radius:5.0,anchor:'target'},
+ 'malakor-solar-flares':{shape:'ring',radius:4.5,anchor:'self'},
+ 'malakor-beam-sweep':{shape:'charge',radius:14,anchor:'self',width:1.4},
+ 'malakor-solar-sentinels':{shape:'ring',radius:3.5,anchor:'self'},
+ 'malakor-eclipse-scythes':{shape:'cone',radius:6.5,anchor:'self',spread:Math.PI/2},
+ 'malakor-void-rifts':{shape:'ring',radius:3.2,anchor:'target'},
+ 'malakor-eclipse-charge':{shape:'charge',radius:12,anchor:'self',width:1.3},
+ 'malakor-singularity-pull':{shape:'ring',radius:7.5,anchor:'self'},
+ 'malakor-void-stars':{shape:'ring',radius:6.0,anchor:'self'},
+ 'malakor-desperation-beams':{shape:'charge',radius:16,anchor:'self',width:1.2}
 };
 
 export function telegraphFor(atk){

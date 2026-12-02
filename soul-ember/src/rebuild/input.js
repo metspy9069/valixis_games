@@ -23,7 +23,9 @@ export class Input {
     };
   }
 
-  constructor(action) {
+  constructor(action, keybinds = {}) {
+    this.keybinds = { dash: ' ', skill0: 'q', skill1: 'e', ultimate: 'r', shop: 'b', ...keybinds };
+    this.listeningForBind = false;
     this.keys = new Set();
     this.touch = { x: 0, z: 0 };
     this.gamepadVector = { x: 0, z: 0 };
@@ -34,7 +36,7 @@ export class Input {
 
     // Keyboard controls
     window.addEventListener("keydown", (e) => {
-      if (e.target.closest("input,select,textarea")) return;
+      if (this.listeningForBind || e.target.closest("input,select,textarea")) return;
       this.isGamepad = false;
       this.keys.add(e.key.toLowerCase());
       if (
@@ -43,12 +45,13 @@ export class Input {
         e.preventDefault();
       if (e.repeat) return;
       const k = e.key.toLowerCase();
-      if (k === " ") action("dash");
-      if (k === "q") action("skill", 0);
-      if (k === "e") action("skill", 1);
-      if (k === "r") action("ultimate");
+      const kb = this.keybinds;
+      if (k === kb.dash) action("dash");
+      if (k === kb.skill0) action("skill", 0);
+      if (k === kb.skill1) action("skill", 1);
+      if (k === kb.ultimate) action("ultimate");
       if (k === "p" || k === "escape") action("pause");
-      if (k === "b" || k === "tab") action("shop");
+      if (k === kb.shop || k === "tab") action("shop");
       if (k === "f") action("fullscreen");
       if (["1", "2", "3"].includes(k)) action("choice", Number(k) - 1);
     });
@@ -293,6 +296,10 @@ export class Input {
       this.isGamepad = true;
       this.action("ultimate");
     }
+  }
+
+  setKeybinds(kb = {}) {
+    this.keybinds = { dash: ' ', skill0: 'q', skill1: 'e', ultimate: 'r', shop: 'b', ...kb };
   }
 
   vector() {

@@ -3,6 +3,20 @@ import {DungeonView} from './dungeon-view.js';
 import {HEROES,MONSTERS,REGIONS} from './roster.js';
 import {modelFor,actorPhase} from './model-catalog.js';
 
+export const TELEGRAPH_PALETTES={
+ none:{primary:0xe0583c,accent:0xffd97a},
+ protanopia:{primary:0x0ea5e9,accent:0xfacc15},
+ deuteranopia:{primary:0x3b82f6,accent:0xfde047},
+ tritanopia:{primary:0xf43f5e,accent:0x2dd4bf}
+};
+export const WEATHER_PARTICLE_COUNT=160;
+export const WEATHER_PROFILES=[
+ {name:'Ashen Cathedral',colors:[0x9ca3af,0xff6b2b,0xfbbf24],fallSpeed:-1.1,riseFraction:0.38,sway:1.6,scale:[1.0,1.0,1.0],opacity:0.75},
+ {name:'Drowned Catacombs',colors:[0x7dd3fc,0x94a3b8,0x2dd4bf],fallSpeed:6.8,riseFraction:0.15,sway:0.55,scale:[0.45,2.8,0.45],opacity:0.62},
+ {name:'Thornbound Ossuary',colors:[0xa16207,0xe7e5e4,0xa3e635],fallSpeed:1.45,riseFraction:0.25,sway:2.2,scale:[1.5,0.45,1.1],opacity:0.72},
+ {name:'The Void Citadel',colors:[0xe0e7ff,0xc084fc,0x38bdf8],fallSpeed:0.35,riseFraction:0.5,sway:2.6,scale:[1.15,1.15,1.15],opacity:0.82},
+];
+
 function surfaceTexture(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const c=canvas.getContext('2d');c.fillStyle='#aaa79d';c.fillRect(0,0,128,128);let seed=319;
  for(let i=0;i<2400;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;const r=(seed>>>0)/4294967296;c.fillStyle=r>.5?'#d7d1c914':'#1c211d18';c.fillRect((r*127)|0,((r*97+i*13)%127)|0,1+(i%3),1);}
@@ -44,7 +58,72 @@ export class Scene{
    decalLane:new T.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,.5)
   };
   this.texture=surfaceTexture();this.materials=new Map();this.objects=new Map();this.batches=new Map();this.props=new T.Group();this.temp=new T.Object3D();this.cameraFocus=new T.Vector2();this.dungeon=new DungeonView(this.scene);this.lastBiome=-1;this.hero=null;
-  this.light=new T.PointLight(0xffa34e,26,24,2);this.scene.add(this.light);this.hitstop=0;this.currentFrustum=11.5;this.cameraImpulse=new T.Vector2();this.camLookVx=0;this.camLookVz=0;this.resize();window.addEventListener('resize',()=>this.resize());
+  this.light=new T.PointLight(0xffa34e,26,24,2);this.scene.add(this.light);this.hitstop=0;this.currentFrustum=11.5;this.cameraImpulse=new T.Vector2();this.camLookVx=0;this.camLookVz=0;this.initWeather();this.resize();window.addEventListener('resize',()=>this.resize());
+ }
+ initWeather(){
+  const mat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.75,depthWrite:false});
+  const mesh=new T.InstancedMesh(new T.OctahedronGeometry(0.11,0),mat,WEATHER_PARTICLE_COUNT);
+  mesh.frustumCulled=false;
+  mesh.name='biomeWeatherParticles';
+  this.weatherSeeds=[];
+  const c=new T.Color(0xffffff);
+  for(let i=0;i<WEATHER_PARTICLE_COUNT;i++){
+   mesh.setColorAt(i,c);
+   this.weatherSeeds.push({
+    ox:((i*73)%360)/10-18,
+    oy:((i*47)%120)/10,
+    oz:((i*137)%360)/10-18,
+    phase:i*0.618,
+    speed:0.75+((i*19)%50)/100,
+    size:0.65+((i*29)%60)/100,
+    variant:i%3
+   });
+  }
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  this.weatherMesh=mesh;
+  this.weatherDummy=new T.Object3D();
+  this.weatherColor=new T.Color();
+  this.lastWeatherBiome=-1;
+  this.scene.add(mesh);
+ }
+ updateWeather(biome,clock,focusX,focusZ,reduced=false){
+  if(!this.weatherMesh)return;
+  const prof=WEATHER_PROFILES[biome]||WEATHER_PROFILES[0];
+  if(this.lastWeatherBiome!==biome){
+   this.lastWeatherBiome=biome;
+   this.weatherMesh.material.opacity=prof.opacity;
+   for(let i=0;i<WEATHER_PARTICLE_COUNT;i++){
+    const s=this.weatherSeeds[i];
+    this.weatherColor.setHex(prof.colors[s.variant%prof.colors.length]);
+    this.weatherMesh.setColorAt(i,this.weatherColor);
+   }
+   if(this.weatherMesh.instanceColor)this.weatherMesh.instanceColor.needsUpdate=true;
+  }
+  const activeCount=reduced?Math.floor(WEATHER_PARTICLE_COUNT*0.35):WEATHER_PARTICLE_COUNT;
+  this.weatherMesh.count=activeCount;
+  const d=this.weatherDummy,span=36,hSpan=11;
+  for(let i=0;i<activeCount;i++){
+   const s=this.weatherSeeds[i],isRising=(i/WEATHER_PARTICLE_COUNT)<prof.riseFraction;
+   const dir=isRising?1:-1;
+   const vy=Math.abs(prof.fallSpeed)*s.speed*dir;
+   const y=(((s.oy+clock*vy)%hSpan)+hSpan)%hSpan;
+   const driftX=Math.sin(clock*1.1*s.speed+s.phase)*prof.sway;
+   const driftZ=Math.cos(clock*0.9*s.speed+s.phase)*prof.sway;
+   const wx=focusX+((((s.ox+driftX)%span)+span)%span)-span*0.5;
+   const wz=focusZ+((((s.oz+driftZ)%span)+span)%span)-span*0.5;
+   d.position.set(wx,y+0.25,wz);
+   if(biome===2)d.rotation.set(clock*1.8+s.phase,clock*2.2+s.phase,clock*1.3);
+   else if(biome===3)d.rotation.set(clock*0.7,clock*1.4+s.phase,0);
+   else d.rotation.set(0,s.phase,0);
+   const isRain=biome===1&&!isRising&&s.variant===0;
+   const sx=s.size*(isRain?prof.scale[0]:biome===2?prof.scale[0]:1);
+   const sy=s.size*(isRain?prof.scale[1]:biome===2?prof.scale[1]:1);
+   const sz=s.size*(isRain?prof.scale[2]:biome===2?prof.scale[2]:1);
+   d.scale.set(sx,sy,sz);
+   d.updateMatrix();
+   this.weatherMesh.setMatrixAt(i,d.matrix);
+  }
+  this.weatherMesh.instanceMatrix.needsUpdate=true;
  }
  stepDpr(delta){
   const target=Math.max(this.minDpr,Math.min(this.maxDpr,Math.round((this.currentDpr+delta)*100)/100));
@@ -117,6 +196,18 @@ export class Scene{
   group.add(m);
   return m;
  }
+ ghostMat(color=0x38bdf8,opacity=0.65){
+  const key=`ghost/${color}/${opacity}`;
+  if(!this.materials.has(key)){
+   const m=new T.MeshStandardMaterial({
+    color,roughness:0.2,metalness:0.3,emissive:color,emissiveIntensity:0.85,
+    transparent:true,opacity,depthWrite:false,side:T.DoubleSide
+   });
+   m.userData.shared=true;
+   this.materials.set(key,m);
+  }
+  return this.materials.get(key);
+ }
  mesh(group,geometry,color,scale,pos,style='cloth',glow=false){
   const m=new T.Mesh(geometry,this.mat(color,style,glow));
   m.scale.set(...scale);m.position.set(...pos);m.castShadow=!glow;m.receiveShadow=!glow;m.userData.detail=Math.max(...scale)<.32;group.add(m);return m;
@@ -142,7 +233,7 @@ export class Scene{
   const headColor=spec.bone?bone:spec.armor?metal:0x91745f;
   data.head=this.mesh(g,this.geo.skull,headColor,[.62,.72,.61],[0,1.67,0],spec.bone?'bone':spec.armor?'metal':'cloth');
   this.detailPlate(g,0x151a19,[0,1.65,.35],[.45,.19,.1],'metal');
-  const eyeCol=id==='frost'?0x9be6f5:id==='bone'?0xb8e0c6:spec.boss?0xff4411:MONSTERS[id]?([0xff2200,0x22eedd,0xa3e635][MONSTERS[id].region||0]||0xff3311):primary;for(const x of[-.11,.11])this.mesh(g,this.geo.orb,eyeCol,[.32,.25,.2],[x,1.68,.42],'glass',true);if(MONSTERS[id]){const core=this.mesh(g,this.geo.gem,eyeCol,[.35,.45,.2],[0,1.05,.38],'glass',true);core.userData.enemyCore=true;}
+  const eyeCol=id==='frost'?0x9be6f5:id==='bone'?0xb8e0c6:spec.boss?0xff4411:MONSTERS[id]?([0xff2200,0x22eedd,0xa3e635,0xc084fc][MONSTERS[id].region||0]||0xc084fc):primary;for(const x of[-.11,.11])this.mesh(g,this.geo.orb,eyeCol,[.32,.25,.2],[x,1.68,.42],'glass',true);if(MONSTERS[id]){const core=this.mesh(g,this.geo.gem,eyeCol,[.35,.45,.2],[0,1.05,.38],'glass',true);core.userData.enemyCore=true;}
   // Limbs with Pauldrons, Bracers and Greaves
   for(const side of[-1,1]){
    const arm=this.joint(g,[side*.46,1.29,0]);
@@ -199,6 +290,9 @@ export class Scene{
   this.mesh(data.evolutions[0],this.geo.ring,primary,[.4,.4,.4],[0,1.9,0],'metal',true);
   this.mesh(data.evolutions[1],this.geo.gem,primary,[1.2,1.8,1.2],[0,2.2,0],'glass',true);
   for(const side of[-1,1])this.mesh(data.evolutions[2],this.geo.gem,0xd8c996,[.8,1.3,.8],[side*.7,1.25,0],'glass',true);
+  data.awakenedAura=this.joint(g);data.awakenedAura.visible=false;
+  const aRing=this.mesh(data.awakenedAura,this.geo.decalRing,primary,[1.35,1.35,1.35],[0,.06,0],'glass',true);aRing.rotation.x=-Math.PI/2;
+  const aHalo=this.mesh(data.awakenedAura,this.geo.ring,0xffd700,[.52,.52,.52],[0,2.35,0],'metal',true);aHalo.rotation.x=Math.PI/2;
  }
  addHeadgear(g,id,spec,data,primary,secondary,metal,bone){
   if(spec.head==='hood'){
@@ -337,9 +431,9 @@ export class Scene{
    data.body=this.mesh(g,this.geo.capsule,p,[1.15,.72,1.45],[0,.66,0],'cloth');data.body.rotation.x=Math.PI/2;
    this.mesh(g,this.geo.skull,s,[.68,.62,.72],[0,.78,.78],'cloth');
    const snout=this.mesh(g,this.geo.cone,bone,[.17,.48,.17],[0,.72,1.22],'bone');snout.rotation.x=Math.PI/2;
-   for(const x of[-.16,.16])this.mesh(g,this.geo.orb,0xff7034,[.35,.35,.35],[x,.92,.88],'glass',true);
+   const houndEye=id==='devourer'?0x38bdf8:0xff7034;for(const x of[-.16,.16])this.mesh(g,this.geo.orb,houndEye,[.35,.35,.35],[x,.92,.88],'glass',true);
    const tail=this.mesh(g,this.geo.cone,p,[.12,.55,.12],[0,.85,-.85],'cloth');tail.rotation.x=-.75;
-   for(let i=0;i<4;i++)this.mesh(g,this.geo.spike,0xff5522,[.45,.45,.45],[0,1.1,-.5+i*.35],'glass',true);
+   const houndSpike=id==='devourer'?0xa855f7:0xff5522;for(let i=0;i<4;i++)this.mesh(g,this.geo.spike,houndSpike,[.45,.45,.45],[0,1.1,-.5+i*.35],'glass',true);
    for(const x of[-.42,.42])for(const z of[-.48,.48]){
     const leg=this.joint(g,[x,.48,z]);
     this.mesh(leg,this.geo.cylinder,p,[.18,.58,.18],[0,-.27,0],'cloth');
@@ -374,7 +468,7 @@ export class Scene{
   }
   if(spec.kind==='swarm'){
    data.body=this.joint(g);
-   const eyeCol=MONSTERS[id]?([0xff2200,0x22eedd,0xa3e635][MONSTERS[id].region||0]||0x22eedd):0x22eedd;
+   const eyeCol=MONSTERS[id]?([0xff2200,0x22eedd,0xa3e635,0xc084fc][MONSTERS[id].region||0]||0xc084fc):0x22eedd;
    for(let i=0;i<9;i++){
     const a=i*.7;
     const leech=this.mesh(g,this.geo.torus,p,[.4,.22,.65],[Math.sin(a)*.65,.2+(i%3)*.15,Math.cos(a)*.65],'cloth');
@@ -385,7 +479,7 @@ export class Scene{
   if(spec.kind==='wraith'){
    data.body=this.mesh(g,this.geo.cone,p,[.82,1.35,.82],[0,.78,0],'glass');data.body.rotation.z=Math.PI;
    this.mesh(g,this.geo.skull,0x9bc7c3,[.58,.65,.55],[0,1.58,.05],'glass',true);
-   const eyeCol=MONSTERS[id]?([0xff2200,0x22eedd,0xa3e635][MONSTERS[id].region||0]||0x22eedd):0x22eedd;
+   const eyeCol=MONSTERS[id]?([0xff2200,0x22eedd,0xa3e635,0xc084fc][MONSTERS[id].region||0]||0xc084fc):0x22eedd;
    for(const x of[-.12,.12])this.mesh(g,this.geo.orb,eyeCol,[.25,.2,.18],[x,1.64,.32],'glass',true);
    const core=this.mesh(g,this.geo.gem,eyeCol,[.35,.45,.2],[0,1.05,.28],'glass',true);core.userData.enemyCore=true;
    for(const side of[-1,1]){
@@ -408,7 +502,7 @@ export class Scene{
    data.phaseParts=[this.joint(g),this.joint(g)];
    data.phaseParts.forEach(x=>x.visible=false);
    // Phase 2 Element Ring
-   const ringGlow=id==='abbot'?0xff5511:id==='warden'?0x33e0d0:0x66ff44;
+   const ringGlow=id==='abbot'?0xff5511:id==='warden'?0x33e0d0:id==='malakor'?0xfbbf24:0x66ff44;
    const r=this.mesh(data.phaseParts[0],this.geo.ring,ringGlow,[.85,.85,.85],[0,1.3,0],'metal',true);r.rotation.x=Math.PI/2;
    for(const side of[-1,1]){
     const spike=this.mesh(data.phaseParts[0],this.geo.cone,spec.metal||spec.primary,[.18,.65,.18],[side*.58,1.85,0],'metal');spike.rotation.z=-side*.4;
@@ -423,6 +517,129 @@ export class Scene{
   const shadow=new T.Mesh(this.geo.shadow,this.mat(0x111514,'cloth'));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.035;shadow.material.transparent=true;shadow.material.opacity=.42;
   g.add(shadow);g.scale.setScalar(spec.scale||1);return g;
+ }
+ companionMesh(){
+  const g=new T.Group();
+  g.name='spectralCompanion';
+  const matGhost=this.ghostMat(0x38bdf8,0.65);
+  const matGlow=this.ghostMat(0x67e8f9,0.88);
+  const matCore=this.mat(0x38bdf8,'glass',true);
+
+  // Torso / spectral breastplate
+  const torso=new T.Mesh(this.geo.cylinder,matGhost);
+  torso.scale.set(0.68,0.85,0.55);
+  torso.position.set(0,1.15,0);
+  g.add(torso);
+
+  // Ghostly helmet / head with glowing ethereal crest
+  const head=new T.Mesh(this.geo.skull,matGlow);
+  head.scale.set(0.52,0.62,0.52);
+  head.position.set(0,1.82,0.05);
+  g.add(head);
+
+  // Glowing ethereal eyes
+  for(const x of[-0.12,0.12]){
+   const eye=new T.Mesh(this.geo.orb,this.mat(0x67e8f9,'glass',true));
+   eye.scale.set(0.18,0.18,0.18);
+   eye.position.set(x,1.86,0.3);
+   g.add(eye);
+  }
+
+  // Pulsing spirit core in chest
+  const core=new T.Mesh(this.geo.gem,matCore);
+  core.name='core';
+  core.scale.set(0.38,0.52,0.32);
+  core.position.set(0,1.25,0.26);
+  g.add(core);
+
+  // Pauldrons (shoulder armor)
+  for(const side of[-1,1]){
+   const pauldron=new T.Mesh(this.geo.box,matGhost);
+   pauldron.scale.set(0.3,0.2,0.38);
+   pauldron.position.set(side*0.52,1.52,0);
+   pauldron.rotation.z=-side*0.25;
+   g.add(pauldron);
+  }
+
+  // Floating ethereal lower body tail / wisps
+  const tail=new T.Mesh(this.geo.cone,matGhost);
+  tail.name='tail';
+  tail.scale.set(0.6,1.1,0.6);
+  tail.position.set(0,0.55,-0.1);
+  tail.rotation.x=0.2;
+  g.add(tail);
+
+  // Floating Spectral Greatblade in right hand
+  const weapon=new T.Group();
+  weapon.name='weapon';
+  weapon.position.set(0.58,1.25,0.3);
+  const blade=new T.Mesh(this.geo.box,matGlow);
+  blade.scale.set(0.12,1.5,0.25);
+  blade.position.set(0,0.45,0);
+  weapon.add(blade);
+  const hilt=new T.Mesh(this.geo.cylinder,matGhost);
+  hilt.scale.set(0.08,0.6,0.08);
+  hilt.position.set(0,-0.4,0);
+  weapon.add(hilt);
+  const guard=new T.Mesh(this.geo.box,matGhost);
+  guard.scale.set(0.42,0.08,0.15);
+  guard.position.set(0,-0.1,0);
+  weapon.add(guard);
+  g.add(weapon);
+
+  // Ethereal kinetic intercept barrier
+  const barrier=new T.Mesh(this.geo.decalRing,this.decalMat(0x38bdf8,0.45));
+  barrier.name='barrier';
+  barrier.scale.setScalar(2.4);
+  barrier.position.y=0.04;
+  g.add(barrier);
+
+  // Trailing ethereal ground aura
+  const groundAura=new T.Mesh(this.geo.decalInnerGlyph,this.decalMat(0x0284c7,0.35));
+  groundAura.name='groundAura';
+  groundAura.scale.setScalar(1.6);
+  groundAura.position.y=0.03;
+  g.add(groundAura);
+
+  return g;
+ }
+ animateCompanion(mesh,companion,clock,low){
+  const bob=Math.sin(clock*3.5+companion.id)*0.12;
+  mesh.position.set(companion.x,(companion.y||0.8)+bob,companion.z);
+  if(companion.vx||companion.vz){
+   mesh.rotation.y=Math.atan2(companion.vx,companion.vz);
+  }
+  const core=mesh.getObjectByName('core');
+  if(core){
+   const pulse=1+Math.sin(clock*6)*0.15;
+   core.scale.set(0.38*pulse,0.52*pulse,0.32*pulse);
+  }
+  const tail=mesh.getObjectByName('tail');
+  if(tail){
+   tail.rotation.z=Math.sin(clock*4)*0.15;
+   tail.rotation.x=0.2+Math.cos(clock*3)*0.1;
+  }
+  const barrier=mesh.getObjectByName('barrier');
+  if(barrier){
+   barrier.rotation.y=clock*1.5;
+   const pulse=1+Math.sin(clock*4)*0.06;
+   barrier.scale.setScalar((companion.interceptRadius||2.4)*pulse);
+  }
+  const groundAura=mesh.getObjectByName('groundAura');
+  if(groundAura){
+   groundAura.rotation.y=-clock*2.0;
+  }
+  const weapon=mesh.getObjectByName('weapon');
+  if(weapon){
+   if(companion.cool>0.4){
+    const strikeProgress=(companion.cool-0.4)/0.45;
+    weapon.rotation.x=Math.PI*0.5*Math.sin(strikeProgress*Math.PI);
+    weapon.rotation.z=-0.3;
+   }else{
+    weapon.rotation.x=0.1+Math.sin(clock*2)*0.08;
+    weapon.rotation.z=0.05+Math.cos(clock*2.5)*0.05;
+   }
+  }
  }
  resize(){
   const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h);
@@ -445,7 +662,8 @@ export class Scene{
    visible:this._vec3.z<1&&this._vec3.x>=-1&&this._vec3.x<=1&&this._vec3.y>=-1&&this._vec3.y<=1
   };
  }
- animate(model,entity,clock,reduced,{dead=false,showcase=false,ranks=null}={}){
+ animate(model,entity,clock,reduced,opts={}){
+   const {dead=false,showcase=false,ranks=null}=opts;
   const d=model.userData,spec=d.spec,moving=showcase?false:(entity.moving??(!entity.windup&&!entity.attack));
   const phase=clock*(entity.boss?7:10)+d.seed;
   const walk=reduced?0:Math.sin(phase);
@@ -508,7 +726,7 @@ export class Scene{
   }
 
   // Evolutions & Boss Phase Visibility
-  d.evolutions.forEach((e,i)=>e.visible=!!ranks&&ranks[i]>=3);
+  d.evolutions.forEach((e,i)=>e.visible=!!ranks&&ranks[i]>=3);if(d.ascendedWeaponMesh)d.ascendedWeaponMesh.visible=!!opts?.ascendedWeapon;if(d.awakenedAura){d.awakenedAura.visible=!!(opts?.mastery>=4);if(d.awakenedAura.visible)d.awakenedAura.rotation.y=clock*1.8;}
   if(d.phaseParts&&d.phaseParts.length>=2){
    d.phaseParts[0].visible=(entity.phase||1)>=2;
    d.phaseParts[1].visible=(entity.phase||1)>=3;
@@ -548,6 +766,18 @@ export class Scene{
   const group=new T.Group();let mesh;
   if(['arrow','shard','spear'].includes(kind)){
    mesh=this.mesh(group,kind==='arrow'?this.geo.box:this.geo.gem,enemy?0xdf765e:kind==='spear'?0x9be8f4:color,kind==='arrow'?[.08,.08,1.05]:kind==='spear'?[1.05,1.05,4.2]:[.8,.8,2],[0,0,0],kind==='arrow'?'wood':'glass',kind!=='arrow');
+  }else if(kind==='thornlingArrow'){
+   mesh=this.mesh(group,this.geo.cone,0x84cc16,[.35,.85,.35],[0,0,0],'wood',true);mesh.rotation.x=Math.PI/2;this.mesh(group,this.geo.orb,0xa3e635,[.4,.4,.4],[0,0,-.2],'glass',true);for(const side of[-1,1]){const barb=this.mesh(group,this.geo.cone,0x4d7c0f,[.12,.35,.12],[side*.18,0,-.1],'wood',true);barb.rotation.z=side*0.8;}
+  }else if(kind==='wraithSpirit'){
+   mesh=this.mesh(group,this.geo.skull,0x9edab9,[.55,.62,.55],[0,0,0],'glass',true);
+   this.mesh(group,this.geo.orb,0x4ade80,[.75,.75,.75],[0,0,0],'glass',true);
+   for(const side of[-1,1]){
+    const wing=this.mesh(group,this.geo.cone,0xb7e5ca,[.25,.55,.1],[side*.22,0,0],'glass',true);wing.rotation.z=side*1.15;
+   }
+  }else if(kind==='alembic'){
+   mesh=this.mesh(group,this.geo.orb,0xa6ad61,[1.7,2.1,1.7],[0,0,0],'glass',true);
+   this.mesh(group,this.geo.torus,0x84cc16,[.38,.38,.38],[0,.22,0],'metal',true);
+   this.mesh(group,this.geo.cylinder,0xbbf7d0,[.06,.4,.06],[0,.32,0],'glass',true);
   }else if(['flask','volatile'].includes(kind)){
    mesh=this.mesh(group,this.geo.orb,kind==='volatile'?0xb7d45e:color,[1.55,1.8,1.55],[0,0,0],'glass',true);
    this.mesh(group,this.geo.torus,0x7b6e4b,[.28,.28,.28],[0,.18,0],'metal');
@@ -600,19 +830,28 @@ export class Scene{
 
   if(this.lastHero!==active){this.hero=this.character(active);this.lastHero=active;}
   const display=game?p:{...p,x:innerWidth<700?.25:5.1};
-  this.animate(this.hero,display,clock,low,{dead:game?.state==='dead',showcase:!game,ranks:game?.player?.ranks});
+  this.animate(this.hero,display,clock,low,{dead:game?.state==='dead',showcase:!game,ranks:game?.player?.ranks,ascendedWeapon:game?.player?.ascendedWeapon,mastery:game?.player?.mastery});
 
   // Dynamic Biome & Boss Atmospheric Shading
-  if(this.lastBiome!==biome||this.lastBossActive!==bossActive){
-   this.lastBiome=biome;this.lastBossActive=bossActive;
-   const baseFog=[0x282422,0x1c2b2c,0x282c22][biome];
-   const bossFog=[0x38120b,0x0f2425,0x1c2b12][biome];
+  const torchActive=!!game?.torchRadius;
+  if(this.lastBiome!==biome||this.lastBossActive!==bossActive||this.lastTorch!==torchActive){
+   this.lastBiome=biome;this.lastBossActive=bossActive;this.lastTorch=torchActive;
+   const baseFog=[0x282422,0x1c2b2c,0x282c22,0x090618][biome]||0x090618;
+   const bossFog=[0x38120b,0x0f2425,0x1c2b12,0x1f0b3b][biome]||0x1f0b3b;
    const fogColor=bossActive?bossFog:baseFog;
-   this.dungeon.floorMaterial.color.setHex([0xaaa592,0x829e99,0x989b78][biome]);
-   this.scene.fog.color.setHex(fogColor);this.scene.background.copy(this.scene.fog.color);
+   this.dungeon.floorMaterial.color.setHex([0xaaa592,0x829e99,0x989b78,0x18122b][biome]||0x18122b);
+   if(biome===3){
+    this.dungeon.floorMaterial.roughness=0.35;
+    this.dungeon.floorMaterial.metalness=0.65;
+   }else{
+    this.dungeon.floorMaterial.roughness=1.0;
+    this.dungeon.floorMaterial.metalness=0.0;
+   }
+   this.scene.fog.color.setHex(game?.torchRadius?0x050408:fogColor);this.scene.background.copy(this.scene.fog.color);
   }
 
   // Camera System: Dynamic Look-Ahead, Boss Midpoint Framing & Multi-Frequency Trauma Shake
+  if(this.scene?.fog)this.scene.fog.density=game?.torchRadius?0.032:0.018;
   const targetFrustum=bossActive?(innerWidth<700?14:13.2):(innerWidth<700?12:11.5);
   this.currentFrustum=this.currentFrustum||targetFrustum;
   if(Math.abs(this.currentFrustum-targetFrustum)>0.01){
@@ -648,7 +887,7 @@ export class Scene{
   this.sun.position.set(cameraX-12,28,cameraZ+10);
   this.sun.target.position.set(cameraX,0,cameraZ);
   const heroColor=spec.primary;
-  this.light.color.setHex(bossActive?([0xff5522,0x22ddcc,0x66ff44][biome]):(game?heroColor:0xffc98a));
+  this.light.color.setHex(bossActive?([0xff5522,0x22ddcc,0x66ff44,0xc084fc][biome]||0xc084fc):(game?(biome===3?0xa78bfa:heroColor):0xffc98a));
   this.light.intensity=bossActive?48:(game?32:220);
   this.light.position.set(display.x,game?3:4.5,display.z+(game?3:5));
 
@@ -726,6 +965,13 @@ export class Scene{
      pit.rotation.x=Math.PI/2;
      const flame=this.mesh(g,this.geo.cone,0xff7722,[.8,1.4,.8],[0,.7,0],'glass',true);
      flame.name='flame';
+    }else if(ev.type==='summonStone'){
+     const obelisk=this.mesh(g,this.geo.box,0x2b3842,[1.2,2.8,1.2],[0,1.4,0],'stone');
+     const runeGem=this.mesh(g,this.geo.gem,0x38bdf8,[0.7,1.2,0.7],[0,1.8,0],'glass',true);
+     runeGem.name='runeGem';
+     const ring=this.mesh(g,this.geo.ring,0x67e8f9,[1.6,1.6,1.6],[0,0.05,0],'glass',true);
+     ring.rotation.x=Math.PI/2;
+     ring.name='ring';
     }
     return g;
    },o=>{
@@ -757,6 +1003,14 @@ export class Scene{
   for(const b of game?.bolts||[])sync(`bolt:${b.id}`,()=>this.projectile(b.kind||'bolt',heroColor,b.enemy),o=>{
    o.position.set(b.x,b.y||.85,b.z);o.rotation.y=Math.atan2(b.vx,b.vz);o.rotation.z=(b.kind==='flask'||b.kind==='volatile')?clock*8:0;
   });
+  if(game?.companion){
+   sync('companion',()=>this.companionMesh(),o=>{
+    this.companion=o;
+    this.animateCompanion(o,game.companion,clock,low);
+   });
+  }else{
+   this.companion=null;
+  }
   for(const l of(game?.loot||[]))if(Math.hypot(l.x-p.x,l.z-p.z)<=36)sync(`loot:${l.id}`,()=>{
    const o=new T.Group(),kind=l.kind,color=kind==='xp'?0x4ade80:kind==='potion'?0xef4444:kind==='bosscore'?0xffd700:kind==='mote'?0xff5511:kind==='spark'?0x38bdf8:kind==='aegis'?0x34d399:kind==='toxic'?0x84cc16:kind==='crest'?0xffd700:0xf59e0b;
    if(kind==='chest'){
@@ -805,8 +1059,8 @@ export class Scene{
    o.scale.setScalar(pulse);
   });
   for(const z of game?.zones||[])sync(`zone:${z.id}`,()=>{
-   const colors={burn:0xdc6f3f,briar:0x829459,miasma:0x8ca44d,poison:0x75934d,web:0xb9c6b1,whirlpool:0x548fa2,curse:0x9d62ad,egg:0x8da45d,seed:0x91a65e,thorn:0x7d914d,flame:0xf16e36,collapse:0xc85f45};
-   const material=new T.MeshBasicMaterial({color:colors[z.kind]||(z.enemy?0xb65b44:0x8cac64),transparent:true,opacity:z.warn>0?.2:.13,depthWrite:false,side:T.DoubleSide});
+   const colors={burn:0xdc6f3f,briar:0x829459,miasma:0x8ca44d,poison:0x75934d,web:0xb9c6b1,whirlpool:0x548fa2,curse:0x9d62ad,egg:0x8da45d,seed:0x91a65e,thorn:0x7d914d,flame:0xf16e36,collapse:0xc85f45,fault:0xd4af37,acidPool:0x65a30d,harmonicShock:0xfef08a,stormArc:0x38bdf8,gravityWell:0x8b5cf6,timeDilation:0x6366f1,voidRift:0x581c87,singularity:0x1e1b4b};
+   const material=new T.MeshBasicMaterial({color:colors[z.kind]||(z.enemy?0xb65b44:0x8cac64),transparent:true,opacity:z.warn>0?.2:(z.enemy?.13:.22),depthWrite:false,side:T.DoubleSide});
    const o=new T.Mesh(this.geo.shadow,material);o.rotation.x=-Math.PI/2;return o;
   },o=>{
    o.position.set(z.x,.055,z.z);
@@ -817,7 +1071,8 @@ export class Scene{
    const life=f.maxLife||.7,t=Math.max(0,Math.min(1,1-f.life/life));
    sync(`effect:${f.id}`,()=>{
     if(f.kind==='warning'){
-     const group=new T.Group(),shape=f.shape||'ring',col=f.color||0xe0583c,accent=0xffd97a;
+     const pal=TELEGRAPH_PALETTES[this.colorblind]||TELEGRAPH_PALETTES.none;
+     const group=new T.Group(),shape=f.shape||'ring',col=this.colorblind!=='none'?pal.primary:(f.color||pal.primary),accent=pal.accent;
      if(shape==='charge'){
       const lane=this.decalMesh(group,this.geo.decalLane,col,.3);
       const railL=this.decalMesh(group,this.geo.decalLane,accent,.86);
@@ -847,6 +1102,16 @@ export class Scene{
       group.userData.tel={shape:'ring',outer,inner,disk,pips};
      }
      return group;
+    }
+    
+    if(f.kind==='shockwave'){
+     const g=new T.Group();
+     const r=this.mesh(g,this.geo.decalRing,f.color||0xff4500,[1,1,1],[0,0,0],'glass',true);
+     r.rotation.x=-Math.PI/2;
+     const inner=this.mesh(g,this.geo.decalInnerGlyph,0xffffff,[1,1,1],[0,.005,0],'glass',true);
+     inner.rotation.x=-Math.PI/2;
+     g.userData.isShockwave=true;
+     return g;
     }
     if(f.kind==='lightning'&&f.fromX!==undefined){const g=new T.Group();this.mesh(g,this.geo.cylinder,0xaeb9dc,[.12,1,.12],[0,0,0],'glass',true);this.mesh(g,this.geo.orb,0xffffff,[.3,.3,.3],[0,0,0],'glass',true);g.userData.isBeam=true;return g;}
     if(f.kind==='slash'){const g=new T.Group();this.mesh(g,this.geo.decalConeArc,f.color||0xbab5a0,[1,1,1],[0,0,0],'metal',true);g.userData.isSlash=true;return g;}
@@ -902,11 +1167,18 @@ export class Scene{
      }
      return;
     }
+    
+    if(o.userData?.isShockwave){
+     o.position.set(f.x,.05,f.z);
+     const s=Math.max(.2,f.radius*(0.15+t*0.85));
+     o.scale.set(s,1,s);
+     return;
+    }
     if(o.userData?.isBeam){const dx=f.toX-f.fromX,dz=f.toZ-f.fromZ,len=Math.hypot(dx,dz)||1;o.position.set((f.fromX+f.toX)/2,.85,(f.fromZ+f.toZ)/2);o.rotation.y=Math.atan2(dx,dz);o.rotation.x=Math.PI/2;const bw=Math.max(.04,.24*(1-t));o.scale.set(bw,len,bw);return;}
     if(o.userData?.isSlash){o.position.set(f.x,.45,f.z);o.rotation.y=(f.angle||0)+Math.PI*(t-.5)*.8;const s=Math.max(.5,f.radius*(.6+t*.5));o.scale.set(s,1,s);return;}
     if(o.userData?.isWave){o.position.set(f.x,.18,f.z);const s=Math.max(.2,f.radius*Math.max(.1,t*1.2));o.scale.set(s,s,s);return;}
     o.position.set(f.x,f.kind==='pickup'?.45+t*1.1:.16,f.z);
-    const scale=(f.kind==='impact'?1-t:Math.sin(t*Math.PI))*Math.max(.35,Math.min(2.2,f.radius));
+    const scale=(f.kind==='impact'?1-t:Math.sin(t*Math.PI))*Math.max(.35,Math.min(6.0,f.radius));
     o.scale.setScalar(Math.max(.08,scale));o.rotation.y=clock*2.4;
    });
    if(!low&&f.kind!=='warning')for(let i=0;i<(f.kind==='ultimate'?10:5);i++){
@@ -918,8 +1190,9 @@ export class Scene{
    }
   }
   for(const[id,o]of this.objects)if(!seen.has(id)){
-   this.objects.delete(id);if(o.material?.transparent&&!o.material.userData?.shared)o.material.dispose();
+   this.objects.delete(id);if(o.traverse)o.traverse(c=>{if(c.material?.transparent&&!c.material.userData?.shared)c.material.dispose();});else if(o.material?.transparent&&!o.material.userData?.shared)o.material.dispose();
   }
+  this.updateWeather(biome,clock,cameraX,cameraZ,low);
   this.batch();
   this.renderer.render(this.scene,this.camera);
  }

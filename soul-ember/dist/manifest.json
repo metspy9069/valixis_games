@@ -1,0 +1,24 @@
+{
+  "name": "Soul Ember — The Last Light",
+  "short_name": "Soul Ember",
+  "description": "Fight through four fallen sanctuaries, master eight heroes, and defeat Malakor in this 3D dark-fantasy roguelite.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090618",
+  "theme_color": "#161b18",
+  "icons": [
+    {
+      "src": "./art/soul-ember-title-transparent.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.ico",
+      "sizes": "64x64 32x32 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

@@ -34,9 +34,14 @@ export const MONSTER_MODELS={
  sentinel:{kind:'humanoid',primary:0xb6ad94,secondary:0x3b3932,head:'boneHelm',weapon:'boneBlade',shield:true,bone:true,armor:true,scale:1.28},
  shifter:{kind:'hound',primary:0x3f4f2c,secondary:0x1f2b16,scale:1.12},
  weaver:{kind:'spider',primary:0x4d5e2e,secondary:0x222d16,scale:1.06},
+ void_stalker:{kind:'wraith',primary:0x4c1d95,secondary:0x1e1b4b,head:'skullMask',cape:true,scale:1.05},
+ siphon:{kind:'swarm',primary:0x3b0764,secondary:0x701a75,scale:1.15},
+ chrono:{kind:'humanoid',primary:0x312e81,secondary:0x1e1b4b,metal:0xa78bfa,head:'crystalCrown',weapon:'lantern',cape:true,scale:1.12},
+ devourer:{kind:'hound',primary:0x2e1065,secondary:0x0f0728,scale:1.55},
  abbot:{kind:'humanoid',primary:0x9b4e34,secondary:0x38221d,head:'mitre',weapon:'emberStaff',cape:true,armor:true,boss:true,scale:1.68},
  warden:{kind:'humanoid',primary:0x46696a,secondary:0x233637,head:'wardenHelm',weapon:'anchor',cape:true,armor:true,boss:true,scale:1.78},
  regent:{kind:'humanoid',primary:0x667044,secondary:0x2d3422,head:'antlers',weapon:'rootStaff',cape:true,armor:true,boss:true,scale:1.82},
+ malakor:{kind:'humanoid',primary:0xd97706,secondary:0x311042,metal:0xfbbf24,head:'crystalCrown',weapon:'twinSabers',cape:true,armor:true,boss:true,scale:1.95},
 };
 
 export const modelFor=id=>HERO_MODELS[id]||MONSTER_MODELS[id];

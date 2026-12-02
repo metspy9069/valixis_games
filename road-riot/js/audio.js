@@ -6,8 +6,13 @@ class RoadAudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.masterCompressor = null;
+    this.masterAnalyser = null;
     this.sfxGain = null;
     this.musicGain = null;
+    this.musicDuckFactor = 1.0;
+    this.activeDuckReasons = new Set();
+    this._empDuckTimer = null;
     this.engineGain = null;
 
     // Volume Settings (0.0 to 1.0)
@@ -115,24 +120,38 @@ class RoadAudioEngine {
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
 
+      // Day 21: Master Mixdown Limiter (Prevents clipping & balances LUFS output)
+      this.masterCompressor = this.ctx.createDynamicsCompressor();
+      this.masterCompressor.threshold.value = -2.0;
+      this.masterCompressor.knee.value = 6.0;
+      this.masterCompressor.ratio.value = 12.0;
+      this.masterCompressor.attack.value = 0.002;
+      this.masterCompressor.release.value = 0.15;
+      this.masterCompressor.connect(this.ctx.destination);
+
       // Master Bus
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.isMuted ? 0 : this.masterVolume;
-      this.masterGain.connect(this.ctx.destination);
+      this.masterGain.connect(this.masterCompressor);
 
-      // SFX Bus
+      // Master Peak Analyser for Mixdown Clipping Verification
+      this.masterAnalyser = this.ctx.createAnalyser();
+      this.masterAnalyser.fftSize = 64;
+      this.masterCompressor.connect(this.masterAnalyser);
+
+      // SFX Bus (Calibrated LUFS trim)
       this.sfxGain = this.ctx.createGain();
-      this.sfxGain.gain.value = this.sfxVolume;
+      this.sfxGain.gain.value = this.sfxVolume * 0.95;
       this.sfxGain.connect(this.masterGain);
 
-      // Music Bus
+      // Music Bus (Calibrated LUFS trim + dynamic -6 dB ducking)
       this.musicGain = this.ctx.createGain();
-      this.musicGain.gain.value = this.musicVolume;
+      this.musicGain.gain.value = this.musicVolume * 0.80 * this.musicDuckFactor;
       this.musicGain.connect(this.masterGain);
 
-      // Engine Bus with low-pass & warmth
+      // Engine Bus with low-pass & warmth (Calibrated LUFS trim)
       this.engineGain = this.ctx.createGain();
-      this.engineGain.gain.value = this.engineVolume * 0.95;
+      this.engineGain.gain.value = this.engineVolume * 0.88;
       this.engineFilter = this.ctx.createBiquadFilter();
       this.engineFilter.type = 'lowpass';
       this.engineFilter.frequency.value = 2400;
@@ -236,7 +255,7 @@ class RoadAudioEngine {
     this.sfxVolume = Math.max(0, Math.min(1, val));
     if (typeof localStorage !== 'undefined') localStorage.setItem('roadriot_vol_sfx', this.sfxVolume.toString());
     if (this.sfxGain && this.ctx) {
-      this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.05);
+      this.sfxGain.gain.setTargetAtTime(this.sfxVolume * 0.95, this.ctx.currentTime, 0.05);
     }
   }
 
@@ -244,8 +263,75 @@ class RoadAudioEngine {
     this.musicVolume = Math.max(0, Math.min(1, val));
     if (typeof localStorage !== 'undefined') localStorage.setItem('roadriot_vol_music', this.musicVolume.toString());
     if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.05);
+      this.musicGain.gain.setTargetAtTime(this.musicVolume * 0.80 * this.musicDuckFactor, this.ctx.currentTime, 0.05);
     }
+  }
+
+  /**
+   * Day 21: Trigger -6 dB background music ducking when sirens or EMP blasts activate.
+   * -6 dB in linear amplitude = 10^(-6/20) ≈ 0.501187.
+   */
+  triggerMusicDucking(reason = 'siren', durationSec = null) {
+    this.activeDuckReasons.add(reason);
+    this.musicDuckFactor = 0.501187; // -6.0 dB
+    this.updateMusicDuckingGain(0.08);
+
+    if (durationSec && durationSec > 0) {
+      if (reason === 'emp' && this._empDuckTimer) {
+        clearTimeout(this._empDuckTimer);
+      }
+      const timer = setTimeout(() => {
+        this.releaseMusicDucking(reason);
+      }, durationSec * 1000);
+      if (reason === 'emp') this._empDuckTimer = timer;
+    }
+  }
+
+  releaseMusicDucking(reason = 'siren') {
+    this.activeDuckReasons.delete(reason);
+    if (this.activeDuckReasons.size === 0) {
+      this.musicDuckFactor = 1.0;
+      this.updateMusicDuckingGain(0.20);
+    }
+  }
+
+  updateMusicDuckingGain(timeConstant = 0.08) {
+    if (this.musicGain && this.ctx) {
+      const target = this.musicVolume * 0.80 * this.musicDuckFactor;
+      this.musicGain.gain.setTargetAtTime(target, this.ctx.currentTime, timeConstant);
+    }
+  }
+
+  getMixdownTelemetry() {
+    let peakLevel = 0;
+    if (this.masterAnalyser) {
+      const data = new Uint8Array(this.masterAnalyser.frequencyBinCount);
+      this.masterAnalyser.getByteTimeDomainData(data);
+      for (let i = 0; i < data.length; i++) {
+        const norm = Math.abs((data[i] - 128) / 128);
+        if (norm > peakLevel) peakLevel = norm;
+      }
+    }
+    const duckDb = this.musicDuckFactor < 0.99
+      ? Number((20 * Math.log10(this.musicDuckFactor)).toFixed(2))
+      : 0.0;
+
+    return {
+      masterLimiterActive: Boolean(this.masterCompressor),
+      limiterThresholdDb: this.masterCompressor ? this.masterCompressor.threshold.value : -2.0,
+      limiterRatio: this.masterCompressor ? this.masterCompressor.ratio.value : 12.0,
+      musicDuckFactor: Number(this.musicDuckFactor.toFixed(4)),
+      musicDuckDb: duckDb,
+      activeDuckReasons: Array.from(this.activeDuckReasons),
+      busGains: {
+        master: this.isMuted ? 0 : this.masterVolume,
+        engine: Number((this.engineVolume * 0.88).toFixed(3)),
+        sfx: Number((this.sfxVolume * 0.95).toFixed(3)),
+        music: Number((this.musicVolume * 0.80 * this.musicDuckFactor).toFixed(3))
+      },
+      peakLevel: Number(peakLevel.toFixed(4)),
+      clippingDetected: peakLevel >= 0.99
+    };
   }
 
   setMute(muted) {
@@ -1799,10 +1885,12 @@ class RoadAudioEngine {
       osc2.start(now);
 
       this.policeSiren = { osc1, osc2, lfo, sirenGain, filter };
+      this.triggerMusicDucking('siren');
     } catch (e) {}
   }
 
   stopPoliceSiren() {
+    this.releaseMusicDucking('siren');
     if (!this.policeSiren) return;
     try {
       const now = this.ctx ? this.ctx.currentTime : 0;
@@ -1931,6 +2019,7 @@ class RoadAudioEngine {
   }
 
   playEmpBlast() {
+    this.triggerMusicDucking('emp', 2.4);
     if (!this.ctx) return;
     try {
       const now = this.ctx.currentTime;

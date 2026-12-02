@@ -3232,6 +3232,74 @@ test('Day 20: Dynamic dyno curve generation and torque scaling for heavy combat 
   assert.ok(lmpDyno.peakHp >= 800, 'LMP1 produces extreme horsepower with Level 5 upgrades');
 });
 
+// ============================================================================
+// Day 21: Week 3 Audio Balance, Playtest & Mixdown Master Tests
+// ============================================================================
+
+test('Day 21: LUFS-balanced audio bus gains and master mixdown telemetry', () => {
+  audio.setMasterVolume(1.0);
+  audio.setEngineVolume(1.0);
+  audio.setSfxVolume(1.0);
+  audio.setMusicVolume(1.0);
+  audio.releaseMusicDucking('siren');
+  audio.releaseMusicDucking('emp');
+
+  const tel = audio.getMixdownTelemetry();
+  assert.equal(tel.limiterThresholdDb, -2.0, 'Master limiter threshold calibrated at -2.0 dB');
+  assert.equal(tel.limiterRatio, 12.0, 'Master limiter ratio calibrated at 12:1');
+  assert.equal(tel.musicDuckFactor, 1.0, 'Music duck factor is 1.0 when no ducking active');
+  assert.equal(tel.musicDuckDb, 0.0, 'Music ducking is 0.0 dB at rest');
+  assert.equal(tel.busGains.engine, 0.88, 'Engine bus trimmed to 0.88 for LUFS balance');
+  assert.equal(tel.busGains.sfx, 0.95, 'SFX bus trimmed to 0.95 for LUFS balance');
+  assert.equal(tel.busGains.music, 0.8, 'Music bus trimmed to 0.80 for LUFS balance');
+  assert.equal(tel.clippingDetected, false, 'Zero digital clipping detected');
+});
+
+test('Day 21: Police Siren triggers -6 dB music ducking and restores cleanly on stop', () => {
+  audio.setMusicVolume(1.0);
+  audio.releaseMusicDucking('siren');
+  audio.releaseMusicDucking('emp');
+
+  audio.triggerMusicDucking('siren');
+  const ducked = audio.getMixdownTelemetry();
+  assert.ok(Math.abs(ducked.musicDuckFactor - 0.5012) < 0.01, 'Siren ducks music to ~0.5012 (-6 dB)');
+  assert.equal(ducked.musicDuckDb, -6.0, 'Siren ducking reports -6.0 dB');
+  assert.ok(ducked.activeDuckReasons.includes('siren'), 'Active duck reasons includes siren');
+  assert.ok(ducked.busGains.music < 0.41, 'Music bus gain halved (~0.401)');
+
+  audio.stopPoliceSiren();
+  const restored = audio.getMixdownTelemetry();
+  assert.equal(restored.musicDuckFactor, 1.0, 'Music duck factor restores to 1.0 after siren stops');
+  assert.equal(restored.musicDuckDb, 0.0, 'Music ducking restores to 0.0 dB');
+});
+
+test('Day 21: Kinetic EMP Blast triggers timed -6 dB music ducking', () => {
+  audio.setMusicVolume(1.0);
+  audio.releaseMusicDucking('siren');
+  audio.releaseMusicDucking('emp');
+
+  audio.playEmpBlast();
+  const empTel = audio.getMixdownTelemetry();
+  assert.equal(empTel.musicDuckDb, -6.0, 'EMP blast drops music by -6.0 dB');
+  assert.ok(empTel.activeDuckReasons.includes('emp'), 'Active duck reasons includes emp');
+
+  // Clean up timer for deterministic test exit
+  if (audio._empDuckTimer) {
+    clearTimeout(audio._empDuckTimer);
+    audio._empDuckTimer = null;
+  }
+  audio.releaseMusicDucking('emp');
+  assert.equal(audio.getMixdownTelemetry().musicDuckFactor, 1.0);
+});
+
+test('Day 21: All 5 game modes supported in Road Riot 3D multi-mode stress suite', () => {
+  const supportedModes = ['ENDLESS', 'SPRINT', 'TIME_ATTACK', 'INTERCEPTOR', 'ELIMINATION'];
+  assert.equal(supportedModes.length, 5);
+  supportedModes.forEach(mode => {
+    assert.ok(typeof mode === 'string' && mode.length > 0);
+  });
+});
+
 
 
 

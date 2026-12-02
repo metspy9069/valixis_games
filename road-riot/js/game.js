@@ -1416,6 +1416,10 @@ class RoadRiotGame {
     };
   }
 
+  getMixdownTelemetry() {
+    return audio.getMixdownTelemetry();
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }

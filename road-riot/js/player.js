@@ -523,6 +523,8 @@ export class PlayerCar {
     // Ceramic Brake Rotor Thermals & Fade
     this.brakeRotorTemp = 45; // Ambient 45°C
     this.brakeFadeFactor = 1.0;
+    this.brakingMultiplier = 1.0;
+    this.brakeFadeResistance = 1.0;
     this.brakeGlow = 0;
 
     // Airtime & Stunt Jumps
@@ -882,6 +884,8 @@ export class PlayerCar {
     // Ceramic Brake Rotor Thermals & Fade
     this.brakeRotorTemp = 45; // Ambient 45°C
     this.brakeFadeFactor = 1.0;
+    this.brakingMultiplier = 1.0;
+    this.brakeFadeResistance = 1.0;
     this.brakeGlow = 0;
     this.isAirborne = false;
     this.verticalY = 0;
@@ -916,6 +920,8 @@ export class PlayerCar {
     const handlingBonus = (upgrades.handling || 0) * 3.5;
     const armorBonus = (upgrades.armor || 0) * 20;
     const nitroBonus = (upgrades.nitro || 0) * 14;
+    this.brakingMultiplier = 1.0 + (upgrades.braking || 0) * 0.14;
+    this.brakeFadeResistance = Math.max(0.10, 1.0 - (upgrades.braking || 0) * 0.18);
 
     this.topSpeed = data.baseStats.topSpeed + speedBonus;
     this.accel = data.baseStats.accel + accelBonus;
@@ -2422,9 +2428,11 @@ export class PlayerCar {
 
     if (this.brakeRotorTemp > 600) {
       const fadeProgress = (this.brakeRotorTemp - 600) / 350;
-      this.brakeFadeFactor = Math.max(0.80, 1.0 - fadeProgress * 0.20);
+      this.brakeFadeFactor = Math.max(0.80, 1.0 - fadeProgress * 0.20 * (this.brakeFadeResistance || 1.0));
     } else {
       this.brakeFadeFactor = 1.0;
+    this.brakingMultiplier = 1.0;
+    this.brakeFadeResistance = 1.0;
     }
     this.brakeGlow = Math.max(0, (this.brakeRotorTemp - 550) / 400);
 
@@ -2510,7 +2518,7 @@ export class PlayerCar {
       const bForce = this.brakeIntensity ?? 1.0;
       this.targetSpeed = Math.min(this.speed, this.topSpeed * (1.0 - 0.72 * bForce));
       this.isBoosting = false;
-      const effectiveDecel = 36.0 * bForce * this.brakeFadeFactor;
+      const effectiveDecel = 36.0 * bForce * this.brakeFadeFactor * (this.brakingMultiplier || 1.0);
       this.speed = Math.max(6.0, this.speed - dt * effectiveDecel);
       this.suspensionPitch = 0.10 * bForce * this.brakeFadeFactor; // Forward brake dive
     } else if (this.boostPadTimer > 0) {

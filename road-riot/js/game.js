@@ -3163,7 +3163,28 @@ class RoadRiotGame {
     });
     questsHtml += `</div>`;
 
-    this.ui.garageStatsList.innerHTML = statsHtml + questsHtml;
+    // Day 24: Season Mileage Pass & Offline Bank Card
+    const mp = progression.getMileagePassStatus();
+    const nextClaimableTier = mp.unlockedTiers.find(t => !mp.claimedTiers.includes(t)) || null;
+    const offlineBank = progression.calculateOfflineBank();
+    const mileagePct = Math.min(100, Math.round((mp.totalMileageKm / 150) * 100));
+    const mileageHtml = `
+      <div id="mileage-pass-panel" style="margin-top:12px; padding:12px; background:rgba(0,0,0,0.35); border-radius:10px; border:1px solid rgba(0,255,136,0.22);">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-family:var(--font-mono); font-size:10px; font-weight:800; color:#00ff88; letter-spacing:1.2px; margin-bottom:6px;">
+          <span>SEASON MILEAGE PASS (TIER ${mp.currentTier}/30)</span>
+          <span>${mp.totalMileageKm.toFixed(1)} / 150 KM</span>
+        </div>
+        <div style="height:6px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden; margin-bottom:8px;">
+          <div style="width:${mileagePct}%; height:100%; background:linear-gradient(90deg, #00d9ff, #00ff88);"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          ${nextClaimableTier ? `<button id="claim-mileage-tier-btn" data-tier="${nextClaimableTier}" style="cursor:pointer; background:linear-gradient(135deg, #00ff88, #00d9ff); border:0; border-radius:4px; color:#000; font-weight:800; font-size:9px; padding:4px 10px;">CLAIM TIER ${nextClaimableTier}</button>` : `<span style="font-family:var(--font-mono); font-size:9px; color:#94a3b8;">NEXT REWARD AT ${mp.nextTierRequiredKm} KM</span>`}
+          ${offlineBank.bankedCredits > 0 ? `<button id="claim-offline-bank-btn" style="cursor:pointer; background:linear-gradient(135deg, #ffb800, #ff8800); border:0; border-radius:4px; color:#000; font-weight:800; font-size:9px; padding:4px 10px;">BANK +${offlineBank.bankedCredits} CR</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    this.ui.garageStatsList.innerHTML = statsHtml + questsHtml + mileageHtml;
 
     // Equip / Unlock Button
     if (!isUnlocked) {
@@ -3184,7 +3205,8 @@ class RoadRiotGame {
         progression.data.selectedVehicle = carId;
         progression.save();
         audio.play('boost');
-        this.player.setVehicle(carId, progression.data.upgrades[carId] || {}, progression.data.selectedPaint, progression.data.selectedGlow);
+        const liv = progression.getVehicleLivery(carId);
+        this.player.setVehicle(carId, progression.data.upgrades[carId] || {}, liv.paint, liv.glow, liv);
         this.toast(`${car.name} EQUIPPED!`, 'cyan');
         this.updateMenuHeader();
         this.renderGarageCarousel();
@@ -3203,7 +3225,9 @@ class RoadRiotGame {
         if (progression.upgradeStat(cId, stat, cost)) {
           audio.play('coin');
           this.toast(`${stat.toUpperCase()} UPGRADED!`, 'green');
-          this.player.setVehicle(progression.data.selectedVehicle, progression.data.upgrades[progression.data.selectedVehicle] || {}, progression.data.selectedPaint, progression.data.selectedGlow);
+          const selId = progression.data.selectedVehicle;
+          const liv = progression.getVehicleLivery(selId);
+          this.player.setVehicle(selId, progression.data.upgrades[selId] || {}, liv.paint, liv.glow, liv);
           this.renderGarageCarousel();
         }
       });
@@ -3220,6 +3244,25 @@ class RoadRiotGame {
           this.renderGarageCarousel();
         }
       });
+    });
+
+    // Attach Mileage Pass & Offline Bank claims
+    this.ui.garageStatsList.querySelector('#claim-mileage-tier-btn')?.addEventListener('click', e => {
+      const tierNum = parseInt(e.currentTarget.dataset.tier, 10);
+      const claimed = progression.claimMileageTier(tierNum);
+      if (claimed) {
+        audio.play('fever');
+        this.toast(`MILEAGE TIER ${tierNum}: ${claimed.rewardLabel}!`, 'green');
+        this.renderGarageCarousel();
+      }
+    });
+    this.ui.garageStatsList.querySelector('#claim-offline-bank-btn')?.addEventListener('click', () => {
+      const cr = progression.claimOfflineBank();
+      if (cr > 0) {
+        audio.play('coin');
+        this.toast(`OFFLINE BANK: +${cr} CREDITS!`, 'gold');
+        this.renderGarageCarousel();
+      }
     });
 
     // Render Dynamometer Telemetry & Curve (Day 13)
@@ -3820,12 +3863,12 @@ class RoadRiotGame {
         }
       },
       onNearMiss: (v) => {
-        progression.activeRunStats.nearMisses++;
+        const crEarned = progression.recordEconomyEvent('nearMiss', 1);
         this.score += 250 * this.multiplier;
         this.player.addNitro(18);
         audio.play('nearmiss');
         this.vibrate(40);
-        this.spawnScorePopup(`+${250 * this.multiplier} NEAR MISS!`, '#00d9ff');
+        this.spawnScorePopup(`+${250 * this.multiplier} NEAR MISS (+${crEarned} CR)`, '#00d9ff');
 
         this.nearMissChain++;
         this.nearMissChainTimer = 4.0;

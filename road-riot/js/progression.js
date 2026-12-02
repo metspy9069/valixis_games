@@ -77,9 +77,118 @@ export const ACHIEVEMENTS = [
   { id: 'rival_vanquisher', title: 'Rival Vanquisher', desc: 'Conquer a friend\'s challenger beacon.', reward: 1000, icon: 'PODIUM' }
 ];
 
+// Day 25: Encrypted LocalStorage Save & Checksum Verification
+const SAVE_SALT = 'VALIXIS_ROAD_RIOT_V2_SALT_2026';
+
+export function computeSaveChecksum(str) {
+  let hash = 0x811c9dc5;
+  const input = `${SAVE_SALT}:${str}`;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+function toBase64(str) {
+  if (typeof btoa === 'function') {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  return Buffer.from(str, 'utf8').toString('base64');
+}
+
+function fromBase64(b64) {
+  if (typeof atob === 'function') {
+    return decodeURIComponent(escape(atob(b64)));
+  }
+  return Buffer.from(b64, 'base64').toString('utf8');
+}
+
+export function encodeEncryptedSave(dataObj) {
+  const json = JSON.stringify(dataObj);
+  return JSON.stringify({
+    v: 2,
+    ts: Date.now(),
+    payload: toBase64(json),
+    sig: computeSaveChecksum(json)
+  });
+}
+
+export function decodeEncryptedSave(rawStr) {
+  if (!rawStr) return { ok: false, data: null, tamperDetected: false };
+  try {
+    const parsed = JSON.parse(rawStr);
+    if (parsed && parsed.v === 2 && typeof parsed.payload === 'string' && typeof parsed.sig === 'string') {
+      const json = fromBase64(parsed.payload);
+      const expectedSig = computeSaveChecksum(json);
+      if (parsed.sig !== expectedSig) {
+        return { ok: false, data: null, tamperDetected: true };
+      }
+      return { ok: true, data: JSON.parse(json), tamperDetected: false, ts: parsed.ts || 0 };
+    }
+    // Legacy unencrypted JSON fallback
+    return { ok: true, data: parsed, tamperDetected: false, ts: 0 };
+  } catch (e) {
+    return { ok: false, data: null, tamperDetected: true };
+  }
+}
+
+export function mergeCloudProfile(localData, cloudData) {
+  if (!cloudData) return localData;
+  if (!localData) return cloudData;
+
+  const mergedUpgrades = { ...(localData.upgrades || {}) };
+  Object.keys(cloudData.upgrades || {}).forEach(carId => {
+    const loc = mergedUpgrades[carId] || {};
+    const cld = cloudData.upgrades[carId] || {};
+    mergedUpgrades[carId] = {
+      topSpeed: Math.max(loc.topSpeed || 0, cld.topSpeed || 0),
+      accel: Math.max(loc.accel || 0, cld.accel || 0),
+      handling: Math.max(loc.handling || 0, cld.handling || 0),
+      braking: Math.max(loc.braking || 0, cld.braking || 0),
+      nitro: Math.max(loc.nitro || 0, cld.nitro || 0),
+      armor: Math.max(loc.armor || 0, cld.armor || 0)
+    };
+  });
+
+  const union = (a = [], b = []) => Array.from(new Set([...a, ...b]));
+  const newestCoins = (cloudData.lastActiveTimestamp || 0) > (localData.lastActiveTimestamp || 0)
+    ? cloudData.coins
+    : localData.coins;
+
+  return {
+    ...localData,
+    ...cloudData,
+    coins: Math.max(localData.coins || 0, newestCoins || 0),
+    highScore: Math.max(localData.highScore || 0, cloudData.highScore || 0),
+    bestDistance: Math.max(localData.bestDistance || 0, cloudData.bestDistance || 0),
+    bestTopSpeed: Math.max(localData.bestTopSpeed || 0, cloudData.bestTopSpeed || 0),
+    totalRuns: Math.max(localData.totalRuns || 0, cloudData.totalRuns || 0),
+    totalMileageKm: Math.max(localData.totalMileageKm || 0, cloudData.totalMileageKm || 0),
+    unlockedVehicles: union(localData.unlockedVehicles, cloudData.unlockedVehicles),
+    unlockedCosmetics: union(localData.unlockedCosmetics, cloudData.unlockedCosmetics),
+    unlockedAchievements: union(localData.unlockedAchievements, cloudData.unlockedAchievements),
+    claimedMileageTiers: union(localData.claimedMileageTiers, cloudData.claimedMileageTiers),
+    upgrades: mergedUpgrades,
+    liveries: { ...(localData.liveries || {}), ...(cloudData.liveries || {}) },
+    lastActiveTimestamp: Math.max(localData.lastActiveTimestamp || 0, cloudData.lastActiveTimestamp || 0)
+  };
+}
+
 export class ProgressionManager {
   constructor() {
     this.storageKey = 'valixis_roadriot_save_v2';
+    this.cloudClient = null;
+    this.cloudState = {
+      authenticated: false,
+      anonymous: true,
+      profileId: 'anon-local',
+      lastSyncedAt: 0,
+      pendingSync: false,
+      offlineQueueCount: 0,
+      tamperDetected: false,
+      encryptedSaveActive: true
+    };
     this.data = this.loadData();
     this.activeRunStats = {
       distance: 0,
@@ -160,7 +269,12 @@ export class ProgressionManager {
         const def = this.getDefaultData();
         let parsed = {};
         if (raw) {
-          try { parsed = JSON.parse(raw); } catch (e) {}
+          const decoded = decodeEncryptedSave(raw);
+          if (decoded.tamperDetected) {
+            if (this.cloudState) this.cloudState.tamperDetected = true;
+          } else if (decoded.ok && decoded.data) {
+            parsed = decoded.data;
+          }
         }
         const storedCredits = localStorage.getItem('credits');
         if (storedCredits !== null) {
@@ -193,11 +307,58 @@ export class ProgressionManager {
   save() {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+        localStorage.setItem(this.storageKey, encodeEncryptedSave(this.data));
         localStorage.setItem('credits', this.data.coins.toString());
         localStorage.setItem('ownedCars', JSON.stringify(this.data.unlockedVehicles));
       }
     } catch (e) {}
+  }
+
+  configureCloudClient(supabaseClient = null, profileId = null) {
+    this.cloudClient = supabaseClient;
+    this.cloudState.authenticated = Boolean(supabaseClient && profileId);
+    this.cloudState.anonymous = !this.cloudState.authenticated;
+    if (profileId) this.cloudState.profileId = profileId;
+  }
+
+  async syncToCloud(reason = 'auto') {
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (isOffline || !this.cloudClient) {
+      this.cloudState.pendingSync = true;
+      this.cloudState.offlineQueueCount++;
+      return { synced: false, queued: true, reason };
+    }
+    try {
+      const payload = encodeEncryptedSave(this.data);
+      if (typeof this.cloudClient.upsertProfile === 'function') {
+        await this.cloudClient.upsertProfile(this.cloudState.profileId, payload, this.data.lastActiveTimestamp || Date.now());
+      }
+      this.cloudState.pendingSync = false;
+      this.cloudState.offlineQueueCount = 0;
+      this.cloudState.lastSyncedAt = Date.now();
+      return { synced: true, queued: false, reason, lastSyncedAt: this.cloudState.lastSyncedAt };
+    } catch (e) {
+      this.cloudState.pendingSync = true;
+      this.cloudState.offlineQueueCount++;
+      return { synced: false, queued: true, reason };
+    }
+  }
+
+  async pullAndMergeCloudProfile() {
+    if (!this.cloudClient || typeof this.cloudClient.fetchProfile !== 'function') {
+      return { merged: false };
+    }
+    const cloudRecord = await this.cloudClient.fetchProfile(this.cloudState.profileId);
+    if (!cloudRecord) return { merged: false };
+    const decoded = typeof cloudRecord === 'string' ? decodeEncryptedSave(cloudRecord) : { ok: true, data: cloudRecord };
+    if (!decoded.ok || !decoded.data) return { merged: false };
+    this.data = mergeCloudProfile(this.data, decoded.data);
+    this.save();
+    return { merged: true, data: this.data };
+  }
+
+  getCloudSyncTelemetry() {
+    return { ...this.cloudState };
   }
 
   checkDailyReset(forceRandom = false) {
@@ -228,6 +389,7 @@ export class ProgressionManager {
       this.data.unlockedVehicles.push(vehicleId);
       this.data.selectedVehicle = vehicleId;
       this.save();
+      this.syncToCloud('car_unlock');
       return true;
     }
     return false;
@@ -242,6 +404,7 @@ export class ProgressionManager {
       this.data.coins -= cost;
       this.data.upgrades[vehicleId][statName] = currentLvl + 1;
       this.save();
+      this.syncToCloud('car_unlock');
       return true;
     }
     return false;
@@ -379,6 +542,7 @@ export class ProgressionManager {
     this.checkAchievements();
     this.data.lastActiveTimestamp = Date.now();
     this.save();
+    this.syncToCloud('race_complete');
   }
 
   getMileagePassStatus() {

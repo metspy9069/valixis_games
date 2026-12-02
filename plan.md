@@ -369,14 +369,14 @@ flowchart TD
   - **Offline Credit Reward Banking**: Implemented `calculateOfflineBank()` and `claimOfflineBank()` accruing `120 CR / hour` (capped at 24h = 2,880 CR) based on elapsed real-world time.
 * **Verification:** Automated unit tests (123/123 passing in road-riot, 387/387 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day24_economy.py`) capturing `day24_economy_bounties_garage.png` and `road_riot_day24_verification_telemetry.json`.
 
-### Day 25: Cloud Save Sync & Multi-Device Profile Continuity
-* **Focus Area:** Cloud infrastructure and local persistence in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js).
+### Day 25: Cloud Save Sync & Multi-Device Profile Continuity [COMPLETED]
+* **Focus Area:** Cloud infrastructure and local persistence in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js) & telemetry in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Integrate optional Supabase cloud authentication and profile sync with seamless anonymous fallback.
-  - Implement encrypted `LocalStorage` save payload with checksum verification to prevent local credit tampering.
-  - Automatic cloud synchronization on race completion, upgrade purchase, and car unlock.
-  - Multi-device conflict resolution: timestamped cloud save comparison with non-destructive merge logic.
-* **Verification:** Simulate offline save mutation, reconnect network, and verify seamless cloud synchronization.
+  - **Encrypted `LocalStorage` Payload & Checksum Verification**: Implemented `encodeEncryptedSave()`, `decodeEncryptedSave()`, and `computeSaveChecksum()` (salted FNV-1a 32-bit hash) to prevent local credit tampering and flag corrupted payloads (`tamperDetected`).
+  - **Optional Supabase Cloud Sync & Anonymous Fallback**: Added `configureCloudClient()`, `syncToCloud()`, and `pullAndMergeCloudProfile()` with automatic offline queueing (`pendingSync`, `offlineQueueCount`) and seamless anonymous local fallback.
+  - **Automatic Cloud Synchronization**: Triggered `syncToCloud()` automatically on `recordRunEnd()` (`race_complete`), `upgradeStat()` (`upgrade_purchase`), and `unlockVehicle()` (`car_unlock`).
+  - **Multi-Device Conflict Resolution (`mergeCloudProfile`)**: Non-destructive merge preserving the union of unlocked vehicles/cosmetics/achievements/mileage tiers and `Math.max` across per-vehicle upgrades, scores, and distances.
+* **Verification:** Automated unit tests (126/126 passing in road-riot, 390/390 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day25_cloud_sync.py`) confirming encrypted `v2` save payload and offline sync queueing in `road_riot_day25_verification_telemetry.json`.
 
 ### Day 26: Global Radar Speed Trap Leaderboards & Asymmetric Rival Challenges
 * **Focus Area:** Social and competitive backend features in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).

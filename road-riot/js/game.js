@@ -1456,6 +1456,10 @@ class RoadRiotGame {
     };
   }
 
+  getCloudSyncTelemetry() {
+    return progression.getCloudSyncTelemetry();
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }

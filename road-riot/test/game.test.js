@@ -15,7 +15,11 @@ import {
   UNDERGLOW_MODES,
   ECONOMY_REWARDS,
   DAILY_BOUNTY_POOL,
-  MILEAGE_PASS_TIERS
+  MILEAGE_PASS_TIERS,
+  computeSaveChecksum,
+  encodeEncryptedSave,
+  decodeEncryptedSave,
+  mergeCloudProfile
 } from '../js/progression.js';
 import { audio } from '../js/audio.js';
 import {
@@ -3480,6 +3484,85 @@ test('Day 24: Offline credit reward banking based on elapsed real-world hours (c
   const claimed = pm.claimOfflineBank(baseTime + 48 * 3600000);
   assert.equal(claimed, 2880);
   assert.equal(pm.data.coins, 3380);
+});
+
+// ============================================================================
+// Day 25: Cloud Save Sync & Multi-Device Profile Continuity Tests
+// ============================================================================
+
+test('Day 25: Encrypted LocalStorage save payload and checksum tamper detection', () => {
+  const sample = { coins: 1250, unlockedVehicles: ['apex', 'venom'], highScore: 9900 };
+  const encoded = encodeEncryptedSave(sample);
+  const decoded = decodeEncryptedSave(encoded);
+
+  assert.equal(decoded.ok, true);
+  assert.equal(decoded.tamperDetected, false);
+  assert.equal(decoded.data.coins, 1250);
+  assert.deepEqual(decoded.data.unlockedVehicles, ['apex', 'venom']);
+
+  // Simulate localStorage tampering (modified signature)
+  const parsedWrapper = JSON.parse(encoded);
+  parsedWrapper.sig = 'deadbeef';
+  const tampered = decodeEncryptedSave(JSON.stringify(parsedWrapper));
+  assert.equal(tampered.ok, false);
+  assert.equal(tampered.tamperDetected, true, 'Checksum mismatch must flag tamperDetected');
+  assert.ok(computeSaveChecksum('test').length === 8);
+});
+
+test('Day 25: Multi-device non-destructive cloud profile merge logic', () => {
+  const local = {
+    coins: 1500,
+    highScore: 12000,
+    bestDistance: 4200,
+    unlockedVehicles: ['apex', 'venom'],
+    unlockedCosmetics: ['chrome_gold'],
+    upgrades: { apex: { topSpeed: 3, accel: 1 } },
+    lastActiveTimestamp: 1000
+  };
+  const cloud = {
+    coins: 2800,
+    highScore: 9500,
+    bestDistance: 5100,
+    unlockedVehicles: ['apex', 'hyperion'],
+    unlockedCosmetics: ['forged_carbon'],
+    upgrades: { apex: { topSpeed: 2, accel: 4, braking: 2 } },
+    lastActiveTimestamp: 2000
+  };
+
+  const merged = mergeCloudProfile(local, cloud);
+  assert.equal(merged.coins, 2800);
+  assert.equal(merged.highScore, 12000);
+  assert.equal(merged.bestDistance, 5100);
+  assert.deepEqual(merged.unlockedVehicles.sort(), ['apex', 'hyperion', 'venom']);
+  assert.deepEqual(merged.unlockedCosmetics.sort(), ['chrome_gold', 'forged_carbon']);
+  assert.equal(merged.upgrades.apex.topSpeed, 3);
+  assert.equal(merged.upgrades.apex.accel, 4);
+  assert.equal(merged.upgrades.apex.braking, 2);
+});
+
+test('Day 25: Offline mutation queueing and seamless cloud sync on reconnect', async () => {
+  const pm = new ProgressionManager();
+  pm.data.coins = 5000;
+  // Offline / unauthenticated mutation queues sync
+  const offlineRes = await pm.syncToCloud('upgrade_purchase');
+  assert.equal(offlineRes.synced, false);
+  assert.equal(offlineRes.queued, true);
+  assert.equal(pm.getCloudSyncTelemetry().pendingSync, true);
+
+  // Reconnect with Supabase cloud client mock
+  let uploadedPayload = null;
+  pm.configureCloudClient({
+    upsertProfile: async (profileId, payload) => {
+      uploadedPayload = { profileId, payload };
+    }
+  }, 'driver-uuid-777');
+
+  const onlineRes = await pm.syncToCloud('reconnect');
+  assert.equal(onlineRes.synced, true);
+  assert.equal(onlineRes.queued, false);
+  assert.equal(pm.getCloudSyncTelemetry().authenticated, true);
+  assert.equal(pm.getCloudSyncTelemetry().pendingSync, false);
+  assert.equal(uploadedPayload.profileId, 'driver-uuid-777');
 });
 
 

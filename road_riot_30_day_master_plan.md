@@ -394,13 +394,13 @@ flowchart TD
   - **Telemetry & Persistence**: Exposed `applyHudAccessibilitySettings()` and `getHudAccessibilityTelemetry()` on `window.game`.
 * **Verification:** Automated unit tests (129/129 passing in road-riot, 407/407 passing across full monorepo) and production build (`npm run build`).
 
-### Day 28: Security Hardening, Anti-Cheat & Week 4 Full Verification
-* **Focus Area:** Code security, runtime integrity, and test automation.
+### Day 28: Security Hardening, Anti-Cheat & Week 4 Full Verification [COMPLETED]
+* **Focus Area:** Code security, runtime integrity, and test automation in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js).
 * **Features & Fixes:**
-  - Implement sanity bounds checks on distance, speed, and coin accumulation to prevent injected client script exploits.
-  - Audit all external links and sanitize user-provided profile handles.
-  - Run full test suite (`npm test`) ensuring all regression tests and new feature tests pass.
-* **Verification:** 100% test suite pass rate across 75+ automated unit tests.
+  - **Anti-Cheat Sanity Bounds (`ANTI_CHEAT_BOUNDS`, `clampRunTelemetryBounds`)**: Enforced hard upper bounds on per-run speed (`520 km/h`), distance (`250,000m`), coins (`50,000 CR`), and score (`5,000,000`) inside `recordRunEnd()`, flagging client-side exploit attempts (`exploitFlagged` / `tamperDetected`).
+  - **Profile Handle & URL Sanitization (`sanitizeProfileHandle`)**: Stripped HTML/XSS characters and enforced 16-character bounds on all challenge links and rival handles.
+  - **Full Week 4 Verification**: Executed full monorepo test suite (`npm test`) and production build (`npm run build`).
+* **Verification:** Automated unit tests (**131/131** passing in road-riot, **409/409** passing across full monorepo) and clean production build.
 
 ---
 

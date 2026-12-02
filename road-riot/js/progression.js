@@ -14,6 +14,42 @@ export const UNDERGLOW_MODES = ['solid', 'pulse', 'rainbow', 'strobe'];
 export const COLORBLIND_MODES = ['none', 'deuteranopia', 'protanopia', 'tritanopia'];
 export const RADAR_POSITIONS = ['bottom-left', 'bottom-right', 'top-right'];
 
+// Day 28: Security Hardening, Anti-Cheat Bounds & Handle Sanitization
+export const ANTI_CHEAT_BOUNDS = {
+  maxSpeedKmh: 520,
+  maxDistanceMetersPerRun: 250000,
+  maxCoinsPerRun: 50000,
+  maxScorePerRun: 5000000
+};
+
+export function sanitizeProfileHandle(rawHandle = 'Rival') {
+  const cleaned = String(rawHandle || 'Rival')
+    .replace(/[<>"'&\/\\`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16);
+  return cleaned || 'Rival';
+}
+
+export function clampRunTelemetryBounds(stats = {}) {
+  const safeSpeed = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxSpeedKmh, Number(stats.topSpeed) || 0));
+  const safeDist = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxDistanceMetersPerRun, Number(stats.distance) || 0));
+  const safeCoins = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxCoinsPerRun, Math.floor(Number(stats.coinsEarned) || 0)));
+  const safeScore = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxScorePerRun, Math.floor(Number(stats.score) || 0)));
+  const exploitFlagged = (
+    (Number(stats.topSpeed) || 0) > ANTI_CHEAT_BOUNDS.maxSpeedKmh ||
+    (Number(stats.distance) || 0) > ANTI_CHEAT_BOUNDS.maxDistanceMetersPerRun ||
+    (Number(stats.coinsEarned) || 0) > ANTI_CHEAT_BOUNDS.maxCoinsPerRun
+  );
+  return {
+    topSpeed: safeSpeed,
+    distance: safeDist,
+    coinsEarned: safeCoins,
+    score: safeScore,
+    exploitFlagged
+  };
+}
+
 // Day 26: Global Radar Speed Trap & Endless Survival Leaderboards
 export const DEFAULT_SPEED_TRAP_LEADERBOARD = {
   neon: [
@@ -553,7 +589,16 @@ export class ProgressionManager {
   }
 
   recordRunEnd() {
-    const s = this.activeRunStats;
+    const raw = this.activeRunStats;
+    const clamped = clampRunTelemetryBounds(raw);
+    raw.topSpeed = clamped.topSpeed;
+    raw.distance = clamped.distance;
+    raw.coinsEarned = clamped.coinsEarned;
+    raw.score = clamped.score;
+    if (clamped.exploitFlagged && this.cloudState) {
+      this.cloudState.tamperDetected = true;
+    }
+    const s = raw;
     this.data.totalRuns++;
     this.data.coins += s.coinsEarned;
     this.data.totalMileageKm = Number(((this.data.totalMileageKm || 0) + (s.distance || 0) / 1000).toFixed(3));
@@ -771,8 +816,10 @@ export class ProgressionManager {
 
   generateShareUrl(distance, score, name = 'Rival') {
     const base = 'https://games.valixis.tech/road-riot/';
-    const safeName = encodeURIComponent(String(name || 'Rival').slice(0, 16));
-    return `${base}?challenge=${Math.floor(distance)}&score=${Math.floor(score)}&name=${safeName}`;
+    const safeName = encodeURIComponent(sanitizeProfileHandle(name));
+    const safeDist = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxDistanceMetersPerRun, Math.floor(Number(distance) || 0)));
+    const safeScore = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxScorePerRun, Math.floor(Number(score) || 0)));
+    return `${base}?challenge=${safeDist}&score=${safeScore}&name=${safeName}`;
   }
 
   recordSpeedTrapLeaderboard(biome = 'neon', speedKmh = 0, driver = 'You', vehicleId = 'apex') {

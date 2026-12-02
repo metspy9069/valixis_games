@@ -21,7 +21,10 @@ import {
   decodeEncryptedSave,
   mergeCloudProfile,
   COLORBLIND_MODES,
-  RADAR_POSITIONS
+  RADAR_POSITIONS,
+  ANTI_CHEAT_BOUNDS,
+  sanitizeProfileHandle,
+  clampRunTelemetryBounds
 } from '../js/progression.js';
 import { audio } from '../js/audio.js';
 import {
@@ -3609,6 +3612,31 @@ test('Day 27: Modular HUD & Accessibility Suite defaults and valid modes', () =>
   assert.equal(s.colorblindMode, 'none');
   assert.equal(s.screenShakeScale, 1.0);
   assert.equal(s.motionBlurEnabled, true);
+});
+
+// ============================================================================
+// Day 28: Security Hardening, Anti-Cheat & Week 4 Full Verification Tests
+// ============================================================================
+
+test('Day 28: Anti-cheat sanity bounds clamp injected speed, distance, and coin exploits', () => {
+  const clamped = clampRunTelemetryBounds({
+    topSpeed: 9999,
+    distance: 9999999,
+    coinsEarned: 5000000,
+    score: 999999999
+  });
+
+  assert.equal(clamped.topSpeed, ANTI_CHEAT_BOUNDS.maxSpeedKmh);
+  assert.equal(clamped.distance, ANTI_CHEAT_BOUNDS.maxDistanceMetersPerRun);
+  assert.equal(clamped.coinsEarned, ANTI_CHEAT_BOUNDS.maxCoinsPerRun);
+  assert.equal(clamped.score, ANTI_CHEAT_BOUNDS.maxScorePerRun);
+  assert.equal(clamped.exploitFlagged, true);
+});
+
+test('Day 28: Profile handle sanitization strips XSS/HTML payloads and enforces length limit', () => {
+  assert.equal(sanitizeProfileHandle('<script>alert(1)</script>Racer'), 'scriptalert(1)sc');
+  assert.equal(sanitizeProfileHandle('   "Ghost\'s & <Racer>"  '), 'Ghosts Racer');
+  assert.equal(sanitizeProfileHandle(''), 'Rival');
 });
 
 

@@ -19,7 +19,9 @@ import {
   computeSaveChecksum,
   encodeEncryptedSave,
   decodeEncryptedSave,
-  mergeCloudProfile
+  mergeCloudProfile,
+  COLORBLIND_MODES,
+  RADAR_POSITIONS
 } from '../js/progression.js';
 import { audio } from '../js/audio.js';
 import {
@@ -3589,6 +3591,24 @@ test('Day 26: Enhanced viral challenge URL generator embeds distance, score, and
   assert.ok(url.includes('challenge=5200'));
   assert.ok(url.includes('score=48000'));
   assert.ok(url.includes('name=GhostRacer'));
+});
+
+// ============================================================================
+// Day 27: Modular HUD, Cockpit Telemetry & Accessibility Suite Tests
+// ============================================================================
+
+test('Day 27: Modular HUD & Accessibility Suite defaults and valid modes', () => {
+  assert.deepEqual(COLORBLIND_MODES, ['none', 'deuteranopia', 'protanopia', 'tritanopia']);
+  assert.deepEqual(RADAR_POSITIONS, ['bottom-left', 'bottom-right', 'top-right']);
+
+  const pm = new ProgressionManager();
+  const s = pm.getDefaultData().settings;
+  assert.equal(s.speedUnit, 'kmh');
+  assert.equal(s.radarPosition, 'bottom-left');
+  assert.equal(s.cockpitHudMode, false);
+  assert.equal(s.colorblindMode, 'none');
+  assert.equal(s.screenShakeScale, 1.0);
+  assert.equal(s.motionBlurEnabled, true);
 });
 
 

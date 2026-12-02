@@ -2385,6 +2385,41 @@ html, body {
   box-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
 }
 
+/* Day 27: Modular HUD, Cockpit Mode & Colorblind Accessibility */
+.hud-cockpit-minimal .hud-top-bar,
+.hud-cockpit-minimal #hud-radar-box,
+.hud-cockpit-minimal #hud-drafting-container {
+  opacity: 0.12 !important;
+  pointer-events: none;
+}
+
+.cb-deuteranopia #hud-radar-box,
+.cb-deuteranopia .traffic-warning-flash {
+  filter: hue-rotate(38deg) saturate(1.35) contrast(1.15);
+}
+
+.cb-protanopia #hud-radar-box,
+.cb-protanopia .traffic-warning-flash {
+  filter: hue-rotate(-32deg) saturate(1.35) contrast(1.15);
+}
+
+.cb-tritanopia #hud-radar-box,
+.cb-tritanopia .traffic-warning-flash {
+  filter: hue-rotate(155deg) saturate(1.25) contrast(1.15);
+}
+
+.radar-pos-bottom-right #hud-radar-box {
+  left: auto !important;
+  right: 20px !important;
+}
+
+.radar-pos-top-right #hud-radar-box {
+  left: auto !important;
+  bottom: auto !important;
+  top: 84px !important;
+  right: 20px !important;
+}
+
 /* Daily Quests List */
 .quests-card {
   background: rgba(0, 20, 36, 0.45);

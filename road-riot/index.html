@@ -833,6 +833,44 @@
           </div>
         </div>
 
+        <!-- Modular HUD & Accessibility Suite (Day 27) -->
+        <div class="settings-group">
+          <div class="settings-group-title">MODULAR HUD &amp; ACCESSIBILITY</div>
+          <div class="setting-row">
+            <span class="setting-label">SPEED DISPLAY UNIT</span>
+            <button id="toggle-speed-unit" class="setting-toggle active">KM/H</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">RADAR POSITION</span>
+            <select id="select-radar-pos" class="setting-toggle" style="background:#0f172a; color:#00d9ff; border:1px solid rgba(0,217,255,0.4); padding:4px 8px; border-radius:6px;">
+              <option value="bottom-left">BOTTOM LEFT</option>
+              <option value="bottom-right">BOTTOM RIGHT</option>
+              <option value="top-right">TOP RIGHT</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">MINIMALIST COCKPIT HUD</span>
+            <button id="toggle-cockpit-hud" class="setting-toggle">OFF</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">COLORBLIND RADAR MODE</span>
+            <select id="select-colorblind-mode" class="setting-toggle" style="background:#0f172a; color:#00d9ff; border:1px solid rgba(0,217,255,0.4); padding:4px 8px; border-radius:6px;">
+              <option value="none">STANDARD</option>
+              <option value="deuteranopia">DEUTERANOPIA</option>
+              <option value="protanopia">PROTANOPIA</option>
+              <option value="tritanopia">TRITANOPIA</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">SCREEN SHAKE INTENSITY</span>
+            <input id="slider-screen-shake" type="range" min="0" max="1.5" step="0.1" value="1.0" class="setting-slider">
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">MOTION BLUR / SPEED LINES</span>
+            <button id="toggle-motion-blur" class="setting-toggle active">ON</button>
+          </div>
+        </div>
+
         <!-- Controls & Input -->
         <div class="settings-group">
           <div class="settings-group-title">CONTROLS &amp; INPUT</div>

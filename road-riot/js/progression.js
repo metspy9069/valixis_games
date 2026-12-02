@@ -10,6 +10,10 @@ export const PAINT_FINISHES = ['gloss', 'matte', 'metallic'];
 export const LIVERY_DECALS = ['none', 'stripes', 'carbon_hood', 'sponsor', 'number'];
 export const UNDERGLOW_MODES = ['solid', 'pulse', 'rainbow', 'strobe'];
 
+// Day 27: Modular HUD & Accessibility Suite
+export const COLORBLIND_MODES = ['none', 'deuteranopia', 'protanopia', 'tritanopia'];
+export const RADAR_POSITIONS = ['bottom-left', 'bottom-right', 'top-right'];
+
 // Day 26: Global Radar Speed Trap & Endless Survival Leaderboards
 export const DEFAULT_SPEED_TRAP_LEADERBOARD = {
   neon: [
@@ -268,7 +272,13 @@ export class ProgressionManager {
         touchControlMode: 'joystick',
         hapticFeedbackEnabled: true,
         gamepadRumbleEnabled: true,
-        graphicsQuality: 'high' // 'high', 'med', 'low'
+        graphicsQuality: 'high', // 'high', 'med', 'low'
+        speedUnit: 'kmh', // 'kmh' | 'mph'
+        radarPosition: 'bottom-left', // 'bottom-left' | 'bottom-right' | 'top-right'
+        cockpitHudMode: false,
+        colorblindMode: 'none', // 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia'
+        screenShakeScale: 1.0, // 0.0 to 1.5
+        motionBlurEnabled: true
       },
       unlockedAchievements: [],
       totalMileageKm: 0,

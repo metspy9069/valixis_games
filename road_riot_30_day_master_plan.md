@@ -386,16 +386,13 @@ flowchart TD
   - **Enhanced Viral Challenge Generator (`generateShareUrl`) & 3D Highway Marker**: Generates shareable links (`?challenge=5200&score=...&name=GhostRacer`) and activates 3D target markers + challenge toast banner on load.
 * **Verification:** Automated unit tests (128/128 passing in road-riot, 398/398 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day26_leaderboards.py`) confirming `?challenge=5200&name=GhostRacer` activation and leaderboard telemetry in `road_riot_day26_verification_telemetry.json`.
 
-### Day 27: Modular HUD, Cockpit Telemetry & Accessibility Suite
-* **Focus Area:** UI architecture in [road-riot/index.html](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/index.html) and [road-riot/css/style.css](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/css/style.css).
+### Day 27: Modular HUD, Cockpit Telemetry & Accessibility Suite [COMPLETED]
+* **Focus Area:** UI architecture in [road-riot/index.html](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/index.html), [road-riot/css/style.css](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/css/style.css), [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js), and [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Modular HUD settings: toggle speed display (KM/H vs MPH), radar positioning, and telemetry overlays.
-  - Add optional minimalist Cockpit HUD mode: hides full arcade overlay and displays speed/gear directly on 3D vehicle dashboard digital cluster.
-  - Comprehensive Accessibility Suite:
-    * High-contrast colorblind modes for spatial radar blips and traffic warnings.
-    * Screen shake intensity slider (0% to 150%).
-    * Motion blur / speed lines toggle for players sensitive to rapid screen motion.
-* **Verification:** Toggle all accessibility options and verify UI re-renders cleanly without layout overflow.
+  - **Modular HUD Settings**: Added `speedUnit` (`KM/H` vs `MPH`), `radarPosition` (`bottom-left`, `bottom-right`, `top-right`), and `cockpitHudMode` (minimalist Cockpit HUD dimming non-essential overlays).
+  - **Comprehensive Accessibility Suite**: Added `COLORBLIND_MODES` (`none`, `deuteranopia`, `protanopia`, `tritanopia`) with CSS high-contrast radar/warning filters, `screenShakeScale` slider (0%–150%), and `motionBlurEnabled` toggle.
+  - **Telemetry & Persistence**: Exposed `applyHudAccessibilitySettings()` and `getHudAccessibilityTelemetry()` on `window.game`.
+* **Verification:** Automated unit tests (129/129 passing in road-riot, 407/407 passing across full monorepo) and production build (`npm run build`).
 
 ### Day 28: Security Hardening, Anti-Cheat & Week 4 Full Verification
 * **Focus Area:** Code security, runtime integrity, and test automation.

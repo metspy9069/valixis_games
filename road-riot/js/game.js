@@ -432,6 +432,12 @@ class RoadRiotGame {
       toggleMouseSteer: document.querySelector('#toggle-mouse-steer'),
       toggleGamepadRumble: document.querySelector('#toggle-gamepad-rumble'),
       qualityBtns: document.querySelectorAll('.quality-btn'),
+      toggleSpeedUnit: document.querySelector('#toggle-speed-unit'),
+      selectRadarPos: document.querySelector('#select-radar-pos'),
+      toggleCockpitHud: document.querySelector('#toggle-cockpit-hud'),
+      selectColorblindMode: document.querySelector('#select-colorblind-mode'),
+      sliderScreenShake: document.querySelector('#slider-screen-shake'),
+      toggleMotionBlur: document.querySelector('#toggle-motion-blur'),
 
       // Pause Modal
       pauseModal: document.querySelector('#pause-modal'),
@@ -1471,6 +1477,44 @@ class RoadRiotGame {
     };
   }
 
+  applyHudAccessibilitySettings() {
+    const s = progression.data.settings;
+    if (this.ui.hud) {
+      this.ui.hud.classList.toggle('hud-cockpit-minimal', Boolean(s.cockpitHudMode));
+      this.ui.hud.classList.remove('cb-deuteranopia', 'cb-protanopia', 'cb-tritanopia');
+      if (s.colorblindMode && s.colorblindMode !== 'none') {
+        this.ui.hud.classList.add(`cb-${s.colorblindMode}`);
+      }
+      this.ui.hud.classList.remove('radar-pos-bottom-left', 'radar-pos-bottom-right', 'radar-pos-top-right');
+      if (s.radarPosition) {
+        this.ui.hud.classList.add(`radar-pos-${s.radarPosition}`);
+      }
+    }
+    if (this.ui.toggleSpeedUnit) {
+      this.ui.toggleSpeedUnit.textContent = s.speedUnit === 'mph' ? 'MPH' : 'KM/H';
+    }
+    if (this.ui.toggleCockpitHud) {
+      this.ui.toggleCockpitHud.textContent = s.cockpitHudMode ? 'ON' : 'OFF';
+      this.ui.toggleCockpitHud.classList.toggle('active', Boolean(s.cockpitHudMode));
+    }
+    if (this.ui.toggleMotionBlur) {
+      this.ui.toggleMotionBlur.textContent = s.motionBlurEnabled !== false ? 'ON' : 'OFF';
+      this.ui.toggleMotionBlur.classList.toggle('active', s.motionBlurEnabled !== false);
+    }
+  }
+
+  getHudAccessibilityTelemetry() {
+    const s = progression.data.settings;
+    return {
+      speedUnit: s.speedUnit || 'kmh',
+      radarPosition: s.radarPosition || 'bottom-left',
+      cockpitHudMode: Boolean(s.cockpitHudMode),
+      colorblindMode: s.colorblindMode || 'none',
+      screenShakeScale: s.screenShakeScale ?? 1.0,
+      motionBlurEnabled: s.motionBlurEnabled !== false
+    };
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }
@@ -1958,6 +2002,37 @@ class RoadRiotGame {
       progression.data.settings.masterVolume = v;
       audio.setMasterVolume(v);
       progression.save();
+    });
+
+    // Day 27: Modular HUD & Accessibility Controls
+    this.ui.toggleSpeedUnit?.addEventListener('click', () => {
+      progression.data.settings.speedUnit = progression.data.settings.speedUnit === 'mph' ? 'kmh' : 'mph';
+      progression.save();
+      this.applyHudAccessibilitySettings();
+    });
+    this.ui.selectRadarPos?.addEventListener('change', e => {
+      progression.data.settings.radarPosition = e.target.value;
+      progression.save();
+      this.applyHudAccessibilitySettings();
+    });
+    this.ui.toggleCockpitHud?.addEventListener('click', () => {
+      progression.data.settings.cockpitHudMode = !progression.data.settings.cockpitHudMode;
+      progression.save();
+      this.applyHudAccessibilitySettings();
+    });
+    this.ui.selectColorblindMode?.addEventListener('change', e => {
+      progression.data.settings.colorblindMode = e.target.value;
+      progression.save();
+      this.applyHudAccessibilitySettings();
+    });
+    this.ui.sliderScreenShake?.addEventListener('input', e => {
+      progression.data.settings.screenShakeScale = parseFloat(e.target.value);
+      progression.save();
+    });
+    this.ui.toggleMotionBlur?.addEventListener('click', () => {
+      progression.data.settings.motionBlurEnabled = progression.data.settings.motionBlurEnabled === false;
+      progression.save();
+      this.applyHudAccessibilitySettings();
     });
 
     this.ui.sliderVolEngine?.addEventListener('input', e => {

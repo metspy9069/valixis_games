@@ -1,5 +1,15 @@
 // Road Riot 3D - Progression, Settings, Achievements & Viral Challenge Engine
 
+export const PAINT_PALETTE_16 = [
+  'd71920', 'ff3b30', 'ff9500', 'ffb800',
+  '00ff88', '00b894', '00d9ff', '0066ff',
+  '6c5ce7', '9d4edd', 'ff2a85', 'ffffff',
+  '94a3b8', '2c3e50', '101622', '090a0c'
+];
+export const PAINT_FINISHES = ['gloss', 'matte', 'metallic'];
+export const LIVERY_DECALS = ['none', 'stripes', 'carbon_hood', 'sponsor', 'number'];
+export const UNDERGLOW_MODES = ['solid', 'pulse', 'rainbow', 'strobe'];
+
 export const TUNING_CATEGORIES = [
   { key: 'topSpeed', icon: '🚀', label: 'POWERTRAIN & ECU', badge: 'ECU STAGE', dynoGain: '+15 KM/H / +200 RPM' },
   { key: 'accel', icon: '⚡', label: 'FORCED INDUCTION', badge: 'TURBO / SC', dynoGain: '+0.4 ACCEL / +18 HP' },
@@ -50,6 +60,7 @@ export class ProgressionManager {
       selectedVehicle: 'apex',
       selectedPaint: 0xd71920,
       selectedGlow: 0x00d9ff,
+      liveries: {},
       unlockedVehicles: ['apex'],
       upgrades: {
         apex: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
@@ -113,6 +124,7 @@ export class ProgressionManager {
           coins: parsed.coins !== undefined ? parsed.coins : def.coins,
           settings: { ...def.settings, ...(parsed.settings || {}) },
           upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
+          liveries: { ...(parsed.liveries || {}) },
           timeAttack: {
             bestTimes: { ...(def.timeAttack.bestTimes), ...(parsed.timeAttack?.bestTimes || {}) },
             ghosts: { ...(def.timeAttack.ghosts), ...(parsed.timeAttack?.ghosts || {}) }
@@ -196,6 +208,39 @@ export class ProgressionManager {
         armorBonusHp: (upg.armor || 0) * 25
       }
     };
+  }
+
+  getVehicleLivery(vehicleId) {
+    if (!this.data.liveries) this.data.liveries = {};
+    const saved = this.data.liveries[vehicleId] || {};
+    return {
+      paint: saved.paint !== undefined ? saved.paint : this.data.selectedPaint,
+      finish: PAINT_FINISHES.includes(saved.finish) ? saved.finish : 'metallic',
+      decal: LIVERY_DECALS.includes(saved.decal) ? saved.decal : 'none',
+      number: saved.number || '64',
+      glow: saved.glow !== undefined ? saved.glow : this.data.selectedGlow,
+      glowMode: UNDERGLOW_MODES.includes(saved.glowMode) ? saved.glowMode : 'solid'
+    };
+  }
+
+  setVehicleLivery(vehicleId, patch = {}) {
+    if (!this.data.liveries) this.data.liveries = {};
+    const current = this.getVehicleLivery(vehicleId);
+    const updated = {
+      ...current,
+      ...patch
+    };
+    if (!PAINT_FINISHES.includes(updated.finish)) updated.finish = 'metallic';
+    if (!LIVERY_DECALS.includes(updated.decal)) updated.decal = 'none';
+    if (!UNDERGLOW_MODES.includes(updated.glowMode)) updated.glowMode = 'solid';
+
+    this.data.liveries[vehicleId] = updated;
+    if (vehicleId === this.data.selectedVehicle) {
+      this.data.selectedPaint = updated.paint;
+      this.data.selectedGlow = updated.glow;
+    }
+    this.save();
+    return updated;
   }
 
   resetRunStats() {

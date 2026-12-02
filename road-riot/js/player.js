@@ -453,7 +453,12 @@ export class PlayerCar {
     // Active car config & stats
     this.currentVehicleId = 'apex';
     this.paintColor = 0xd71920;
+    this.paintFinish = 'metallic';
+    this.liveryDecal = 'none';
+    this.liveryNumber = '64';
     this.underglowColor = 0x00d9ff;
+    this.underglowMode = 'solid';
+    this.underglowAnimTime = 0;
 
     // Physical State
     this.x = 0;
@@ -901,7 +906,7 @@ export class PlayerCar {
     if (this.wheels.fr) this.wheels.fr.rotation.y = 0;
   }
 
-  setVehicle(vehicleId, upgrades = {}, customPaint = null, customGlow = null) {
+  setVehicle(vehicleId, upgrades = {}, customPaint = null, customGlow = null, livery = null) {
     this.currentVehicleId = vehicleId;
     const data = VEHICLE_ROSTER[vehicleId] || VEHICLE_ROSTER.apex;
 
@@ -920,14 +925,94 @@ export class PlayerCar {
     this.maxNitro = data.baseStats.nitro + nitroBonus;
     this.nitro = this.maxNitro * 0.5;
 
-    this.paintColor = customPaint !== null ? customPaint : data.paint;
-    this.underglowColor = customGlow !== null ? customGlow : data.glow;
+    this.paintColor = livery && livery.paint !== undefined ? livery.paint : (customPaint !== null ? customPaint : data.paint);
+    this.paintFinish = (livery && livery.finish) || 'metallic';
+    this.liveryDecal = (livery && livery.decal) || 'none';
+    this.liveryNumber = (livery && livery.number) || '64';
+    this.underglowColor = livery && livery.glow !== undefined ? livery.glow : (customGlow !== null ? customGlow : data.glow);
+    this.underglowMode = (livery && livery.glowMode) || 'solid';
 
     if (this.underglowLight) {
       this.underglowLight.color.setHex(this.underglowColor);
     }
 
     this.rebuildCarModel();
+  }
+
+  getPaintFinishParams() {
+    if (this.paintFinish === 'matte') {
+      return { metalness: 0.25, roughness: 0.68, clearcoat: 0.08, clearcoatRoughness: 0.60, reflectivity: 0.25 };
+    }
+    if (this.paintFinish === 'gloss') {
+      return { metalness: 0.45, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.04, reflectivity: 0.98 };
+    }
+    return { metalness: 0.88, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.08, reflectivity: 0.95 };
+  }
+
+  attachLiveryDecals(group) {
+    if (!group || !this.liveryDecal || this.liveryDecal === 'none') return;
+    const existing = group.getObjectByName('LiveryDecalLayer');
+    if (existing) group.remove(existing);
+
+    const decalLayer = new THREE.Group();
+    decalLayer.name = 'LiveryDecalLayer';
+
+    if (this.liveryDecal === 'stripes') {
+      const stripeMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.25,
+        metalness: 0.3,
+        emissive: 0x111111
+      });
+      [-0.24, 0.24].forEach(x => {
+        const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 1.85), stripeMat);
+        hoodStripe.position.set(x, 0.74, -1.55);
+        hoodStripe.rotation.x = 0.08;
+        decalLayer.add(hoodStripe);
+
+        const roofStripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 1.45), stripeMat);
+        roofStripe.position.set(x, 1.27, 0.25);
+        decalLayer.add(roofStripe);
+      });
+    } else if (this.liveryDecal === 'carbon_hood') {
+      const carbonHoodMat = new THREE.MeshPhysicalMaterial({
+        color: 0x16181e,
+        map: getCarbonFiberTexture(),
+        roughness: 0.30,
+        metalness: 0.55,
+        clearcoat: 0.7
+      });
+      const hoodWrap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.03, 1.55), carbonHoodMat);
+      hoodWrap.position.set(0, 0.74, -1.65);
+      hoodWrap.rotation.x = 0.08;
+      decalLayer.add(hoodWrap);
+    } else if (this.liveryDecal === 'sponsor') {
+      const sponsorMat = new THREE.MeshStandardMaterial({
+        color: this.underglowColor || 0x00d9ff,
+        emissive: this.underglowColor || 0x00d9ff,
+        emissiveIntensity: 0.7,
+        roughness: 0.2
+      });
+      [-1.19, 1.19].forEach(x => {
+        const sideDecal = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 1.9), sponsorMat);
+        sideDecal.position.set(x, 0.52, 0.05);
+        decalLayer.add(sideDecal);
+      });
+    } else if (this.liveryDecal === 'number') {
+      const plateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+      const borderMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.5 });
+      [-1.19, 1.19].forEach(x => {
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, 0.44), plateMat);
+        plate.position.set(x, 0.56, 0.0);
+        decalLayer.add(plate);
+
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.22, 0.08), borderMat);
+        bar.position.set(x, 0.56, 0.0);
+        decalLayer.add(bar);
+      });
+    }
+
+    group.add(decalLayer);
   }
 
   rebuildCarModel() {
@@ -940,12 +1025,14 @@ export class PlayerCar {
     // Day 20: Dedicated procedural geometry for 6x6 Juggernaut Battle Truck and Le Mans Prototype
     if (this.currentVehicleId === 'juggernaut') {
       this.carModel = this.buildProceduralJuggernaut();
+      this.attachLiveryDecals(this.carModel);
       this.chassis.add(this.carModel);
       return;
     }
 
     if (this.currentVehicleId === 'lmp1') {
       this.carModel = this.buildProceduralLmp1();
+      this.attachLiveryDecals(this.carModel);
       this.chassis.add(this.carModel);
       return;
     }
@@ -1043,15 +1130,14 @@ export class PlayerCar {
                 applyMetallicFlakeShader(cloned, 160.0, 0.18);
                 return cloned;
               }
+              const finishParams = this.getPaintFinishParams();
               const paintMat = new THREE.MeshPhysicalMaterial({
                 color: this.paintColor,
-                metalness: 0.88,
-                roughness: 0.16,
-                clearcoat: 1.0,
-                clearcoatRoughness: 0.08,
-                reflectivity: 0.95
+                ...finishParams
               });
-              applyMetallicFlakeShader(paintMat, 150.0, 0.22);
+              if (this.paintFinish === 'metallic') {
+                applyMetallicFlakeShader(paintMat, 150.0, 0.22);
+              }
               return paintMat;
             }
 
@@ -1124,11 +1210,13 @@ export class PlayerCar {
       // Add Brilliant Headlights & Taillights in world coordinates
       this.attachVehicleLamps(wrapper);
       this.setupDoorAndBonnetArticulation(wrapper);
+      this.attachLiveryDecals(wrapper);
 
       this.carModel = wrapper;
       this.chassis.add(this.carModel);
     } else {
       this.carModel = this.buildProceduralSupercar();
+      this.attachLiveryDecals(this.carModel);
       this.chassis.add(this.carModel);
     }
   }
@@ -2573,9 +2661,26 @@ export class PlayerCar {
       }
     }
 
-    // 5. Exhaust Nitro Flames FX, Backfire Flare & Embers
+    // 5. Exhaust Nitro Flames FX, Backfire Flare & Animated RGB Underglow (Day 23)
+    this.underglowAnimTime += dt;
     if (this.underglowLight) {
-      this.underglowLight.intensity = this.isBoosting ? 5.5 : (this.backfireTimer > 0 ? 4.2 : 3.0);
+      let baseIntensity = this.isBoosting ? 5.5 : (this.backfireTimer > 0 ? 4.2 : 3.0);
+      if (this.underglowMode === 'pulse') {
+        const pulse = 0.55 + 0.45 * Math.sin(this.underglowAnimTime * 4.5);
+        this.underglowLight.color.setHex(this.underglowColor);
+        this.underglowLight.intensity = baseIntensity * (0.55 + pulse * 0.75);
+      } else if (this.underglowMode === 'rainbow') {
+        const hue = (this.underglowAnimTime * 0.35) % 1.0;
+        this.underglowLight.color.setHSL(hue, 1.0, 0.55);
+        this.underglowLight.intensity = baseIntensity * 1.15;
+      } else if (this.underglowMode === 'strobe') {
+        const on = Math.floor(this.underglowAnimTime * 12) % 2 === 0;
+        this.underglowLight.color.setHex(this.underglowColor);
+        this.underglowLight.intensity = on ? baseIntensity * 1.35 : 0.25;
+      } else {
+        this.underglowLight.color.setHex(this.underglowColor);
+        this.underglowLight.intensity = baseIntensity;
+      }
     }
     const isFlaring = this.isBoosting || this.backfireTimer > 0;
     const isBackfireOnly = !this.isBoosting && this.backfireTimer > 0;

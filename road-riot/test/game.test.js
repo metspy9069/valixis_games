@@ -5,7 +5,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
-import { ProgressionManager, ACHIEVEMENTS, TUNING_CATEGORIES } from '../js/progression.js';
+import {
+  ProgressionManager,
+  ACHIEVEMENTS,
+  TUNING_CATEGORIES,
+  PAINT_PALETTE_16,
+  PAINT_FINISHES,
+  LIVERY_DECALS,
+  UNDERGLOW_MODES
+} from '../js/progression.js';
 import { audio } from '../js/audio.js';
 import {
   PlayerCar,
@@ -3333,6 +3341,63 @@ test('Day 22: 6-category deep vehicle tuning tree registry and Stage 5 cap enfor
   assert.equal(summary.dynoGains.brakingBonusPct, 70);
   assert.equal(summary.dynoGains.massReductionKg, 225);
   assert.equal(summary.dynoGains.armorBonusHp, 125);
+});
+
+// ============================================================================
+// Day 23: Custom Livery, Decals & Chassis Underglow Creator Tests
+// ============================================================================
+
+test('Day 23: 16-color palette, 3 paint finishes, 5 livery decals, and 4 RGB underglow modes', () => {
+  assert.equal(PAINT_PALETTE_16.length, 16, 'Paint palette must contain 16 colors');
+  assert.deepEqual(PAINT_FINISHES, ['gloss', 'matte', 'metallic']);
+  assert.deepEqual(LIVERY_DECALS, ['none', 'stripes', 'carbon_hood', 'sponsor', 'number']);
+  assert.deepEqual(UNDERGLOW_MODES, ['solid', 'pulse', 'rainbow', 'strobe']);
+});
+
+test('Day 23: Per-vehicle livery persistence across 3 distinct supercars', () => {
+  const pm = new ProgressionManager();
+  pm.setVehicleLivery('apex', { paint: 0x00d9ff, finish: 'gloss', decal: 'stripes', glow: 0xff2a85, glowMode: 'pulse' });
+  pm.setVehicleLivery('venom', { paint: 0x9d4edd, finish: 'matte', decal: 'carbon_hood', glow: 0x00ff88, glowMode: 'rainbow' });
+  pm.setVehicleLivery('hyperion', { paint: 0xffffff, finish: 'metallic', decal: 'sponsor', glow: 0xffaa00, glowMode: 'strobe' });
+
+  const apexLiv = pm.getVehicleLivery('apex');
+  const venomLiv = pm.getVehicleLivery('venom');
+  const hypLiv = pm.getVehicleLivery('hyperion');
+
+  assert.equal(apexLiv.finish, 'gloss');
+  assert.equal(apexLiv.decal, 'stripes');
+  assert.equal(apexLiv.glowMode, 'pulse');
+
+  assert.equal(venomLiv.finish, 'matte');
+  assert.equal(venomLiv.decal, 'carbon_hood');
+  assert.equal(venomLiv.glowMode, 'rainbow');
+
+  assert.equal(hypLiv.finish, 'metallic');
+  assert.equal(hypLiv.decal, 'sponsor');
+  assert.equal(hypLiv.glowMode, 'strobe');
+});
+
+test('Day 23: 3D LiveryDecalLayer attachment and paint finish material parameters', () => {
+  const player = new PlayerCar(new THREE.Scene());
+  player.setVehicle('apex', {}, 0x00d9ff, 0xff2a85, {
+    paint: 0x00d9ff,
+    finish: 'matte',
+    decal: 'stripes',
+    glow: 0xff2a85,
+    glowMode: 'rainbow'
+  });
+
+  assert.equal(player.paintFinish, 'matte');
+  assert.equal(player.liveryDecal, 'stripes');
+  assert.equal(player.underglowMode, 'rainbow');
+
+  const finishParams = player.getPaintFinishParams();
+  assert.equal(finishParams.roughness, 0.68, 'Matte finish applies high roughness (0.68)');
+  assert.equal(finishParams.clearcoat, 0.08, 'Matte finish reduces clearcoat');
+
+  const decalLayer = player.carModel.getObjectByName('LiveryDecalLayer');
+  assert.ok(decalLayer, 'LiveryDecalLayer attached to 3D carModel');
+  assert.equal(decalLayer.children.length, 4, 'Dual stripes decal attaches 4 stripe meshes (2 hood + 2 roof)');
 });
 
 

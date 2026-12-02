@@ -351,14 +351,14 @@ flowchart TD
   - **Stage 5 Cap & Dyno Telemetry**: Enforced Stage 5 cap across all 6 categories (30 total stages per vehicle), added `getVehicleTuningSummary()` and `window.game.getTuningTreeTelemetry()`, and wired all 6 categories into `renderGarageCarousel()`.
 * **Verification:** Automated unit tests (116/116 passing in road-riot, 368/368 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day22_tuning.py`) capturing `day22_garage_6cat_tuning.png` and `road_riot_day22_verification_telemetry.json`.
 
-### Day 23: Custom Livery, Decals & Chassis Underglow Creator
-* **Focus Area:** Customization garage in [road-riot/js/shop.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/shop.js) and [road-riot/css/shop.css](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/css/shop.css).
+### Day 23: Custom Livery, Decals & Chassis Underglow Creator [COMPLETED]
+* **Focus Area:** Customization garage in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js), 3D mesh/material pipeline in [road-riot/js/player.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/player.js), and Garage UI in [road-riot/index.html](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/index.html) & [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Implement full 16-color custom gloss/matte/metallic body paint picker.
-  - Add racing livery decals: dual racing stripes, carbon hood wraps, side sponsor decals, and competition numbers.
-  - Add animated RGB neon chassis underglow presets: Pulse, Rainbow Wave, Strobe, and Solid Glow.
-  - Persist all cosmetic customizations per individual vehicle in user save data.
-* **Verification:** Customize 3 supercars with distinct liveries; reload page and confirm settings persist.
+  - **16-Color Body Paint Palette & 3 Material Finishes**: Added 16 curated automotive colors (`PAINT_PALETTE_16`) with selectable `gloss`, `matte`, and `metallic` PBR material finishes (`getPaintFinishParams`).
+  - **3D Racing Livery Decals (`attachLiveryDecals`)**: Added 3D decal layers for `stripes` (dual racing stripes), `carbon_hood` (2x2 twill carbon hood wrap), `sponsor` (illuminated side sponsor trim), and `number` (competition racing number plate).
+  - **Animated RGB Chassis Underglow Modes (`UNDERGLOW_MODES`)**: Added `solid`, `pulse`, `rainbow` (continuous HSL hue cycling), and `strobe` animations driven in `PlayerCar.update(dt)`.
+  - **Per-Vehicle Save Persistence**: Added `getVehicleLivery(id)` and `setVehicleLivery(id, patch)` in `ProgressionManager` persisting all cosmetic settings independently per supercar in `localStorage`.
+* **Verification:** Automated unit tests (119/119 passing in road-riot, 380/380 passing across full monorepo) and live WebGL CDP reload verification (`scripts/verify_day23_livery.py`) confirming all 3 customized supercars persist across page reload, capturing `day23_custom_livery_showroom.png` and `day23_livery_persisted_reload.png`.
 
 ### Day 24: Economy Balancing, Daily Bounties & Season Mileage Pass
 * **Focus Area:** Economy loop in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js).

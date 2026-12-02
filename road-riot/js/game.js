@@ -409,7 +409,10 @@ class RoadRiotGame {
       garageViewAchievements: document.querySelector('#garage-view-achievements'),
       achievementsContainer: document.querySelector('#achievements-container'),
       paintSwatches: document.querySelectorAll('.paint-swatch'),
+      paintFinishBtns: document.querySelectorAll('.paint-finish-btn'),
+      liveryDecalBtns: document.querySelectorAll('.livery-decal-btn'),
       glowSwatches: document.querySelectorAll('.glow-swatch'),
+      glowModeBtns: document.querySelectorAll('.glow-mode-btn'),
 
       // Settings Modal
       settingsModal: document.querySelector('#settings-modal'),
@@ -1425,6 +1428,17 @@ class RoadRiotGame {
     return progression.getVehicleTuningSummary(targetId);
   }
 
+  getLiveryTelemetry(carId = null) {
+    const targetId = carId || (this.garageVehicleList ? this.garageVehicleList[this.garageIndex] : 'apex') || 'apex';
+    return {
+      ...progression.getVehicleLivery(targetId),
+      vehicleId: targetId,
+      playerPaintFinish: this.player.paintFinish,
+      playerLiveryDecal: this.player.liveryDecal,
+      playerUnderglowMode: this.player.underglowMode
+    };
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }
@@ -1840,8 +1854,8 @@ class RoadRiotGame {
     this.ui.paintSwatches?.forEach(swatch => {
       swatch.addEventListener('click', () => {
         const hex = parseInt(swatch.dataset.color, 16);
-        progression.data.selectedPaint = hex;
-        progression.save();
+        const targetId = this.garageVehicleList ? this.garageVehicleList[this.garageIndex] : progression.data.selectedVehicle;
+        progression.setVehicleLivery(targetId, { paint: hex });
         this.player.paintColor = hex;
         this.player.rebuildCarModel();
         this.ui.paintSwatches.forEach(s => s.classList.remove('active'));
@@ -1849,15 +1863,50 @@ class RoadRiotGame {
       });
     });
 
+    this.ui.paintFinishBtns?.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const finish = btn.dataset.finish;
+        const targetId = this.garageVehicleList ? this.garageVehicleList[this.garageIndex] : progression.data.selectedVehicle;
+        progression.setVehicleLivery(targetId, { finish });
+        this.player.paintFinish = finish;
+        this.player.rebuildCarModel();
+        this.ui.paintFinishBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    this.ui.liveryDecalBtns?.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const decal = btn.dataset.decal;
+        const targetId = this.garageVehicleList ? this.garageVehicleList[this.garageIndex] : progression.data.selectedVehicle;
+        progression.setVehicleLivery(targetId, { decal });
+        this.player.liveryDecal = decal;
+        this.player.rebuildCarModel();
+        this.ui.liveryDecalBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
     this.ui.glowSwatches?.forEach(swatch => {
       swatch.addEventListener('click', () => {
         const hex = parseInt(swatch.dataset.color, 16);
-        progression.data.selectedGlow = hex;
-        progression.save();
+        const targetId = this.garageVehicleList ? this.garageVehicleList[this.garageIndex] : progression.data.selectedVehicle;
+        progression.setVehicleLivery(targetId, { glow: hex });
         this.player.underglowColor = hex;
         if (this.player.underglowLight) this.player.underglowLight.color.setHex(hex);
         this.ui.glowSwatches.forEach(s => s.classList.remove('active'));
         swatch.classList.add('active');
+      });
+    });
+
+    this.ui.glowModeBtns?.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const glowMode = btn.dataset.glowMode;
+        const targetId = this.garageVehicleList ? this.garageVehicleList[this.garageIndex] : progression.data.selectedVehicle;
+        progression.setVehicleLivery(targetId, { glowMode });
+        this.player.underglowMode = glowMode;
+        this.ui.glowModeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
       });
     });
 
@@ -2944,14 +2993,25 @@ class RoadRiotGame {
     const isUnlocked = progression.data.unlockedVehicles.includes(carId);
     const isSelected = progression.data.selectedVehicle === carId;
 
-    // Live 3D car preview on turntable
+    // Live 3D car preview on turntable with per-vehicle Day 23 livery
+    const livery = progression.getVehicleLivery(carId);
     this.player.setVehicle(
       carId,
       progression.data.upgrades[carId] || {},
-      progression.data.selectedPaint,
-      progression.data.selectedGlow
+      livery.paint,
+      livery.glow,
+      livery
     );
     audio.setEngineProfile(car.engineProfile || 'v8');
+
+    // Sync UI swatch & pill active states for this vehicle
+    const paintHexStr = livery.paint.toString(16).padStart(6, '0');
+    const glowHexStr = livery.glow.toString(16).padStart(6, '0');
+    this.ui.paintSwatches?.forEach(s => s.classList.toggle('active', s.dataset.color === paintHexStr));
+    this.ui.paintFinishBtns?.forEach(b => b.classList.toggle('active', b.dataset.finish === livery.finish));
+    this.ui.liveryDecalBtns?.forEach(b => b.classList.toggle('active', b.dataset.decal === livery.decal));
+    this.ui.glowSwatches?.forEach(s => s.classList.toggle('active', s.dataset.color === glowHexStr));
+    this.ui.glowModeBtns?.forEach(b => b.classList.toggle('active', b.dataset.glowMode === livery.glowMode));
 
     this.ui.garageCoins.textContent = progression.data.coins.toLocaleString();
     this.ui.garageCarTitle.textContent = car.name;

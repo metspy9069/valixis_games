@@ -338,18 +338,18 @@ flowchart TD
     M6 --> M7["Day 28: Security & Economy Audit"]
 ```
 
-### Day 22: Deep Vehicle Tuning Tree & Component Upgrades
-* **Focus Area:** Tuning mechanics in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js) & [road-riot/data/cars.json](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/data/cars.json).
+### Day 22: Deep Vehicle Tuning Tree & Component Upgrades [COMPLETED]
+* **Focus Area:** Tuning mechanics in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js) & Garage Showroom UI in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Expand performance tuning categories from 4 to 6 detailed component trees:
-    1. **Powertrain & ECU**: Increases top speed and redline RPM.
-    2. **Forced Induction (Turbo / Supercharger)**: Boosts acceleration and throttle response.
-    3. **Suspension & Camber**: Improves lateral grip and reduces drift slip angle.
-    4. **Ceramic Braking & ABS**: Increases braking deceleration and mitigates thermal fade.
-    5. **Nitrous Oxide Injection (N2O)**: Expands nitro tank capacity and recharge rate.
-    6. **Lightweight Carbon Chassis**: Reduces total vehicle mass, enhancing acceleration and braking.
-  - Add visual part badges and dyno stat gains display in Showroom UI.
-* **Verification:** Verify upgrade purchase deduction, level cap enforcement (Cap: Stage 5), and stat math.
+  - **6-Category Deep Component Tuning Tree (`TUNING_CATEGORIES`)**:
+    1. **Powertrain & ECU** (`topSpeed`): `+15 KM/H / +200 RPM` per stage.
+    2. **Forced Induction (Turbo / Supercharger)** (`accel`): `+0.4 Accel / +18 HP` per stage.
+    3. **Suspension & Camber** (`handling`): `+0.3 Grip / -2.5° Slip` per stage.
+    4. **Ceramic Braking & ABS** (`braking`): `+14% Decel / -18% Thermal Fade` per stage.
+    5. **Nitrous Oxide Injection (N2O)** (`nitro`): `+12% Tank / +10% Regen` per stage.
+    6. **Lightweight Carbon Chassis** (`armor`): `-45 kg Mass / +25 HP Armor` per stage.
+  - **Stage 5 Cap & Dyno Telemetry**: Enforced Stage 5 cap across all 6 categories (30 total stages per vehicle), added `getVehicleTuningSummary()` and `window.game.getTuningTreeTelemetry()`, and wired all 6 categories into `renderGarageCarousel()`.
+* **Verification:** Automated unit tests (116/116 passing in road-riot, 368/368 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day22_tuning.py`) capturing `day22_garage_6cat_tuning.png` and `road_riot_day22_verification_telemetry.json`.
 
 ### Day 23: Custom Livery, Decals & Chassis Underglow Creator
 * **Focus Area:** Customization garage in [road-riot/js/shop.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/shop.js) and [road-riot/css/shop.css](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/css/shop.css).

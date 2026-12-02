@@ -1,5 +1,14 @@
 // Road Riot 3D - Progression, Settings, Achievements & Viral Challenge Engine
 
+export const TUNING_CATEGORIES = [
+  { key: 'topSpeed', icon: '🚀', label: 'POWERTRAIN & ECU', badge: 'ECU STAGE', dynoGain: '+15 KM/H / +200 RPM' },
+  { key: 'accel', icon: '⚡', label: 'FORCED INDUCTION', badge: 'TURBO / SC', dynoGain: '+0.4 ACCEL / +18 HP' },
+  { key: 'handling', icon: '🎯', label: 'SUSPENSION & CAMBER', badge: 'COILOVER', dynoGain: '+0.3 GRIP / -2.5° SLIP' },
+  { key: 'braking', icon: '🛑', label: 'CERAMIC BRAKING & ABS', badge: 'CARBON-CERAMIC', dynoGain: '+14% DECEL / -18% FADE' },
+  { key: 'nitro', icon: '💨', label: 'NITROUS OXIDE (N2O)', badge: 'TWIN-BOTTLE', dynoGain: '+12% TANK / +10% REGEN' },
+  { key: 'armor', icon: '🛡️', label: 'LIGHTWEIGHT CARBON CHASSIS', badge: 'MONOCOQUE', dynoGain: '-45 KG MASS / +25 HP' }
+];
+
 export const ACHIEVEMENTS = [
   { id: 'first_burnout', title: 'First Burnout', desc: 'Complete your first run on the highway.', reward: 150, icon: 'INIT' },
   { id: 'mach_speeder', title: 'Mach Speeder', desc: 'Break the speed limit and reach 280+ KM/H.', reward: 300, icon: 'MACH' },
@@ -43,16 +52,16 @@ export class ProgressionManager {
       selectedGlow: 0x00d9ff,
       unlockedVehicles: ['apex'],
       upgrades: {
-        apex: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        venom: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        phantom: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        interceptor: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        titan: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        hyperion: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        valkyrie: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        spectre: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        juggernaut: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 },
-        lmp1: { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 }
+        apex: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        venom: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        phantom: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        interceptor: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        titan: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        hyperion: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        valkyrie: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        spectre: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        juggernaut: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 },
+        lmp1: { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 }
       },
       settings: {
         masterVolume: 0.85,
@@ -150,7 +159,7 @@ export class ProgressionManager {
 
   upgradeStat(vehicleId, statName, cost) {
     if (!this.data.upgrades[vehicleId]) {
-      this.data.upgrades[vehicleId] = { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 };
+      this.data.upgrades[vehicleId] = { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 };
     }
     const currentLvl = this.data.upgrades[vehicleId][statName] || 0;
     if (currentLvl < 5 && this.data.coins >= cost) {
@@ -160,6 +169,33 @@ export class ProgressionManager {
       return true;
     }
     return false;
+  }
+
+  getVehicleTuningSummary(vehicleId) {
+    const upg = this.data.upgrades[vehicleId] || { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 };
+    return {
+      vehicleId,
+      categoriesCount: TUNING_CATEGORIES.length,
+      stages: {
+        topSpeed: upg.topSpeed || 0,
+        accel: upg.accel || 0,
+        handling: upg.handling || 0,
+        braking: upg.braking || 0,
+        nitro: upg.nitro || 0,
+        armor: upg.armor || 0
+      },
+      totalStagesInstalled: (upg.topSpeed || 0) + (upg.accel || 0) + (upg.handling || 0) + (upg.braking || 0) + (upg.nitro || 0) + (upg.armor || 0),
+      maxPossibleStages: TUNING_CATEGORIES.length * 5,
+      dynoGains: {
+        topSpeedBonusKmh: (upg.topSpeed || 0) * 15,
+        accelBonus: Number(((upg.accel || 0) * 0.4).toFixed(1)),
+        handlingBonus: Number(((upg.handling || 0) * 0.3).toFixed(1)),
+        brakingBonusPct: (upg.braking || 0) * 14,
+        nitroBonusPct: (upg.nitro || 0) * 12,
+        massReductionKg: (upg.armor || 0) * 45,
+        armorBonusHp: (upg.armor || 0) * 25
+      }
+    };
   }
 
   resetRunStats() {

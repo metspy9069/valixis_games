@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
-import { ProgressionManager, ACHIEVEMENTS } from '../js/progression.js';
+import { ProgressionManager, ACHIEVEMENTS, TUNING_CATEGORIES } from '../js/progression.js';
 import { audio } from '../js/audio.js';
 import {
   PlayerCar,
@@ -3298,6 +3298,41 @@ test('Day 21: All 5 game modes supported in Road Riot 3D multi-mode stress suite
   supportedModes.forEach(mode => {
     assert.ok(typeof mode === 'string' && mode.length > 0);
   });
+});
+
+// ============================================================================
+// Day 22: Deep Vehicle Tuning Tree & Component Upgrades Tests
+// ============================================================================
+
+test('Day 22: 6-category deep vehicle tuning tree registry and Stage 5 cap enforcement', () => {
+  assert.equal(TUNING_CATEGORIES.length, 6, 'Tuning tree must define exactly 6 component categories');
+  const expectedKeys = ['topSpeed', 'accel', 'handling', 'braking', 'nitro', 'armor'];
+  assert.deepEqual(TUNING_CATEGORIES.map(c => c.key), expectedKeys);
+
+  const pm = new ProgressionManager();
+  pm.data.coins = 50000;
+  pm.data.upgrades.apex = { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 };
+
+  expectedKeys.forEach(stat => {
+    for (let stage = 1; stage <= 5; stage++) {
+      const cost = stage * 200;
+      const before = pm.data.coins;
+      const ok = pm.upgradeStat('apex', stat, cost);
+      assert.equal(ok, true, `Upgrading ${stat} to Stage ${stage} succeeds`);
+      assert.equal(pm.data.coins, before - cost, `Coins deducted accurately (${cost} CR)`);
+    }
+    const overCap = pm.upgradeStat('apex', stat, 1200);
+    assert.equal(overCap, false, `Stage 6 upgrade on ${stat} must be blocked by Stage 5 cap`);
+  });
+
+  const summary = pm.getVehicleTuningSummary('apex');
+  assert.equal(summary.categoriesCount, 6);
+  assert.equal(summary.totalStagesInstalled, 30);
+  assert.equal(summary.maxPossibleStages, 30);
+  assert.equal(summary.dynoGains.topSpeedBonusKmh, 75);
+  assert.equal(summary.dynoGains.brakingBonusPct, 70);
+  assert.equal(summary.dynoGains.massReductionKg, 225);
+  assert.equal(summary.dynoGains.armorBonusHp, 125);
 });
 
 

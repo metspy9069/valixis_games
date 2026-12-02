@@ -1420,6 +1420,11 @@ class RoadRiotGame {
     return audio.getMixdownTelemetry();
   }
 
+  getTuningTreeTelemetry(carId = null) {
+    const targetId = carId || (this.garageVehicleList ? this.garageVehicleList[this.garageIndex] : 'apex') || 'apex';
+    return progression.getVehicleTuningSummary(targetId);
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }
@@ -3020,14 +3025,15 @@ class RoadRiotGame {
       });
     }
 
-    // Visual Performance Upgrades (Stage 0 to 5)
-    const upg = progression.data.upgrades[carId] || { topSpeed: 0, accel: 0, handling: 0, nitro: 0, armor: 0 };
+    // Visual Performance Upgrades (Day 22: 6 Component Tuning Trees, Stage 0 to 5)
+    const upg = progression.data.upgrades[carId] || { topSpeed: 0, accel: 0, handling: 0, braking: 0, nitro: 0, armor: 0 };
     const statRows = [
-      { key: 'topSpeed', icon: '🚀', label: 'TOP SPEED', base: car.baseStats.topSpeed, mult: 9, unit: 'KM/H', stepBonus: 15 },
-      { key: 'accel', icon: '⚡', label: 'ACCELERATION', base: car.baseStats.accel, mult: 0.22, unit: '/ 10', stepBonus: 0.4 },
-      { key: 'handling', icon: '🎯', label: 'HANDLING & DRIFT', base: car.baseStats.handling, mult: 0.24, unit: '/ 10', stepBonus: 0.3 },
-      { key: 'nitro', icon: '💨', label: 'NITRO CAPACITY', base: car.baseStats.nitro, mult: 1, unit: '%', stepBonus: 12 },
-      { key: 'armor', icon: '🛡️', label: 'HULL ARMOR', base: car.baseStats.armor, mult: 1, unit: 'HP', stepBonus: 25 }
+      { key: 'topSpeed', icon: '🚀', label: 'POWERTRAIN & ECU', badge: 'ECU', base: car.baseStats.topSpeed, mult: 9, unit: 'KM/H', stepBonus: 15 },
+      { key: 'accel', icon: '⚡', label: 'FORCED INDUCTION', badge: 'TURBO', base: car.baseStats.accel, mult: 0.22, unit: '/ 10', stepBonus: 0.4 },
+      { key: 'handling', icon: '🎯', label: 'SUSPENSION & CAMBER', badge: 'COILOVER', base: car.baseStats.handling, mult: 0.24, unit: '/ 10', stepBonus: 0.3 },
+      { key: 'braking', icon: '🛑', label: 'CERAMIC BRAKING & ABS', badge: 'CERAMIC', base: 100, mult: 1, unit: '%', stepBonus: 14 },
+      { key: 'nitro', icon: '💨', label: 'NITROUS OXIDE (N2O)', badge: 'N2O', base: car.baseStats.nitro, mult: 1, unit: '%', stepBonus: 12 },
+      { key: 'armor', icon: '🛡️', label: 'CARBON CHASSIS', badge: 'MONOCOQUE', base: car.baseStats.armor, mult: 1, unit: 'HP', stepBonus: 25 }
     ];
 
     let statsHtml = '';

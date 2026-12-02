@@ -10,6 +10,33 @@ export const PAINT_FINISHES = ['gloss', 'matte', 'metallic'];
 export const LIVERY_DECALS = ['none', 'stripes', 'carbon_hood', 'sponsor', 'number'];
 export const UNDERGLOW_MODES = ['solid', 'pulse', 'rainbow', 'strobe'];
 
+// Day 26: Global Radar Speed Trap & Endless Survival Leaderboards
+export const DEFAULT_SPEED_TRAP_LEADERBOARD = {
+  neon: [
+    { driver: 'Kurogane_GT', speedKmh: 368, vehicleId: 'lmp1' },
+    { driver: 'ApexValkyrie', speedKmh: 342, vehicleId: 'valkyrie' },
+    { driver: 'NeonSpectre', speedKmh: 318, vehicleId: 'spectre' }
+  ],
+  sunset: [
+    { driver: 'SolarFlare', speedKmh: 355, vehicleId: 'hyperion' },
+    { driver: 'ViperZero', speedKmh: 329, vehicleId: 'venom' }
+  ],
+  canyon: [
+    { driver: 'DustRunner', speedKmh: 348, vehicleId: 'phantom' },
+    { driver: 'Titan6x6', speedKmh: 305, vehicleId: 'juggernaut' }
+  ],
+  arctic: [
+    { driver: 'IceBreaker', speedKmh: 352, vehicleId: 'spectre' },
+    { driver: 'FrostApex', speedKmh: 324, vehicleId: 'apex' }
+  ]
+};
+
+export const DEFAULT_ENDLESS_LEADERBOARD = [
+  { driver: 'GhostRacer', distance: 18400, score: 245000, vehicleId: 'lmp1' },
+  { driver: 'ValixisPro', distance: 14200, score: 182000, vehicleId: 'hyperion' },
+  { driver: 'NightOwl', distance: 9800, score: 115000, vehicleId: 'valkyrie' }
+];
+
 // Day 24: Balanced Economy Rates, Daily Bounty Pool & 30-Tier Season Mileage Pass
 export const ECONOMY_REWARDS = {
   overtake: 10,
@@ -258,6 +285,10 @@ export class ProgressionManager {
       timeAttack: {
         bestTimes: { 2000: null, 5000: null },
         ghosts: {}
+      },
+      leaderboards: {
+        speedTrap: JSON.parse(JSON.stringify(DEFAULT_SPEED_TRAP_LEADERBOARD)),
+        endless: [...DEFAULT_ENDLESS_LEADERBOARD]
       }
     };
   }
@@ -728,10 +759,47 @@ export class ProgressionManager {
     return null;
   }
 
-  generateShareUrl(distance, score) {
+  generateShareUrl(distance, score, name = 'Rival') {
     const base = 'https://games.valixis.tech/road-riot/';
-    const name = encodeURIComponent('Rival');
-    return `${base}?challenge=${Math.floor(distance)}&score=${score}&name=${name}`;
+    const safeName = encodeURIComponent(String(name || 'Rival').slice(0, 16));
+    return `${base}?challenge=${Math.floor(distance)}&score=${Math.floor(score)}&name=${safeName}`;
+  }
+
+  recordSpeedTrapLeaderboard(biome = 'neon', speedKmh = 0, driver = 'You', vehicleId = 'apex') {
+    if (!this.data.leaderboards) {
+      this.data.leaderboards = {
+        speedTrap: JSON.parse(JSON.stringify(DEFAULT_SPEED_TRAP_LEADERBOARD)),
+        endless: [...DEFAULT_ENDLESS_LEADERBOARD]
+      };
+    }
+    const board = this.data.leaderboards.speedTrap[biome] || [];
+    board.push({ driver, speedKmh: Math.round(speedKmh), vehicleId });
+    board.sort((a, b) => b.speedKmh - a.speedKmh);
+    this.data.leaderboards.speedTrap[biome] = board.slice(0, 10);
+    this.save();
+    return this.data.leaderboards.speedTrap[biome];
+  }
+
+  recordEndlessLeaderboard(distance = 0, score = 0, driver = 'You', vehicleId = 'apex') {
+    if (!this.data.leaderboards) {
+      this.data.leaderboards = {
+        speedTrap: JSON.parse(JSON.stringify(DEFAULT_SPEED_TRAP_LEADERBOARD)),
+        endless: [...DEFAULT_ENDLESS_LEADERBOARD]
+      };
+    }
+    const board = this.data.leaderboards.endless || [];
+    board.push({ driver, distance: Math.floor(distance), score: Math.floor(score), vehicleId });
+    board.sort((a, b) => b.distance - a.distance);
+    this.data.leaderboards.endless = board.slice(0, 10);
+    this.save();
+    return this.data.leaderboards.endless;
+  }
+
+  getLeaderboardTelemetry() {
+    return this.data.leaderboards || {
+      speedTrap: DEFAULT_SPEED_TRAP_LEADERBOARD,
+      endless: DEFAULT_ENDLESS_LEADERBOARD
+    };
   }
 
   getShareText(distance, score, topSpeed) {

@@ -378,13 +378,13 @@ flowchart TD
   - **Multi-Device Conflict Resolution (`mergeCloudProfile`)**: Non-destructive merge preserving the union of unlocked vehicles/cosmetics/achievements/mileage tiers and `Math.max` across per-vehicle upgrades, scores, and distances.
 * **Verification:** Automated unit tests (126/126 passing in road-riot, 390/390 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day25_cloud_sync.py`) confirming encrypted `v2` save payload and offline sync queueing in `road_riot_day25_verification_telemetry.json`.
 
-### Day 26: Global Radar Speed Trap Leaderboards & Asymmetric Rival Challenges
-* **Focus Area:** Social and competitive backend features in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
+### Day 26: Global Radar Speed Trap Leaderboards & Asymmetric Rival Challenges [COMPLETED]
+* **Focus Area:** Social and competitive features in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js) & [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Global leaderboard for highest recorded speed through Radar Speed Traps across all 4 biomes.
-  - Endless Highway distance survival world leaderboards.
-  - Enhanced viral challenge generator: generate instant web challenge links (`?challenge=5200&name=GhostRacer`) with customized target markers rendered directly on the 3D highway.
-* **Verification:** Generate challenge link, load in clean incognito session, and confirm challenge banner triggers.
+  - **Global Radar Speed Trap Leaderboards (`recordSpeedTrapLeaderboard`)**: Top-10 sorted speed trap records across all 4 biomes (`neon`, `sunset`, `canyon`, `arctic`) recorded automatically on radar trap triggers.
+  - **Endless Highway Survival World Leaderboards (`recordEndlessLeaderboard`)**: Top-10 sorted distance & score records updated automatically on Endless run completion.
+  - **Enhanced Viral Challenge Generator (`generateShareUrl`) & 3D Highway Marker**: Generates shareable links (`?challenge=5200&score=...&name=GhostRacer`) and activates 3D target markers + challenge toast banner on load.
+* **Verification:** Automated unit tests (128/128 passing in road-riot, 398/398 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day26_leaderboards.py`) confirming `?challenge=5200&name=GhostRacer` activation and leaderboard telemetry in `road_riot_day26_verification_telemetry.json`.
 
 ### Day 27: Modular HUD, Cockpit Telemetry & Accessibility Suite
 * **Focus Area:** UI architecture in [road-riot/index.html](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/index.html) and [road-riot/css/style.css](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/css/style.css).

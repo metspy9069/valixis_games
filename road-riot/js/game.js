@@ -1460,6 +1460,17 @@ class RoadRiotGame {
     return progression.getCloudSyncTelemetry();
   }
 
+  getLeaderboardTelemetry() {
+    return progression.getLeaderboardTelemetry();
+  }
+
+  getChallengeTelemetry() {
+    return {
+      activeChallenge: this.activeChallenge || null,
+      challengeMarkerActive: Boolean(this.activeChallenge)
+    };
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }
@@ -2516,6 +2527,7 @@ class RoadRiotGame {
       setTimeout(() => this.openGarage(), 150);
     }
     const challenge = progression.getChallengeDataFromUrl();
+    this.activeChallenge = challenge || null;
     if (challenge) {
       this.world.setChallengeTarget(challenge.distance, challenge.name);
       setTimeout(() => {
@@ -2795,6 +2807,9 @@ class RoadRiotGame {
     progression.activeRunStats.distance = this.distance;
     progression.activeRunStats.score = this.score;
     progression.recordRunEnd();
+    if (this.gameMode === 'ENDLESS') {
+      progression.recordEndlessLeaderboard(this.distance, this.score, 'You', this.player.currentVehicleId);
+    }
 
     this.ui.runDist.textContent = `${Math.floor(this.distance)}m`;
     this.ui.runScore.textContent = this.score.toLocaleString();
@@ -3820,6 +3835,7 @@ class RoadRiotGame {
         }
         audio.play('speed_trap');
         const trapCr = progression.recordEconomyEvent('speedTrap', 1);
+        progression.recordSpeedTrapLeaderboard(this.world.currentBiome || 'neon', kmh, 'You', this.player.currentVehicleId);
         this.toast(`📸 RADAR SPEED TRAP: ${Math.round(kmh)} KM/H! +350 PTS (+${trapCr} CR)`, 'gold');
         this.score += 350 * this.multiplier;
         this.increaseHeat(1);

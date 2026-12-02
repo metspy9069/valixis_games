@@ -3565,6 +3565,32 @@ test('Day 25: Offline mutation queueing and seamless cloud sync on reconnect', a
   assert.equal(uploadedPayload.profileId, 'driver-uuid-777');
 });
 
+// ============================================================================
+// Day 26: Global Radar Speed Trap Leaderboards & Asymmetric Rival Challenges
+// ============================================================================
+
+test('Day 26: Global Radar Speed Trap Leaderboards across all 4 biomes & Endless Survival sorting', () => {
+  const pm = new ProgressionManager();
+  const neonBoard = pm.recordSpeedTrapLeaderboard('neon', 392, 'CyberAce', 'lmp1');
+  assert.equal(neonBoard[0].driver, 'CyberAce');
+  assert.equal(neonBoard[0].speedKmh, 392);
+
+  const endlessBoard = pm.recordEndlessLeaderboard(22500, 310000, 'CyberAce', 'lmp1');
+  assert.equal(endlessBoard[0].driver, 'CyberAce');
+  assert.equal(endlessBoard[0].distance, 22500);
+
+  const tel = pm.getLeaderboardTelemetry();
+  assert.ok(tel.speedTrap.neon && tel.speedTrap.sunset && tel.speedTrap.canyon && tel.speedTrap.arctic, 'All 4 biomes present in speed trap leaderboards');
+});
+
+test('Day 26: Enhanced viral challenge URL generator embeds distance, score, and rival name', () => {
+  const pm = new ProgressionManager();
+  const url = pm.generateShareUrl(5200, 48000, 'GhostRacer');
+  assert.ok(url.includes('challenge=5200'));
+  assert.ok(url.includes('score=48000'));
+  assert.ok(url.includes('name=GhostRacer'));
+});
+
 
 
 

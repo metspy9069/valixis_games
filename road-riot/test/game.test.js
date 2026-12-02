@@ -12,7 +12,10 @@ import {
   PAINT_PALETTE_16,
   PAINT_FINISHES,
   LIVERY_DECALS,
-  UNDERGLOW_MODES
+  UNDERGLOW_MODES,
+  ECONOMY_REWARDS,
+  DAILY_BOUNTY_POOL,
+  MILEAGE_PASS_TIERS
 } from '../js/progression.js';
 import { audio } from '../js/audio.js';
 import {
@@ -3398,6 +3401,85 @@ test('Day 23: 3D LiveryDecalLayer attachment and paint finish material parameter
   const decalLayer = player.carModel.getObjectByName('LiveryDecalLayer');
   assert.ok(decalLayer, 'LiveryDecalLayer attached to 3D carModel');
   assert.equal(decalLayer.children.length, 4, 'Dual stripes decal attaches 4 stripe meshes (2 hood + 2 roof)');
+});
+
+// ============================================================================
+// Day 24: Economy Balancing, Daily Bounties & Season Mileage Pass Tests
+// ============================================================================
+
+test('Day 24: Balanced economy income rates and podium disbursements', () => {
+  assert.equal(ECONOMY_REWARDS.overtake, 10);
+  assert.equal(ECONOMY_REWARDS.nearMiss, 25);
+  assert.equal(ECONOMY_REWARDS.speedTrap, 50);
+  assert.equal(ECONOMY_REWARDS.podium1st, 1500);
+  assert.equal(ECONOMY_REWARDS.podium2nd, 1000);
+  assert.equal(ECONOMY_REWARDS.podium3rd, 500);
+
+  const pm = new ProgressionManager();
+  pm.resetRunStats();
+  pm.recordEconomyEvent('overtake', 3); // +30
+  pm.recordEconomyEvent('nearMiss', 2); // +50
+  pm.recordEconomyEvent('speedTrap', 1); // +50
+  pm.awardPodiumBonus(1); // +1500
+  assert.equal(pm.activeRunStats.coinsEarned, 1630);
+});
+
+test('Day 24: Randomized 3-bounty daily system completion and reward claim', () => {
+  const pm = new ProgressionManager();
+  pm.checkDailyReset(true);
+  assert.equal(pm.data.dailyQuests.length, 3, 'Daily reset selects 3 bounties');
+  const uniqueIds = new Set(pm.data.dailyQuests.map(q => q.id));
+  assert.equal(uniqueIds.size, 3, 'All 3 daily bounties are distinct');
+  assert.ok(DAILY_BOUNTY_POOL.length >= 6);
+
+  // Force complete first bounty and claim
+  const first = pm.data.dailyQuests[0];
+  first.current = first.target;
+  const beforeCoins = pm.data.coins;
+  const reward = pm.claimQuest(first.id);
+  assert.equal(reward, first.reward);
+  assert.equal(first.claimed, true);
+  assert.equal(pm.data.coins, beforeCoins + reward);
+});
+
+test('Day 24: 30-Tier Season Mileage Pass unlocks cosmetics and Valixis Phantom GT', () => {
+  assert.equal(MILEAGE_PASS_TIERS.length, 30, 'Mileage pass has 30 tiers');
+  const pm = new ProgressionManager();
+  pm.data.totalMileageKm = 150;
+  pm.data.unlockedVehicles = ['apex'];
+  pm.data.claimedMileageTiers = [];
+  pm.data.unlockedCosmetics = [];
+
+  const status = pm.getMileagePassStatus();
+  assert.equal(status.currentTier, 30);
+
+  const tier5 = pm.claimMileageTier(5);
+  assert.equal(tier5.rewardValue, 'chrome_gold');
+  assert.ok(pm.data.unlockedCosmetics.includes('chrome_gold'));
+
+  const tier10 = pm.claimMileageTier(10);
+  assert.equal(tier10.rewardValue, 'forged_carbon');
+  assert.ok(pm.data.unlockedCosmetics.includes('forged_carbon'));
+
+  const tier30 = pm.claimMileageTier(30);
+  assert.equal(tier30.rewardValue, 'phantom');
+  assert.ok(pm.data.unlockedVehicles.includes('phantom'), 'Tier 30 unlocks Valixis Phantom GT');
+});
+
+test('Day 24: Offline credit reward banking based on elapsed real-world hours (capped 24h)', () => {
+  const pm = new ProgressionManager();
+  const baseTime = 1700000000000;
+  pm.data.lastActiveTimestamp = baseTime;
+  pm.data.coins = 500;
+
+  // 5 hours offline -> 5 * 120 = 600 CR
+  const bank5h = pm.calculateOfflineBank(baseTime + 5 * 3600000);
+  assert.equal(bank5h.bankedCredits, 600);
+
+  // 48 hours offline -> capped at 24h * 120 = 2880 CR
+  const claimed = pm.claimOfflineBank(baseTime + 48 * 3600000);
+  assert.equal(claimed, 2880);
+  assert.equal(pm.data.coins, 3380);
 });
 
 

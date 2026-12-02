@@ -10,6 +10,53 @@ export const PAINT_FINISHES = ['gloss', 'matte', 'metallic'];
 export const LIVERY_DECALS = ['none', 'stripes', 'carbon_hood', 'sponsor', 'number'];
 export const UNDERGLOW_MODES = ['solid', 'pulse', 'rainbow', 'strobe'];
 
+// Day 24: Balanced Economy Rates, Daily Bounty Pool & 30-Tier Season Mileage Pass
+export const ECONOMY_REWARDS = {
+  overtake: 10,
+  nearMiss: 25,
+  speedTrap: 50,
+  podium1st: 1500,
+  podium2nd: 1000,
+  podium3rd: 500
+};
+
+export const DAILY_BOUNTY_POOL = [
+  { id: 'slingshot', desc: 'Execute 5 Slingshot Catapults', target: 5, reward: 450 },
+  { id: 'top_speed', desc: 'Reach 350 KM/H in Midnight', target: 350, reward: 500 },
+  { id: 'near_miss', desc: 'Score 15 Near Misses', target: 15, reward: 400 },
+  { id: 'overtake', desc: 'Execute 20 Clean Overtakes', target: 20, reward: 350 },
+  { id: 'speed_trap', desc: 'Trigger 3 Speed Traps', target: 3, reward: 400 },
+  { id: 'distance', desc: 'Drive 5,000m in a single run', target: 5000, reward: 550 }
+];
+
+export const MILEAGE_PASS_TIERS = Array.from({ length: 30 }, (_, idx) => {
+  const tier = idx + 1;
+  const requiredKm = tier * 5;
+  let rewardType = 'credits';
+  let rewardValue = 250 + tier * 50;
+  let rewardLabel = `+${rewardValue} CR`;
+
+  if (tier === 5) {
+    rewardType = 'paint';
+    rewardValue = 'chrome_gold';
+    rewardLabel = 'Exclusive Paint: Chrome Gold';
+  } else if (tier === 10) {
+    rewardType = 'rims';
+    rewardValue = 'forged_carbon';
+    rewardLabel = 'Exclusive Rims: Forged Carbon';
+  } else if (tier === 20) {
+    rewardType = 'paint';
+    rewardValue = 'cyber_iridescent';
+    rewardLabel = 'Exclusive Paint: Cyber Iridescent';
+  } else if (tier === 30) {
+    rewardType = 'vehicle';
+    rewardValue = 'phantom';
+    rewardLabel = 'Legendary Supercar: Valixis Phantom GT';
+  }
+
+  return { tier, requiredKm, rewardType, rewardValue, rewardLabel };
+});
+
 export const TUNING_CATEGORIES = [
   { key: 'topSpeed', icon: '🚀', label: 'POWERTRAIN & ECU', badge: 'ECU STAGE', dynoGain: '+15 KM/H / +200 RPM' },
   { key: 'accel', icon: '⚡', label: 'FORCED INDUCTION', badge: 'TURBO / SC', dynoGain: '+0.4 ACCEL / +18 HP' },
@@ -88,6 +135,10 @@ export class ProgressionManager {
         graphicsQuality: 'high' // 'high', 'med', 'low'
       },
       unlockedAchievements: [],
+      totalMileageKm: 0,
+      claimedMileageTiers: [],
+      unlockedCosmetics: [],
+      lastActiveTimestamp: Date.now(),
       lastDailyDate: '',
       dailyQuests: [
         { id: 'near_miss', desc: 'Pull off 8 Near Misses', target: 8, current: 0, reward: 300, claimed: false },
@@ -125,6 +176,10 @@ export class ProgressionManager {
           settings: { ...def.settings, ...(parsed.settings || {}) },
           upgrades: { ...def.upgrades, ...(parsed.upgrades || {}) },
           liveries: { ...(parsed.liveries || {}) },
+          claimedMileageTiers: Array.isArray(parsed.claimedMileageTiers) ? parsed.claimedMileageTiers : [],
+          unlockedCosmetics: Array.isArray(parsed.unlockedCosmetics) ? parsed.unlockedCosmetics : [],
+          totalMileageKm: typeof parsed.totalMileageKm === 'number' ? parsed.totalMileageKm : 0,
+          lastActiveTimestamp: typeof parsed.lastActiveTimestamp === 'number' ? parsed.lastActiveTimestamp : Date.now(),
           timeAttack: {
             bestTimes: { ...(def.timeAttack.bestTimes), ...(parsed.timeAttack?.bestTimes || {}) },
             ghosts: { ...(def.timeAttack.ghosts), ...(parsed.timeAttack?.ghosts || {}) }
@@ -145,15 +200,24 @@ export class ProgressionManager {
     } catch (e) {}
   }
 
-  checkDailyReset() {
+  checkDailyReset(forceRandom = false) {
     const today = new Date().toISOString().slice(0, 10);
-    if (this.data.lastDailyDate !== today) {
+    if (this.data.lastDailyDate !== today || forceRandom) {
       this.data.lastDailyDate = today;
-      this.data.dailyQuests = [
-        { id: 'near_miss', desc: 'Pull off 10 Near Misses', target: 10, current: 0, reward: 350, claimed: false },
-        { id: 'coins', desc: 'Collect 40 Gold Coins', target: 40, current: 0, reward: 300, claimed: false },
-        { id: 'distance', desc: 'Survive 4,000m on the Highway', target: 4000, current: 0, reward: 500, claimed: false }
-      ];
+      const pool = [...DAILY_BOUNTY_POOL];
+      // Fisher-Yates shuffle to pick 3 randomized daily objectives
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      this.data.dailyQuests = pool.slice(0, 3).map(b => ({
+        id: b.id,
+        desc: b.desc,
+        target: b.target,
+        current: 0,
+        reward: b.reward,
+        claimed: false
+      }));
       this.save();
     }
   }
@@ -249,6 +313,9 @@ export class ProgressionManager {
       score: 0,
       topSpeed: 0,
       nearMisses: 0,
+      overtakes: 0,
+      speedTraps: 0,
+      slingshots: 0,
       combos: 0,
       coinsEarned: 0,
       vehiclesDestroyed: 0,
@@ -258,10 +325,34 @@ export class ProgressionManager {
     };
   }
 
+  recordEconomyEvent(eventType, count = 1) {
+    const rate = ECONOMY_REWARDS[eventType] || 0;
+    const earned = rate * count;
+    if (earned > 0) {
+      this.activeRunStats.coinsEarned += earned;
+    }
+    if (eventType === 'overtake') this.activeRunStats.overtakes = (this.activeRunStats.overtakes || 0) + count;
+    if (eventType === 'nearMiss') this.activeRunStats.nearMisses += count;
+    if (eventType === 'speedTrap') this.activeRunStats.speedTraps = (this.activeRunStats.speedTraps || 0) + count;
+    return earned;
+  }
+
+  awardPodiumBonus(rank = 1) {
+    let bonus = 0;
+    if (rank === 1) bonus = ECONOMY_REWARDS.podium1st;
+    else if (rank === 2) bonus = ECONOMY_REWARDS.podium2nd;
+    else if (rank === 3) bonus = ECONOMY_REWARDS.podium3rd;
+    if (bonus > 0) {
+      this.activeRunStats.coinsEarned += bonus;
+    }
+    return bonus;
+  }
+
   recordRunEnd() {
     const s = this.activeRunStats;
     this.data.totalRuns++;
     this.data.coins += s.coinsEarned;
+    this.data.totalMileageKm = Number(((this.data.totalMileageKm || 0) + (s.distance || 0) / 1000).toFixed(3));
 
     if (s.score > this.data.highScore) {
       this.data.highScore = s.score;
@@ -273,17 +364,87 @@ export class ProgressionManager {
       this.data.bestTopSpeed = Math.floor(s.topSpeed);
     }
 
-    // Check Daily Quests
+    // Check Daily Bounties
     this.data.dailyQuests.forEach(q => {
-      if (q.id === 'near_miss') q.current = Math.min(q.target, q.current + s.nearMisses);
-      if (q.id === 'coins') q.current = Math.min(q.target, q.current + s.coinsEarned);
-      if (q.id === 'distance') q.current = Math.max(q.current, Math.min(q.target, Math.floor(s.distance)));
-      if (q.id === 'top_speed') q.current = Math.max(q.current, Math.min(q.target, Math.floor(s.topSpeed)));
+      if (q.id === 'near_miss') q.current = Math.min(q.target, q.current + (s.nearMisses || 0));
+      if (q.id === 'overtake') q.current = Math.min(q.target, q.current + (s.overtakes || 0));
+      if (q.id === 'speed_trap') q.current = Math.min(q.target, q.current + (s.speedTraps || 0));
+      if (q.id === 'slingshot') q.current = Math.min(q.target, q.current + (s.slingshots || 0));
+      if (q.id === 'coins') q.current = Math.min(q.target, q.current + (s.coinsEarned || 0));
+      if (q.id === 'distance') q.current = Math.max(q.current, Math.min(q.target, Math.floor(s.distance || 0)));
+      if (q.id === 'top_speed') q.current = Math.max(q.current, Math.min(q.target, Math.floor(s.topSpeed || 0)));
     });
 
     // Check Achievements on run finish
     this.checkAchievements();
+    this.data.lastActiveTimestamp = Date.now();
     this.save();
+  }
+
+  getMileagePassStatus() {
+    const km = this.data.totalMileageKm || 0;
+    const claimed = this.data.claimedMileageTiers || [];
+    const unlockedTiers = MILEAGE_PASS_TIERS.filter(t => km >= t.requiredKm).map(t => t.tier);
+    const currentTier = unlockedTiers.length;
+    const nextTierObj = MILEAGE_PASS_TIERS.find(t => km < t.requiredKm) || null;
+    return {
+      totalMileageKm: km,
+      currentTier,
+      maxTier: 30,
+      unlockedTiers,
+      claimedTiers: claimed,
+      nextTierRequiredKm: nextTierObj ? nextTierObj.requiredKm : 150
+    };
+  }
+
+  claimMileageTier(tierNumber) {
+    const tierObj = MILEAGE_PASS_TIERS.find(t => t.tier === tierNumber);
+    if (!tierObj) return null;
+    const km = this.data.totalMileageKm || 0;
+    if (km < tierObj.requiredKm) return null;
+    if (!this.data.claimedMileageTiers) this.data.claimedMileageTiers = [];
+    if (this.data.claimedMileageTiers.includes(tierNumber)) return null;
+
+    this.data.claimedMileageTiers.push(tierNumber);
+    if (tierObj.rewardType === 'credits') {
+      this.data.coins += tierObj.rewardValue;
+    } else if (tierObj.rewardType === 'paint' || tierObj.rewardType === 'rims') {
+      if (!this.data.unlockedCosmetics) this.data.unlockedCosmetics = [];
+      if (!this.data.unlockedCosmetics.includes(tierObj.rewardValue)) {
+        this.data.unlockedCosmetics.push(tierObj.rewardValue);
+      }
+    } else if (tierObj.rewardType === 'vehicle') {
+      if (!this.data.unlockedVehicles.includes(tierObj.rewardValue)) {
+        this.data.unlockedVehicles.push(tierObj.rewardValue);
+      } else {
+        this.data.coins += 5000;
+      }
+    }
+    this.save();
+    return tierObj;
+  }
+
+  calculateOfflineBank(nowMs = Date.now()) {
+    const lastMs = this.data.lastActiveTimestamp || nowMs;
+    const elapsedHours = Math.max(0, (nowMs - lastMs) / 3600000);
+    const cappedHours = Math.min(24, elapsedHours);
+    const ratePerHour = 120;
+    return {
+      elapsedHours: Number(elapsedHours.toFixed(2)),
+      cappedHours: Number(cappedHours.toFixed(2)),
+      ratePerHour,
+      bankedCredits: Math.floor(cappedHours * ratePerHour)
+    };
+  }
+
+  claimOfflineBank(nowMs = Date.now()) {
+    const info = this.calculateOfflineBank(nowMs);
+    if (info.bankedCredits > 0) {
+      this.data.coins += info.bankedCredits;
+      this.data.lastActiveTimestamp = nowMs;
+      this.save();
+    }
+    return info.bankedCredits;
   }
 
   checkAchievements() {

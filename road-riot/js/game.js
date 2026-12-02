@@ -1439,6 +1439,17 @@ class RoadRiotGame {
     };
   }
 
+  getEconomyTelemetry() {
+    return {
+      coins: progression.data.coins,
+      dailyBounties: progression.data.dailyQuests,
+      mileagePass: progression.getMileagePassStatus(),
+      offlineBank: progression.calculateOfflineBank(),
+      unlockedVehicles: progression.data.unlockedVehicles,
+      unlockedCosmetics: progression.data.unlockedCosmetics || []
+    };
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }

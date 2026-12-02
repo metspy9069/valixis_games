@@ -360,14 +360,14 @@ flowchart TD
   - **Per-Vehicle Save Persistence**: Added `getVehicleLivery(id)` and `setVehicleLivery(id, patch)` in `ProgressionManager` persisting all cosmetic settings independently per supercar in `localStorage`.
 * **Verification:** Automated unit tests (119/119 passing in road-riot, 380/380 passing across full monorepo) and live WebGL CDP reload verification (`scripts/verify_day23_livery.py`) confirming all 3 customized supercars persist across page reload, capturing `day23_custom_livery_showroom.png` and `day23_livery_persisted_reload.png`.
 
-### Day 24: Economy Balancing, Daily Bounties & Season Mileage Pass
-* **Focus Area:** Economy loop in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js).
+### Day 24: Economy Balancing, Daily Bounties & Season Mileage Pass [COMPLETED]
+* **Focus Area:** Economy loop in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js) & telemetry in [road-riot/js/game.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/game.js).
 * **Features & Fixes:**
-  - Balance coin income rates: overtakes (+10 CR), near misses (+25 CR), speed traps (+50 CR), race podiums (+500–1,500 CR).
-  - Implement daily bounty system: 3 randomized daily objectives (e.g. "Execute 5 Slingshot Catapults", "Reach 350 KM/H in Midnight", "Score 15 Near Misses").
-  - Add 30-Tier Mileage Reward Track: cumulative highway kilometers unlock exclusive paint textures, wheel rims, and the legendary *Valixis Phantom GT* supercar.
-  - Implement offline credit reward banking based on elapsed real-world time.
-* **Verification:** Verify daily bounty completion state and coin reward disbursement.
+  - **Balanced Coin Income Rates (`ECONOMY_REWARDS`)**: Calibrated `overtake: +10 CR`, `nearMiss: +25 CR`, `speedTrap: +50 CR`, and podium bonuses (`+1,500 CR` 1st, `+1,000 CR` 2nd, `+500 CR` 3rd) via `recordEconomyEvent()` and `awardPodiumBonus()`.
+  - **Randomized Daily Bounty System (`DAILY_BOUNTY_POOL`)**: Fisher-Yates shuffled 3 randomized daily objectives per day (e.g., *Execute 5 Slingshot Catapults*, *Reach 350 KM/H in Midnight*, *Score 15 Near Misses*, *Execute 20 Clean Overtakes*, *Trigger 3 Speed Traps*) with automatic progression in `recordRunEnd()`.
+  - **30-Tier Season Mileage Pass (`MILEAGE_PASS_TIERS`)**: Cumulative highway kilometers (5 km to 150 km) unlock exclusive paint finishes (`chrome_gold`, `cyber_iridescent`), wheel rims (`forged_carbon`), credit bundles, and the legendary **Valixis Phantom GT** (`phantom`) at Tier 30.
+  - **Offline Credit Reward Banking**: Implemented `calculateOfflineBank()` and `claimOfflineBank()` accruing `120 CR / hour` (capped at 24h = 2,880 CR) based on elapsed real-world time.
+* **Verification:** Automated unit tests (123/123 passing in road-riot, 387/387 passing across full monorepo) and live WebGL CDP verification (`scripts/verify_day24_economy.py`) capturing `day24_economy_bounties_garage.png` and `road_riot_day24_verification_telemetry.json`.
 
 ### Day 25: Cloud Save Sync & Multi-Device Profile Continuity
 * **Focus Area:** Cloud infrastructure and local persistence in [road-riot/js/progression.js](file:///c:/Users/nagas/Documents/Games/VALIXIS_GAMES/road-riot/js/progression.js).

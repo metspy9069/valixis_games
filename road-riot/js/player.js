@@ -1465,11 +1465,23 @@ export class PlayerCar {
     cockpitGroup.add(steerWheel);
     group.add(cockpitGroup);
 
-    // 4. Side Skirts & Rear Carbon Diffuser
+    // 4. Side Skirts, Sculpted Aero Intakes & Rear Carbon Diffuser
     [-1.15, 1.15].forEach(x => {
       const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 2.8), carbonMat);
       skirt.position.set(x, 0.25, 0.1);
       group.add(skirt);
+
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.95), carbonMat);
+      intake.position.set(x * 1.02, 0.56, 0.65);
+      group.add(intake);
+    });
+
+    // Dual Chrome Exhaust Tips
+    [-0.45, 0.45].forEach(x => {
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10), chromeMat);
+      exhaust.rotation.x = Math.PI / 2;
+      exhaust.position.set(x, 0.28, 2.48);
+      group.add(exhaust);
     });
 
     const diffuser = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.6), carbonMat);

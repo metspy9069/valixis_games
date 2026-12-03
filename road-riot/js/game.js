@@ -1616,13 +1616,15 @@ class RoadRiotGame {
       this.renderer.setPixelRatio(1.0);
       this.bloomEnabled = false;
     } else if (quality === 'med') {
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.BasicShadowMap;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+      this.renderer.shadowMap.enabled = false;
+      this.renderer.setPixelRatio(1.0);
       this.bloomEnabled = false;
     } else {
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.BasicShadowMap;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+      this.bloomEnabled = false; // Direct renderer.render() for maximum FPS
+    }
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
       this.bloomEnabled = true;
       if (this.bloomPass) this.bloomPass.strength = 0.42;
@@ -3926,6 +3928,14 @@ class RoadRiotGame {
         this.ui.draftingContainer.classList.add('hidden');
       }
       audio.updateDraftingVortex(this.draftCharge);
+    }
+
+    // Stage Finish Line for ENDLESS (5,000m) so players bank credits & upgrade in Garage
+    if (this.gameMode === 'ENDLESS' && this.distance >= 5000) {
+      progression.awardPodiumBonus(1);
+      this.toast('🏁 STAGE COMPLETE! +1,500 CR BONUS!', 'gold');
+      this.gameOver(true, true);
+      return;
     }
 
     // Radar Speed Trap Checks

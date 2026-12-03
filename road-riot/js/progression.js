@@ -814,12 +814,13 @@ export class ProgressionManager {
     return null;
   }
 
-  generateShareUrl(distance, score, name = 'Rival') {
+  generateShareUrl(distance, score, name = 'Rival', vehicleId = 'apex') {
     const base = 'https://games.valixis.tech/road-riot/';
     const safeName = encodeURIComponent(sanitizeProfileHandle(name));
     const safeDist = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxDistanceMetersPerRun, Math.floor(Number(distance) || 0)));
     const safeScore = Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxScorePerRun, Math.floor(Number(score) || 0)));
-    return `${base}?challenge=${safeDist}&score=${safeScore}&name=${safeName}`;
+    const safeCar = encodeURIComponent(String(vehicleId || 'apex').slice(0, 16));
+    return `${base}?challenge=${safeDist}&score=${safeScore}&name=${safeName}&car=${safeCar}`;
   }
 
   recordSpeedTrapLeaderboard(biome = 'neon', speedKmh = 0, driver = 'You', vehicleId = 'apex') {

@@ -438,6 +438,7 @@ class RoadRiotGame {
       selectColorblindMode: document.querySelector('#select-colorblind-mode'),
       sliderScreenShake: document.querySelector('#slider-screen-shake'),
       toggleMotionBlur: document.querySelector('#toggle-motion-blur'),
+      btnCloudSyncNow: document.querySelector('#btn-cloud-sync-now'),
 
       // Pause Modal
       pauseModal: document.querySelector('#pause-modal'),
@@ -2034,6 +2035,10 @@ class RoadRiotGame {
       progression.save();
       this.applyHudAccessibilitySettings();
     });
+    this.ui.btnCloudSyncNow?.addEventListener('click', async () => {
+      const res = await progression.syncToCloud('manual');
+      this.toast(res.synced ? 'CLOUD PROFILE SYNCED!' : 'SAVED LOCALLY (OFFLINE QUEUED)', res.synced ? 'green' : 'cyan');
+    });
 
     this.ui.sliderVolEngine?.addEventListener('input', e => {
       const v = parseFloat(e.target.value);
@@ -3314,12 +3319,26 @@ class RoadRiotGame {
       </div>
     `;
 
+    // Day 26: Global Speed Trap & Endless Leaderboards Panel
+    const lb = progression.getLeaderboardTelemetry();
+    const topNeon = (lb.speedTrap?.neon || []).slice(0, 3).map((e, i) => `<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>#${i + 1} ${e.driver}</span><span style="color:#00d9ff;">${e.speedKmh} KM/H</span></div>`).join('');
+    const topEndless = (lb.endless || []).slice(0, 3).map((e, i) => `<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>#${i + 1} ${e.driver}</span><span style="color:#ffb800;">${e.distance.toLocaleString()}m</span></div>`).join('');
+    const leaderboardHtml = `
+      <div id="leaderboards-panel" style="margin-top:12px; padding:12px; background:rgba(0,0,0,0.35); border-radius:10px; border:1px solid rgba(0,217,255,0.2); font-family:var(--font-mono); font-size:10px; color:#e2e8f0;">
+        <div style="font-weight:800; color:#00d9ff; letter-spacing:1.2px; margin-bottom:6px;">GLOBAL LEADERBOARDS (NEON TRAP / ENDLESS)</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>${topNeon}</div>
+          <div>${topEndless}</div>
+        </div>
+      </div>
+    `;
+
     this.ui.garageStatsList.innerHTML = statsHtml;
     const careerContainer = this.ui.garageCareerList || this.ui.garageStatsList;
     if (this.ui.garageCareerList) {
-      this.ui.garageCareerList.innerHTML = questsHtml + mileageHtml;
+      this.ui.garageCareerList.innerHTML = questsHtml + mileageHtml + leaderboardHtml;
     } else {
-      this.ui.garageStatsList.innerHTML = statsHtml + questsHtml + mileageHtml;
+      this.ui.garageStatsList.innerHTML = statsHtml + questsHtml + mileageHtml + leaderboardHtml;
     }
 
     // Equip / Unlock Button

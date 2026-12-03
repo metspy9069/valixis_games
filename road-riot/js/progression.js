@@ -305,7 +305,7 @@ export class ProgressionManager {
         steeringSensitivity: 1.0,
         counterSteerAssist: 1.0,
         mouseSteerEnabled: false,
-        touchControlMode: 'joystick',
+        touchControlMode: 'buttons',
         hapticFeedbackEnabled: true,
         gamepadRumbleEnabled: true,
         graphicsQuality: 'high', // 'high', 'med', 'low'

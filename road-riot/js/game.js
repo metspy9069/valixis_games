@@ -1545,12 +1545,12 @@ class RoadRiotGame {
     audio.setMusicVolume(s.musicVolume);
 
     if (this.ui.toggleTouchMode) {
-      const mode = s.touchControlMode || 'joystick';
+      const mode = s.touchControlMode || 'buttons';
       this.ui.toggleTouchMode.textContent = mode.toUpperCase();
       this.ui.toggleTouchMode.classList.toggle('active', mode === 'joystick');
     }
     if (this.ui.mobileControls) {
-      const mode = s.touchControlMode || 'joystick';
+      const mode = s.touchControlMode || 'buttons';
       this.ui.mobileControls.classList.toggle('joystick-mode', mode === 'joystick');
       this.ui.mobileControls.classList.toggle('buttons-mode', mode !== 'joystick');
     }
@@ -2092,7 +2092,7 @@ class RoadRiotGame {
     });
 
     this.ui.toggleTouchMode?.addEventListener('click', () => {
-      const current = progression.data.settings.touchControlMode || 'joystick';
+      const current = progression.data.settings.touchControlMode || 'buttons';
       const next = current === 'joystick' ? 'buttons' : 'joystick';
       progression.data.settings.touchControlMode = next;
       this.ui.toggleTouchMode.textContent = next.toUpperCase();
@@ -5512,7 +5512,7 @@ class RoadRiotGame {
 
   getInputTelemetry() {
     return {
-      touchControlMode: progression.data.settings.touchControlMode || 'joystick',
+      touchControlMode: progression.data.settings.touchControlMode || 'buttons',
       hapticFeedbackEnabled: progression.data.settings.hapticFeedbackEnabled !== false,
       gamepadRumbleEnabled: Boolean(progression.data.settings.gamepadRumbleEnabled),
       joystick: { ...this.touchTracker.joystick },

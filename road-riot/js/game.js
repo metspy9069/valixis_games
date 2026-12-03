@@ -1516,6 +1516,17 @@ class RoadRiotGame {
     };
   }
 
+  getPerformanceTelemetry() {
+    const info = this.renderer ? this.renderer.info : { render: { calls: 0, triangles: 0 } };
+    return {
+      pixelRatio: this.renderer ? this.renderer.getPixelRatio() : 1,
+      drawCalls: info.render ? info.render.calls : 0,
+      triangles: info.render ? info.render.triangles : 0,
+      domThrottleHz: 20,
+      shadowMapEnabled: this.renderer ? this.renderer.shadowMap.enabled : false
+    };
+  }
+
   buildTurntableMesh() {
     return buildShowroomTurntableMesh(this.isMobileDevice);
   }

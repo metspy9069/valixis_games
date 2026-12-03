@@ -2,9 +2,17 @@
 <html lang="en">
 <head>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
-  <!-- Adsterra Popunder & Social Bar -->
-  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
-  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <!-- Adsterra Popunder & Social Bar (Production only; skipped on localhost) -->
+  <script>
+    if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      ['https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2', 'https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd'].forEach(function (src) {
+        var s = document.createElement('script');
+        s.dataset.cfasync = 'false';
+        s.src = src;
+        document.head.appendChild(s);
+      });
+    }
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Road Riot 3D | VALIXIS Games</title>
@@ -153,7 +161,7 @@
         <!-- Day 19: Elimination Survival HUD Badges -->
         <div id="hud-elimination-box" class="glass-panel hud-stat-box elimination-badge hidden" style="border-color: rgba(255, 102, 0, 0.7); background: rgba(255, 102, 0, 0.12); min-width: 145px;">
           <div class="hud-stat-label" style="display: flex; justify-content: space-between;">
-            <span>💣 ELIMINATION</span>
+            <span>💣 ELIMINATION </span>
             <span id="hud-elimination-survivors" style="color: #ff9100; font-weight: bold;">8/8 LEFT</span>
           </div>
           <div class="hud-stat-value" style="color: #ff3b30; font-family: monospace; display: flex; align-items: baseline; justify-content: space-between;">
@@ -638,7 +646,7 @@
     <div id="garage-car-dock" class="garage-car-dock glass-panel">
       <div class="dock-header">
         <div class="dock-title-group">
-          <span class="dock-title">SHOWROOM ROSTER &bull; 6 HIGH-PERFORMANCE SUPERCARS</span>
+          <span class="dock-title">SHOWROOM ROSTER &bull; 10 HIGH-PERFORMANCE SUPERCARS</span>
           <span class="dock-hint">CLICK TO PREVIEW &bull; ARROWS TO NAVIGATE</span>
         </div>
         <div class="dock-nav">
@@ -936,6 +944,7 @@
         <button id="pause-resume-btn" class="btn-primary" style="width:100%; max-width:280px;">RESUME RACE</button>
         <button id="pause-restart-btn" class="btn-secondary" style="width:100%; max-width:280px;">RESTART RUN</button>
         <button id="pause-settings-btn" class="btn-secondary" style="width:100%; max-width:280px;">SETTINGS</button>
+        <button id="pause-menu-btn" class="btn-secondary" style="width:100%; max-width:280px;">MAIN MENU</button>
         <a href="../" class="btn-secondary" style="width:100%; max-width:280px; text-decoration:none;">&larr; EXIT TO ARCADE HUB</a>
       </div>
     </div>
@@ -1011,6 +1020,7 @@
       <div class="modal-footer">
         <a href="../" class="btn-secondary" style="text-decoration:none;">&larr; ARCADE HUB</a>
         <div style="display:flex; gap:10px;">
+          <button id="gameover-menu-btn" class="btn-secondary">MAIN MENU</button>
           <button id="gameover-garage-btn" class="btn-secondary">SHOWROOM</button>
           <button id="restart-btn" class="btn-primary">RACE AGAIN</button>
         </div>

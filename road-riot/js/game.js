@@ -1625,10 +1625,6 @@ class RoadRiotGame {
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
       this.bloomEnabled = false; // Direct renderer.render() for maximum FPS
     }
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-      this.bloomEnabled = true;
-      if (this.bloomPass) this.bloomPass.strength = 0.42;
-    }
   }
 
   bindShopEvents() {
@@ -1865,6 +1861,22 @@ class RoadRiotGame {
     this.ui.settingsBtn?.addEventListener('click', () => this.openSettings());
     this.ui.menuSettingsBtn?.addEventListener('click', () => this.openSettings());
     this.ui.pauseSettingsBtn?.addEventListener('click', () => this.openSettings());
+    document.querySelector('#pause-menu-btn')?.addEventListener('click', () => {
+      this.ui.pauseModal?.classList.add('hidden');
+      this.ui.hud?.classList.add('hidden');
+      this.state = 'MENU';
+      this.ui.menuModal?.classList.remove('hidden');
+      audio.stopEngine();
+      audio.stopMusic();
+    });
+    document.querySelector('#gameover-menu-btn')?.addEventListener('click', () => {
+      this.ui.gameoverModal?.classList.add('hidden');
+      this.ui.hud?.classList.add('hidden');
+      this.state = 'MENU';
+      this.ui.menuModal?.classList.remove('hidden');
+      audio.stopEngine();
+      audio.stopMusic();
+    });
     this.ui.settingsCloseBtn?.addEventListener('click', () => this.closeSettings());
 
     // Menu Spatial 3D Showcase & Quick Switchers
@@ -4244,7 +4256,7 @@ class RoadRiotGame {
             }
             this.showDamageOverlay();
             const vehicleName = v.isTanker ? 'CHEMICAL TANKER' : (v.isTruck ? 'HEAVY TRUCK' : (v.isPolice ? 'POLICE INTERCEPTOR' : 'TRAFFIC CAR'));
-            this.toast(`${severityTag} (${vehicleName} &bull; ${Math.round(relKmh)} KM/H) &bull; -${actualDmg}% HULL`, toastColor);
+            this.toast(`${severityTag} (${vehicleName} • ${Math.round(relKmh)} KM/H) • -${actualDmg}% HULL`, toastColor);
 
             if (this.player.hull <= 0) {
               this.gameOver(false, false);

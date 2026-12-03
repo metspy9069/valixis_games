@@ -2420,6 +2420,17 @@ html, body {
   right: 20px !important;
 }
 
+/* Day 30 Playtest Polish: Biome active contrast & HUD wrap */
+.biome-pill.active .biome-code {
+  color: #061220 !important;
+  opacity: 0.9;
+}
+
+.hud-top-bar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Daily Quests List */
 .quests-card {
   background: rgba(0, 20, 36, 0.45);

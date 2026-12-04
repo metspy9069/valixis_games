@@ -1139,12 +1139,7 @@ window.addEventListener('keydown', (e) => {
 
   if (k === 'Escape') {
     if (photo.active) { togglePhoto(); return; }
-    if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) { closeShop(); return; }
+    if (game.shopOpen) { closeShop(); return; }
     if (game.running && !game.paused && !game.over) {
       pauseGame();
       // The pointer lock is about to be released by the browser; the unlock
@@ -1304,21 +1299,6 @@ document.addEventListener('mousemove', (e) => {
     const my = e.movementY || 0;
     photo.yaw -= mx * 0.0022 * settings.sensitivity;
     photo.pitch = Math.max(-1.45, Math.min(1.45, photo.pitch + (settings.invertY ? my : -my) * 0.0022 * settings.sensitivity));
-    return;
-  }
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
     return;
   }
   if (!game.running || game.paused || game.over) return;
@@ -1922,21 +1902,6 @@ function damageFalloff(def, distance) {
 // so the close-range answer never disappears mid-fight.
 let wornMeleeHintUntil = 0;
 function swingMelee() {
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
-    return;
-  }
   if (!game.running || game.paused || game.over) return;
   if (ammo.meleeCooldown > 0) return;
   if (interruptReloadState(ammo)) updateAmmoHud();
@@ -2017,21 +1982,6 @@ function swingMelee() {
 
 /** Defensive shove / kick (`Space + Right Click`): pushes back closing zombies. */
 function defensiveShove() {
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
-    return;
-  }
   if (!game.running || game.paused || game.over) return;
   if (ammo.shoveCooldown > 0 || player.stamina < 12) return;
   if (interruptReloadState(ammo)) updateAmmoHud();
@@ -2531,21 +2481,6 @@ function cycleTrap(direction = 1) {
 }
 
 function deployCurrentTrap() {
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
-    return;
-  }
   if (!game.running || game.paused || game.over) return;
   const activeType = player.activeTrap || 'claymore';
   const count = (player.traps && player.traps[activeType]) || 0;
@@ -2599,21 +2534,6 @@ function deployCurrentTrap() {
 }
 
 function startCookingThrowable() {
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
-    return;
-  }
   if (!game.running || game.paused || game.over) return;
   const activeType = player.activeThrowable || 'frag';
   const count = player.throwables ? (player.throwables[activeType] || 0) : player.grenades;
@@ -2645,21 +2565,6 @@ function releaseCookedThrowable() {
 }
 
 function throwGrenade(forcedType = null) {
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
-    return;
-  }
   if (!game.running || game.paused || game.over) return;
   const activeType = forcedType || player.activeThrowable || 'frag';
   const count = player.throwables ? (player.throwables[activeType] || 0) : player.grenades;
@@ -3741,21 +3646,6 @@ function updatePickups(dt) {
 
 // ---------------------------------------------------------------- player
 function damagePlayer(amount, from) {
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
-    return;
-  }
   if (!game.running || game.paused || game.over) return;
   if (amount <= 0) return;
   // Short grace window so a ring of zombies cannot delete you in one frame.

@@ -752,6 +752,7 @@ export class Scene{
   const roots=[this.hero,...this.objects.values()].filter(Boolean),lodDistance=roots.length>55?5.5:11;
   const hx=this.hero?.position?.x||0,hz=this.hero?.position?.z||0;
   for(const root of roots){
+   if(!root.visible)continue;
    root.updateMatrixWorld(true);
    const rx=root?.position?.x||0,rz=root?.position?.z||0;
    const distance=root===this.hero?0:Math.hypot(rx-hx,rz-hz);

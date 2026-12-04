@@ -35,7 +35,7 @@ function applyAccessibility(){
  document.body.classList.toggle('reduced-motion',!!progress.reduced);
  input?.setKeybinds?.(progress.keybinds);input?.setMouseAim?.(progress.mouseAim);scene?.setQuality?.(progress.quality||'auto');
 }
-function select(id){hero=id;progress.selected=id;const h=HEROES[id];$('selected-name').textContent=h.name;$('portrait-caption').textContent=`SELECTED OATH / ${h.name} / ${h.weapon}`;document.documentElement.style.setProperty('--selected-hero',h.color);save();updateMenu();}
+function select(id){hero=id;progress.selected=id;const h=HEROES[id];$('selected-name').textContent=h.name;document.documentElement.style.setProperty('--selected-hero',h.color);save();updateMenu();}
 select(hero);applyAccessibility();
 try{scene=new Scene($('world'));scene.setQuality?.(progress.quality||'auto');const hudEl=$('hud');dmgPool=hudEl?new DamageTextPool(hudEl):null;}catch(e){$('start').disabled=true;toast('WebGL is unavailable. Enable hardware acceleration.');console.error(e);}
 

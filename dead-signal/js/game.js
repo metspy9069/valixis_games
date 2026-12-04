@@ -1261,21 +1261,6 @@ window.addEventListener('keyup', (e) => {
 });
 
 canvas.addEventListener('mousedown', (e) => {
-  if (k === 'Tab' && tutorialStep >= 0) {
-    e.preventDefault();
-    skipTutorial();
-    return;
-  }
-  if (game.shopOpen) {
-    if (k === 'KeyR') { quickRestockDepot(); return; }
-    return;
-  }
-  if (game.perkShrineOpen) {
-    if (k === 'Digit1') { pickPerkChoice(0); return; }
-    if (k === 'Digit2') { pickPerkChoice(1); return; }
-    if (k === 'Digit3') { pickPerkChoice(2); return; }
-    return;
-  }
   if (!game.running || game.paused || game.over) return;
   // Autoplay policy: a context created before a gesture (?wave= launch) is
   // suspended, so the first trigger pull has to wake it as well.
@@ -3565,7 +3550,7 @@ function onZombieKilled(zombie, head) {
       selectWeapon(u.index);
       updateAmmoHud();
       audio.pickup();
-      showBanner('WEAPON UNLOCKED', u.name, `Earned at ${u.kills} kills! Upgrade in Depot [B].`, 2600);
+      showBanner('WEAPON UNLOCKED', u.name, isTouch ? `Earned at ${u.kills} kills! Upgrade in Depot.` : `Earned at ${u.kills} kills! Upgrade in Depot [B].`, 2600);
       break;
     }
   }
@@ -3696,7 +3681,7 @@ function updatePickups(dt) {
           viewModel.setMelee(nextTier);
           viewModel.setMeleeWear(0);
           const tier = MELEE_TIERS[nextTier];
-          showBanner('BLADE RECOVERED', tier.name, `${tier.damage} damage per swing. Press V.`, 2800);
+          showBanner('BLADE RECOVERED', tier.name, isTouch ? `${tier.damage} damage per swing. Tap MELEE.` : `${tier.damage} damage per swing. Press V.`, 2800);
         } else {
           player.stamina = 100;
           showHint('BLADE FLAT \u2014 NOTHING BETTER YET', 1400);

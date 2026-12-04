@@ -12,6 +12,12 @@ import {
   ruptureGatekeeperWeakpoint,
   GATEKEEPER_PHASES,
   GATEKEEPER_THRESHOLDS,
+  HOWLER_CONFIG,
+  BUTCHER_CONFIG,
+  ENVIRONMENTAL_STUN,
+  checkCleaveBladeArcHit,
+  evaluateBossChargeObstacleImpact,
+  triggerHowlerSonicScream,
 } from './boss.js';
 
 import { TYPES } from './data.js';
@@ -87,6 +93,16 @@ export class Zombie {
     this.currentAbility = null;
     this.spinePustule = null;
     this.armorPlates = [];
+    // Day 13: Howler & Butcher boss attributes & environmental stun
+    this.isHowler = false;
+    this.isButcher = false;
+    this.canSonicScream = false;
+    this.canMeatHook = false;
+    this.screamCd = 0;
+    this.hookCd = 0;
+    this.stunTimer = 0;
+    this.frenzyTimer = 0;
+    this.isFrenzy = false;
     this.home = position.clone();
     this.build();
     this.group.position.copy(position);
@@ -104,6 +120,150 @@ export class Zombie {
     this.detail = model.detail || [];
     // Hit volumes: the head is a separate, smaller target.
     for (const mesh of this.hitMeshes) mesh.userData.zombie = this;
+  }
+
+  /**
+   * Resets an existing zombie entity for zero-allocation memory recycling via ZombiePool (Day 14).
+   */
+  reset(typeKey = this.type, position = this.home) {
+    this.type = typeKey;
+    this.def = TYPES[typeKey];
+    this.hp = this.def.hp;
+    this.maxHp = this.def.hp;
+    this.damage = this.def.damage;
+    this.alive = true;
+    this.removed = false;
+    this.deadTimer = 0;
+    this.hitTimer = 0;
+    this.staggerTimer = 0;
+    this.stunTimer = 0;
+    this.flinch = 0;
+    this.blindedTimer = 0;
+    this.frenzyTimer = 0;
+    this.isFrenzy = false;
+    this.speed = this.def.speed * (0.9 + this.rng() * 0.2);
+    this.radius = 0.4 * this.def.scale;
+    this.state = 'idle';
+    this.phase = Math.random() * 6.28;
+    this.home.copy(position);
+    this.group.position.copy(position);
+    this.group.rotation.set(0, 0, 0);
+    this.group.visible = true;
+    this.moveDir.set(0, 0, 0);
+    this.wanderDir.set(0, 0, 0);
+    this.avoidDir.set(0, 0, 0);
+    this.avoidTime = 0;
+    this.stuckTime = 0;
+    this.attackCooldown = 0;
+    this.windup = 0;
+    this.struck = false;
+    this.isCrawler = false;
+    this.crawlPhase = 0;
+    this.ragdollSettled = false;
+    this.targetBarricade = null;
+
+    // Reset dismemberment and restore limb visibility
+    initZombieDismemberment(this);
+    if (this.rig) {
+      if (this.rig.head) {
+        this.rig.head.visible = true;
+        this.rig.head.scale.set(1, 1, 1);
+      }
+      if (this.rig.neck) {
+        this.rig.neck.visible = true;
+        this.rig.neck.rotation.set(0, 0, 0);
+      }
+      if (this.rig.armL && this.rig.armL.shoulder) {
+        this.rig.armL.shoulder.visible = true;
+        this.rig.armL.shoulder.scale.set(1, 1, 1);
+        this.rig.armL.shoulder.rotation.set(0, 0, 0);
+      }
+      if (this.rig.armR && this.rig.armR.shoulder) {
+        this.rig.armR.shoulder.visible = true;
+        this.rig.armR.shoulder.scale.set(1, 1, 1);
+        this.rig.armR.shoulder.rotation.set(0, 0, 0);
+      }
+      if (this.rig.legL) {
+        if (this.rig.legL.hip) {
+          this.rig.legL.hip.visible = true;
+          this.rig.legL.hip.scale.set(1, 1, 1);
+          this.rig.legL.hip.rotation.set(0, 0, 0);
+        }
+        if (this.rig.legL.knee) {
+          this.rig.legL.knee.visible = true;
+          this.rig.legL.knee.rotation.set(0, 0, 0);
+        }
+      }
+      if (this.rig.legR) {
+        if (this.rig.legR.hip) {
+          this.rig.legR.hip.visible = true;
+          this.rig.legR.hip.scale.set(1, 1, 1);
+          this.rig.legR.hip.rotation.set(0, 0, 0);
+        }
+        if (this.rig.legR.knee) {
+          this.rig.legR.knee.visible = true;
+          this.rig.legR.knee.rotation.set(0, 0, 0);
+        }
+      }
+      if (this.rig.hips) {
+        this.rig.hips.position.set(0, this.type === 'lurker' ? 0.38 : 0.9, 0);
+        this.rig.hips.rotation.set(0, 0, 0);
+      }
+    }
+
+    // Clean attached boss meshes if re-used from previous boss encounters
+    if (this.spinePustule && this.spinePustule.parent) {
+      this.spinePustule.parent.remove(this.spinePustule);
+      this.spinePustule = null;
+    }
+    if (this.armorPlates && Array.isArray(this.armorPlates)) {
+      for (const plate of this.armorPlates) {
+        if (plate.parent) plate.parent.remove(plate);
+      }
+      this.armorPlates = [];
+    }
+    if (this.howlerCrest && this.howlerCrest.parent) {
+      this.howlerCrest.parent.remove(this.howlerCrest);
+      this.howlerCrest = null;
+    }
+    if (this.cleaverBlade && this.cleaverBlade.parent) {
+      this.cleaverBlade.parent.remove(this.cleaverBlade);
+      this.cleaverBlade = null;
+    }
+    if (this.meatHookMesh && this.meatHookMesh.parent) {
+      this.meatHookMesh.parent.remove(this.meatHookMesh);
+      this.meatHookMesh = null;
+    }
+
+    this.isBoss = false;
+    this.bossName = '';
+    this.bossAbility = '';
+    this.isGatekeeper = false;
+    this.isHowler = false;
+    this.isButcher = false;
+    this.canThrowRock = false;
+    this.canSonicScream = false;
+    this.canMeatHook = false;
+    this.abilityState = 'idle';
+    this.abilityWindup = 0;
+    this.abilityHits = false;
+    this.abilityCd = 2.6;
+    this.screamCd = 0;
+    this.hookCd = 0;
+    this.chargeSpeed = 0;
+
+    // Refresh hit meshes
+    this.hitMeshes = [];
+    if (this.group) {
+      this.group.traverse((c) => {
+        if (c.isMesh && c.userData && c.userData.part) {
+          c.userData.zombie = this;
+          this.hitMeshes.push(c);
+        }
+      });
+    }
+
+    return this;
   }
 
   // Facial, finger and cloth detail only reads inside ~24 m, and that is what
@@ -308,6 +468,17 @@ export class Zombie {
       }
     }
 
+    // Frenzy rally sprint (Day 13 The Howler sonic scream)
+    if (this.frenzyTimer > 0) {
+      this.frenzyTimer = Math.max(0, this.frenzyTimer - dt);
+      this.isFrenzy = this.frenzyTimer > 0;
+    }
+
+    // Environmental / stun timer (Day 13 boss crash stun)
+    if (this.stunTimer > 0) {
+      this.stunTimer = Math.max(0, this.stunTimer - dt);
+    }
+
     // A body that is standing still still twitches.
     this.twitchTimer -= dt;
     if (this.twitchTimer <= 0) {
@@ -348,7 +519,7 @@ export class Zombie {
         targetSpeed = dist > 15 ? this.speed * 0.6 : this.speed * 0.32;
       } else {
         move.copy(toPlayer).normalize();
-        targetSpeed = this.speed;
+        targetSpeed = this.isFrenzy ? this.speed * HOWLER_CONFIG.frenzySpeedMul : this.speed;
         // Lurkers are the fast low shape: at night or in shadows they sprint at 6.5 m/s.
         // Direct flashlight beam disorients and slows them.
         if (this.type === 'lurker') {
@@ -429,6 +600,19 @@ export class Zombie {
         this.windup = 0;
         this.attackTimer = 0;
         if (audio) audio.snarl(playerDist, ctx.panOf ? ctx.panOf(pos) : 0);
+      } else if (!isLured && this.attackCooldown <= 0 && this.abilityState === 'idle' && ctx.findBarricadeBlocking) {
+        // Day 15: Check if an intact barricade is obstructing movement toward the player
+        const blockingBar = ctx.findBarricadeBlocking(pos, ctx.playerPos);
+        if (blockingBar && blockingBar.boards && blockingBar.boards.length > 0) {
+          const distToBar = blockingBar.distanceTo(pos);
+          if (distToBar < this.def.reach + 1.2) {
+            this.state = 'attack';
+            this.windup = 0;
+            this.attackTimer = 0;
+            this.targetBarricade = blockingBar;
+            if (audio) audio.snarl(distToBar, ctx.panOf ? ctx.panOf(pos) : 0);
+          }
+        }
       }
     }
 
@@ -438,8 +622,17 @@ export class Zombie {
       targetSpeed = this.windup < 0.42 ? this.speed * 0.65 : 0;
       if (this.windup > 0.42 && !this.struck) {
         this.struck = true;
-        // Connect if player is within reach + lunge margin
-        if (playerDist < this.def.reach + 0.95) {
+
+        // Day 15 Bug Fix 2: Intact barricades absorb zombie attacks!
+        // Prevents zombies from damaging the player through barrier boards.
+        const blockingBar = (ctx.findBarricadeBlocking ? ctx.findBarricadeBlocking(pos, ctx.playerPos) : null) || this.targetBarricade;
+        if (blockingBar && blockingBar.boards && blockingBar.boards.length > 0) {
+          blockingBar.damage(this.damage, ctx);
+          if (audio && typeof audio.barricadeTear === 'function') {
+            audio.barricadeTear(ctx.panOf ? ctx.panOf(blockingBar.pos) : 0);
+          }
+        } else if (playerDist < this.def.reach + 0.95) {
+          // Connect if player is within reach + lunge margin
           ctx.damage(this.damage, this);
         }
         const cd = this.type === 'brute' ? 1.7 : this.type === 'lurker' ? 0.46 : 1.05;
@@ -450,6 +643,7 @@ export class Zombie {
         this.state = 'chase';
         this.struck = false;
         this.windup = 0;
+        this.targetBarricade = null;
       }
     }
 
@@ -470,6 +664,9 @@ export class Zombie {
 
     if (this.staggerTimer > 0) {
       targetSpeed *= 0.45;
+    }
+    if (this.stunTimer > 0) {
+      targetSpeed = 0;
     }
 
     // Sidestep a wall instead of grinding into it forever.
@@ -519,11 +716,13 @@ export class Zombie {
     const zero = new THREE.Vector3();
     const cdSpeed = 1 / (this.abilityCooldownScale || 1.0);
     this.abilityCd = Math.max(0, this.abilityCd - dt * cdSpeed);
+    this.screamCd = Math.max(0, (this.screamCd || 0) - dt * cdSpeed);
+    this.hookCd = Math.max(0, (this.hookCd || 0) - dt * cdSpeed);
 
     if (this.abilityState === 'idle') {
-      if (this.abilityCd > 0) return null;
+      if (this.abilityCd > 0 || this.stunTimer > 0) return null;
 
-      // Dynamic ability selection for Gatekeeper (Day 12 Multi-Phase)
+      // Dynamic ability selection for bosses (Day 12 & Day 13)
       let kind = this.bossAbility;
       if (this.bossAbility === 'slam' || this.isGatekeeper) {
         if (this.phase >= 2 && this.canThrowRock && dist > 6.5 && dist < 26) {
@@ -533,13 +732,34 @@ export class Zombie {
         } else {
           kind = 'slam';
         }
+      } else if (this.bossAbility === 'charge' || this.isHowler) {
+        // The Howler: Sonic Scream vs Relentless Straight-Line Charge
+        if (this.canSonicScream && this.screamCd <= 0 && dist > 6.0 && dist < 24.0) {
+          kind = 'sonic_scream';
+        } else {
+          kind = 'charge';
+        }
+      } else if (this.bossAbility === 'cleave' || this.isButcher) {
+        // The Butcher: Meat Hook (at range) vs Lethal 160-deg Cleave (in close)
+        if (this.canMeatHook && this.hookCd <= 0 && dist > 6.0 && dist < 20.0) {
+          kind = 'meat_hook';
+        } else if (dist <= this.def.reach * 2.2) {
+          kind = 'cleave';
+        } else if (this.canMeatHook && this.hookCd <= 0 && dist > 6.0 && dist < 20.0) {
+          kind = 'meat_hook';
+        } else {
+          kind = 'cleave';
+        }
       }
       this.currentAbility = kind;
 
       const inRange = kind === 'slam' ? dist < 9
         : kind === 'rock_throw' ? dist > 5 && dist < 26
-          : kind === 'cleave' ? dist < this.def.reach * 2
-            : dist > 5 && dist < 16;
+          : kind === 'sonic_scream' ? dist < 24
+            : kind === 'meat_hook' ? dist > 5 && dist < 22
+              : kind === 'cleave' ? dist < this.def.reach * 2.2
+                : kind === 'charge' ? dist > 4.5 && dist < 22
+                  : dist > 5 && dist < 20;
       if (!inRange) return null;
 
       this.abilityState = 'windup';
@@ -549,7 +769,7 @@ export class Zombie {
       // aside is the counter-play, and standing still is the mistake.
       if (kind === 'charge') {
         this.chargeDir.copy(toPlayer).normalize();
-        this.chargeSpeed = Math.min(this.speed * 7, Math.max(this.speed * 2.2, (dist - 1) / 0.75));
+        this.chargeSpeed = Math.min(HOWLER_CONFIG.chargeSpeedMax, Math.max(this.speed * 2.2, (dist - 1) / 0.75));
       }
       if (ctx.abilityCry) ctx.abilityCry(this, 'windup');
       return { dir: zero, speed: 0 };
@@ -561,7 +781,10 @@ export class Zombie {
     if (this.abilityState === 'windup') {
       const warn = currentKind === 'charge' ? 0.7
         : currentKind === 'rock_throw' ? 0.75
-          : 0.85;
+          : currentKind === 'sonic_scream' ? 0.85
+            : currentKind === 'meat_hook' ? 0.70
+              : currentKind === 'cleave' ? 0.75
+                : 0.85;
 
       if (this.abilityWindup >= warn) {
         this.abilityState = 'active';
@@ -572,6 +795,16 @@ export class Zombie {
           ctx.shockwave(this);
         } else if (currentKind === 'rock_throw' && ctx.throwRock) {
           ctx.throwRock(this, ctx.playerPos);
+        } else if (currentKind === 'sonic_scream') {
+          triggerHowlerSonicScream(this, ctx);
+          if (ctx.audio && typeof ctx.audio.bossSonicScream === 'function') {
+            ctx.audio.bossSonicScream(ctx.panOf ? ctx.panOf(pos) : 0);
+          }
+        } else if (currentKind === 'meat_hook' && ctx.castMeatHook) {
+          ctx.castMeatHook(this, ctx.playerPos);
+          if (ctx.audio && typeof ctx.audio.bossMeatHook === 'function') {
+            ctx.audio.bossMeatHook(ctx.panOf ? ctx.panOf(pos) : 0);
+          }
         }
       }
       return { dir: zero, speed: 0 };
@@ -579,19 +812,27 @@ export class Zombie {
 
     if (this.abilityState === 'active') {
       if (currentKind === 'charge') {
-        // A building stops the charge; the boss eats the recovery instead of
-        // grinding straight through a wall.
+        // Environmental Vulnerability & Obstacle Crash check (Day 13):
+        // Leading bosses to charge into concrete barricades or vehicle wrecks stuns them for 3 seconds.
+        const impact = evaluateBossChargeObstacleImpact(this, ctx.colliders || [], dt, ctx);
+        if (impact && impact.impacted) {
+          return { dir: zero, speed: 0 };
+        }
+
         const moved = Math.hypot(pos.x - this.chargeMark.x, pos.z - this.chargeMark.z);
         this.chargeMark.copy(pos);
         if (this.abilityWindup > 0.1 && moved < 0.4 * dt) {
+          // Stopped by wall/obstacle collision
+          this.staggerTimer = ENVIRONMENTAL_STUN.duration;
+          this.flinch = ENVIRONMENTAL_STUN.duration;
+          this.stunTimer = ENVIRONMENTAL_STUN.duration;
           this.finishAbility();
+          if (ctx.audio && typeof ctx.audio.bossCrashStun === 'function') ctx.audio.bossCrashStun();
           return { dir: zero, speed: 0 };
         }
         if (!this.abilityHits && dist < this.radius + 1.4) {
           this.abilityHits = true;
           ctx.damage(this.damage * 1.4, this);
-          // Plant on impact: a charge that carries on through the player reads
-          // as the boss teleporting behind you.
           this.finishAbility();
           return { dir: zero, speed: 0 };
         }
@@ -599,16 +840,32 @@ export class Zombie {
           this.finishAbility();
           return { dir: zero, speed: 0 };
         }
-        return { dir: this.chargeDir, speed: this.chargeSpeed || this.speed * 4.6 };
+        // Clamped charge speed strictly along charge direction vector
+        return { dir: this.chargeDir, speed: Math.min(HOWLER_CONFIG.chargeSpeedMax, this.chargeSpeed || this.speed * 4.6) };
       }
 
       if (currentKind === 'cleave') {
         if (!this.abilityHits) {
           this.abilityHits = true;
-          if (dist < this.def.reach * 1.7) ctx.damage(this.damage * 1.55, this);
-          if (ctx.abilityCry) ctx.abilityCry(this, 'hit');
+          // Day 13 Bug Fix: Check accurate 160-degree forward weapon blade arc!
+          const arcCheck = checkCleaveBladeArcHit(this, ctx.playerPos || { x: pos.x + toPlayer.x * dist, z: pos.z + toPlayer.z * dist }, 1.85, BUTCHER_CONFIG.bladeArcDeg);
+          if (arcCheck.hit) {
+            ctx.damage(this.damage * 1.55, this);
+            if (ctx.abilityCry) ctx.abilityCry(this, 'hit');
+            if (ctx.screenShake) ctx.screenShake(0.85);
+          }
         }
         if (this.abilityWindup > 0.42) this.finishAbility();
+        return { dir: zero, speed: 0 };
+      }
+
+      if (currentKind === 'sonic_scream') {
+        if (this.abilityWindup > 0.55) this.finishAbility();
+        return { dir: zero, speed: 0 };
+      }
+
+      if (currentKind === 'meat_hook') {
+        if (this.abilityWindup > 0.48) this.finishAbility();
         return { dir: zero, speed: 0 };
       }
 
@@ -633,9 +890,13 @@ export class Zombie {
     this.abilityHits = false;
     const baseCd = kind === 'charge' ? 5.5
       : kind === 'rock_throw' ? 4.2
-        : kind === 'cleave' ? 5.0
-          : 6.8;
+        : kind === 'sonic_scream' ? HOWLER_CONFIG.screamCooldown
+          : kind === 'meat_hook' ? BUTCHER_CONFIG.hookCooldown
+            : kind === 'cleave' ? 5.0
+              : 6.8;
     this.abilityCd = baseCd * (this.abilityCooldownScale || 1.0);
+    if (kind === 'sonic_scream') this.screamCd = HOWLER_CONFIG.screamCooldown;
+    if (kind === 'meat_hook') this.hookCd = BUTCHER_CONFIG.hookCooldown;
     this.currentAbility = null;
   }
 
@@ -840,6 +1101,19 @@ export class Zombie {
           r.armR.shoulder.rotation.x = -1.2 * t;
           r.armR.shoulder.rotation.y = 1.1 * t;
           r.armL.shoulder.rotation.x = 0.4 * t;
+        } else if (currentKind === 'sonic_scream') {
+          // Reared-back chest, gaping maw, arms spread wide
+          r.neck.rotation.x = -0.55 * t;
+          r.hips.rotation.x = lean - 0.3 * t;
+          r.armL.shoulder.rotation.z = 0.85 * t;
+          r.armR.shoulder.rotation.z = -0.85 * t;
+          if (r.jaw) r.jaw.rotation.x = 0.95 * t;
+        } else if (currentKind === 'meat_hook') {
+          // Torso angled, left arm cocked forward with coiled hook
+          r.hips.rotation.y = 0.65 * t;
+          r.armL.shoulder.rotation.x = -1.1 * t;
+          r.armL.elbow.rotation.x = -0.7 * t;
+          r.armR.shoulder.rotation.x = 0.4 * t;
         }
       } else if (this.abilityState === 'active') {
         if (currentKind === 'charge') {
@@ -852,6 +1126,15 @@ export class Zombie {
           r.hips.rotation.y = 0.85;
           r.armR.shoulder.rotation.x = 0.3;
           r.armR.shoulder.rotation.y = -1.4;
+        } else if (currentKind === 'sonic_scream') {
+          // Throbbing acoustic release
+          r.neck.rotation.x = -0.65 + Math.sin(this.phase * 24.0) * 0.08;
+          if (r.jaw) r.jaw.rotation.x = 1.05;
+        } else if (currentKind === 'meat_hook') {
+          // Left arm hurled straight toward player
+          r.armL.shoulder.rotation.x = -1.65;
+          r.armL.elbow.rotation.x = 0.1;
+          r.hips.rotation.y = 0.75;
         } else if (currentKind === 'slam') {
           // Fists driven into ground
           r.armL.shoulder.rotation.x = 0.95;

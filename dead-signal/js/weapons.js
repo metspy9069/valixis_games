@@ -66,6 +66,8 @@ export class ViewModel {
     this.camera = camera;
     this.index = 0;
     this.bob = 0;
+    this.inspectTimer = 0;
+    this.inspectDuration = 1.8;
     this.breathPhase = 0;
     this.kick = 0;
     this.kickRot = 0;
@@ -194,6 +196,43 @@ export class ViewModel {
     }
   }
 
+  /** Day 23: Trigger weapon inspect animation; blocked if firing or reloading. */
+  triggerInspect({ firing = false, reloading = false, ads = false } = {}) {
+    if (firing || reloading || ads) {
+      this.inspectTimer = 0;
+      return false;
+    }
+    this.inspectTimer = this.inspectDuration;
+    return true;
+  }
+
+  cancelInspect() {
+    this.inspectTimer = 0;
+  }
+
+  isInspecting() {
+    return this.inspectTimer > 0;
+  }
+
+  /** Day 23: Apply mastery camo tint to the active weapon viewmodel. */
+  applyCamo(camoColor) {
+    const model = this.models && this.models[this.index];
+    if (!model) return;
+    model.traverse((obj) => {
+      if (obj.isMesh && obj.material && obj.material.color) {
+        if (obj.userData.baseColorHex === undefined) {
+          obj.userData.baseColorHex = obj.material.color.getHex();
+          obj.material = obj.material.clone();
+        }
+        if (camoColor !== null && camoColor !== undefined) {
+          obj.material.color.setHex(camoColor);
+        } else {
+          obj.material.color.setHex(obj.userData.baseColorHex);
+        }
+      }
+    });
+  }
+
   update(dt, state) {
     const {
       moving = 0,
@@ -237,6 +276,13 @@ export class ViewModel {
     const targetRoll = Math.max(-0.06, Math.min(0.06, -mouseDX * 0.00028 - strafe * 0.03));
     this.rollSpring.setTarget(targetRoll);
 
+    // 4. Day 23: Weapon Inspect [Y] — cleanly cancelled if firing/reloading/ADS
+    if (state && (state.firing || reloading || ads)) {
+      this.inspectTimer = 0;
+    } else if (this.inspectTimer > 0) {
+      this.inspectTimer = Math.max(0, this.inspectTimer - dt);
+    }
+
     this.swayX = this.swaySpringX.update(dt);
     this.swayY = this.swaySpringY.update(dt);
     this.swayRoll = this.rollSpring.update(dt);
@@ -274,10 +320,11 @@ export class ViewModel {
     const tuckY = -this.tuckBlend * 0.06;
     const sprintDrop = this.sprintBlend * 0.09;
     const reloadDrop = this.reloadBlend * 0.12;
+    const inspectK = this.inspectTimer > 0 ? Math.sin((1 - this.inspectTimer / this.inspectDuration) * Math.PI) : 0;
 
     // Apply combined positions
-    this.root.position.x = hipX * (1 - adsK) + adsX * adsK + (bobX + breathX) + this.swayX * 2.8;
-    this.root.position.y = hipY * (1 - adsK) + adsY * adsK + (bobY + breathY) - sprintDrop - reloadDrop + tuckY + this.swayY * 2.6;
+    this.root.position.x = hipX * (1 - adsK) + adsX * adsK + (bobX + breathX) + this.swayX * 2.8 - inspectK * 0.14;
+    this.root.position.y = hipY * (1 - adsK) + adsY * adsK + (bobY + breathY) - sprintDrop - reloadDrop + tuckY + this.swayY * 2.6 + inspectK * 0.05;
     this.root.position.z = hipZ * (1 - adsK) + adsZ * adsK + this.kick + tuckZ;
 
     // Apply combined rotations
@@ -290,8 +337,8 @@ export class ViewModel {
     const tuckRotY = -this.tuckBlend * 0.18;
 
     this.root.rotation.x = hipRotX * (1 - adsK) - this.kickRot + this.sprintBlend * 0.22 + this.reloadBlend * 0.55 + tuckRotX + this.swayY * 3.5;
-    this.root.rotation.y = hipRotY * (1 - adsK) + this.swayX * 5.2 - this.sprintBlend * 0.3 + tuckRotY;
-    this.root.rotation.z = hipRotZ * (1 - adsK) + this.swayRoll * 4.0 - this.reloadBlend * 0.35;
+    this.root.rotation.y = hipRotY * (1 - adsK) + this.swayX * 5.2 - this.sprintBlend * 0.3 + tuckRotY + inspectK * 0.65;
+    this.root.rotation.z = hipRotZ * (1 - adsK) + this.swayRoll * 4.0 - this.reloadBlend * 0.35 + inspectK * 0.35;
 
     if (!grounded) {
       this.root.position.y -= 0.025;

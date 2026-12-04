@@ -6,12 +6,14 @@
 // 4. Runner & Lurker perimeter flanking pincer behavior.
 // 5. Horde encirclement ring arcs surrounding the player.
 import * as THREE from 'three';
+import { isRooftopEdge } from './verticality.js';
 
 export class NavGrid {
-  constructor(colliders, cell = 2, extent = 72, radius = 64) {
+  constructor(colliders, cell = 2, extent = 72, radius = 64, platforms = []) {
     this.cell = cell;
     this.extent = extent;
     this.radius = radius;
+    this.platforms = platforms;
     this.n = Math.ceil((extent * 2) / cell);
     this.size = this.n * this.n;
     this.blocked = new Uint8Array(this.size);
@@ -20,7 +22,7 @@ export class NavGrid {
     this.blocked.fill(0);
     this.dist.fill(65535);
     this._out = new THREE.Vector3();
-    this.build(colliders);
+    this.build(colliders, platforms);
   }
 
   cellOf(x) {
@@ -31,7 +33,7 @@ export class NavGrid {
     return -this.extent + (i + 0.5) * this.cell;
   }
 
-  build(colliders) {
+  build(colliders, platforms = this.platforms) {
     const n = this.n;
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
@@ -48,6 +50,13 @@ export class NavGrid {
               blocked = 1;
               break;
             }
+          }
+        }
+
+        // Day 20 Bug Fix 2: Mask rooftop edges / sheer drops from walkable ground
+        if (!blocked && platforms && platforms.length) {
+          if (isRooftopEdge(x, z, platforms, Math.max(1.2, this.cell * 0.6))) {
+            blocked = 1;
           }
         }
 

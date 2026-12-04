@@ -76,7 +76,35 @@ const DAILY = [
     targetLabel: 'Reach wave 7',
     targetWave: 7,
   },
+  {
+    name: 'FOG OF WAR',
+    desc: 'Zero-visibility blackout fog; radar and sonar disabled.',
+    mods: { fogOfWar: true, alwaysBlackout: true, noRadar: true, scoreMul: 1.5 },
+    targetLabel: 'Reach wave 6',
+    targetWave: 6,
+  },
+  {
+    name: 'CRAWL SPACE',
+    desc: '100% of spawns are fast crawlers and lurkers.',
+    mods: { crawlSpace: true, enemySpeedMul: 1.25, scoreMul: 1.45 },
+    targetLabel: 'Reach wave 7',
+    targetWave: 7,
+  },
+  {
+    name: 'HEAVY METAL',
+    desc: 'Pistol disabled. Start with Ripper LMG and zero reload reduction.',
+    mods: { heavyMetal: true, startWeapon: 4, disablePistol: true, noReloadReduction: true, scoreMul: 1.6 },
+    targetLabel: 'Reach wave 7',
+    targetWave: 7,
+  },
 ];
+
+export const EXTREME_MUTATIONS = {
+  fogOfWar: { id: 'fogOfWar', name: 'FOG OF WAR', desc: 'Zero-visibility blackout fog; radar disabled.', mods: { fogOfWar: true, alwaysBlackout: true, noRadar: true, scoreMul: 1.5 } },
+  glassCannon: { id: 'glassCannon', name: 'GLASS CANNON', desc: 'Deal 3x damage, but die in a single hit.', mods: { oneHitKill: true, healthMul: 0.01, damageMul: 3.0, scoreMul: 1.8 } },
+  crawlSpace: { id: 'crawlSpace', name: 'CRAWL SPACE', desc: '100% of spawns are fast crawlers and lurkers.', mods: { crawlSpace: true, enemySpeedMul: 1.25, scoreMul: 1.45 } },
+  heavyMetal: { id: 'heavyMetal', name: 'HEAVY METAL', desc: 'Pistol disabled; start with LMG and zero reload reduction.', mods: { heavyMetal: true, startWeapon: 4, disablePistol: true, noReloadReduction: true, scoreMul: 1.6 } },
+};
 
 const WEEKLY = [
   {
@@ -141,6 +169,14 @@ export function dayKey(date = new Date()) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/**
+ * Day 25 Bug Fix 1: UTC calendar date so daily challenge seeds never drift
+ * across player timezones.
+ */
+export function utcDayKey(date = new Date()) {
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}
+
 /** Week key (year + week number), so the weekly rolls over on Monday. */
 export function weekKey(date = new Date()) {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -174,11 +210,21 @@ function saveChallengeState(state) {
  */
 export function challengeFor(kind, date = new Date()) {
   const list = kind === 'weekly' ? WEEKLY : DAILY;
-  const key = kind === 'weekly' ? weekKey(date) : dayKey(date);
-  const pick = list[hash(`${kind}:${key}`) % list.length];
+  const key = kind === 'weekly' ? weekKey(date) : utcDayKey(date);
   const id = `${kind}:${key}`;
+  const seed = hash(id);
+  const pick = list[seed % list.length];
   const done = !!loadChallengeState()[id];
-  return { kind, id, key, ...pick, done };
+  return { kind, id, key, seed, ...pick, done };
+}
+
+/**
+ * Day 25 Bug Fix 2: Guards against applying scoreMul twice on contract victory.
+ */
+export function finalizeContractScore(score, scoreMul = 1, alreadyMultiplied = true) {
+  const s = Math.max(0, Math.round(Number(score) || 0));
+  if (alreadyMultiplied) return s;
+  return Math.round(s * (Number(scoreMul) || 1));
 }
 
 /** Records a cleared contract and returns true if this was the first clear. */

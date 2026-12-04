@@ -60,7 +60,11 @@ export function sampleCircularSpread(radius, pelletIndex = 0, totalPellets = 1, 
  * normal, surface material, and penetrability metadata.
  */
 export function intersectColliderRay(origin, dir, c, maxDist) {
+  if (c.active !== undefined && !c.active) return null;
+  const minY = c.minY !== undefined ? c.minY : (c.baseY !== undefined ? c.baseY : 0);
   const h = c.height === undefined ? 4 : c.height;
+  const maxY = c.maxY !== undefined ? c.maxY : minY + h;
+
   const invX = Math.abs(dir.x) > 1e-8 ? 1 / dir.x : (dir.x >= 0 ? 1e8 : -1e8);
   const invY = Math.abs(dir.y) > 1e-8 ? 1 / dir.y : (dir.y >= 0 ? 1e8 : -1e8);
   const invZ = Math.abs(dir.z) > 1e-8 ? 1 / dir.z : (dir.z >= 0 ? 1e8 : -1e8);
@@ -73,8 +77,8 @@ export function intersectColliderRay(origin, dir, c, maxDist) {
   let ny = 0;
   let nz = 0;
 
-  const ty1 = (0 - origin.y) * invY;
-  const ty2 = (h - origin.y) * invY;
+  const ty1 = (minY - origin.y) * invY;
+  const ty2 = (maxY - origin.y) * invY;
   const tyMin = Math.min(ty1, ty2);
   const tyMax = Math.max(ty1, ty2);
   if (tyMin > tmin) {
@@ -97,17 +101,30 @@ export function intersectColliderRay(origin, dir, c, maxDist) {
   }
   tmax = Math.min(tmax, tzMax);
 
+  // Critical AABB Ray test: if tmin > tmax, the ray misses the 3D box entirely.
+  // Prevents phantom hits in mid-air above roofs or beside building walls.
+  if (tmin > tmax) return null;
   if (tmax < 0.05) return null;
   const t = tmin > 0.05 ? tmin : (tmax > 0.05 ? tmax : -1);
   if (t <= 0.05 || t > maxDist) return null;
 
+  const hitPoint = {
+    x: origin.x + dir.x * t,
+    y: origin.y + dir.y * t,
+    z: origin.z + dir.z * t,
+  };
+
+  // Snap coordinate exactly to struck face boundary to eliminate floating-point drift
+  if (nx === -1) hitPoint.x = c.minX;
+  else if (nx === 1) hitPoint.x = c.maxX;
+  if (ny === -1) hitPoint.y = minY;
+  else if (ny === 1) hitPoint.y = maxY;
+  if (nz === -1) hitPoint.z = c.minZ;
+  else if (nz === 1) hitPoint.z = c.maxZ;
+
   return {
     distance: t,
-    point: {
-      x: origin.x + dir.x * t,
-      y: origin.y + dir.y * t,
-      z: origin.z + dir.z * t,
-    },
+    point: hitPoint,
     normal: { x: nx, y: ny, z: nz },
     collider: c,
     material: c.material || 'concrete',
@@ -223,6 +240,7 @@ export function resolveBallisticPath(zombieHits, worldHits, opts = {}) {
         point: wNext.point,
         normal: wNext.normal,
         material: wNext.material,
+        collider: wNext.collider,
         penetrable: wNext.penetrable,
         penetrated: wNext.penetrable && energy > wNext.penCost + 0.12,
       });

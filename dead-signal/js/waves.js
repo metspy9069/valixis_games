@@ -24,6 +24,10 @@ export const SURGE_LEAD = 0.45;
 /** Boss cadence: one every third wave. */
 export const BOSS_EVERY = 3;
 
+/** Standard campaign extraction wave and victory core bonus. */
+export const SURVIVAL_TARGET_WAVE = 12;
+export const VICTORY_CORE_BONUS = 5;
+
 /**
  * Late-wave modifiers. The 40-body cap leaves no room for count to grow, so
  * variety has to come from how a wave plays instead of how many arrive.
@@ -51,10 +55,10 @@ export function wavePlan(n) {
   // wave 14 and holds it. Late waves now feel heavier instead of asymptoting at
   // a hard wall at wave 12.
   let count;
-  if (wave === 1) count = 6;
-  else if (wave === 2) count = 10;
-  else if (wave === 3) count = 14;
-  else count = Math.min(MAX_WAVE_ENEMIES, Math.round(12 + 2.7 * (wave - 3) + 0.085 * (wave - 3) * (wave - 3)));
+  if (wave === 1) count = 8;
+  else if (wave === 2) count = 13;
+  else if (wave === 3) count = 16;
+  else count = Math.max(1, Math.min(MAX_WAVE_ENEMIES, Math.round(12 + 2.7 * (wave - 3) + 0.085 * (wave - 3) * (wave - 3))));
 
   // Boss waves trade escort bodies for one very large one.
   if (boss) count = Math.max(5, Math.round(count * 0.62));
@@ -69,8 +73,8 @@ export function wavePlan(n) {
 
   // Asymptotic, so late waves keep moving without ever outrunning a sprint
   // (runner base speed is 4.2 m/s against a 7.3 m/s sprint).
-  const speedScale = wave <= 2 ? 1 : 1 + 0.62 * (1 - Math.exp(-(wave - 2) / 11));
-  const damageScale = wave <= 2 ? 1 : 1 + 1.05 * (1 - Math.exp(-(wave - 2) / 13));
+  const speedScale = wave <= 2 ? 1 : 1 + 0.54 * (1 - Math.exp(-(wave - 2) / 11));
+  const damageScale = wave <= 2 ? 1 : 1 + 0.92 * (1 - Math.exp(-(wave - 2) / 13));
 
   // Mix. Wave 1 is pure walkers; everything else opens up in stages.
   let runnerChance = 0;

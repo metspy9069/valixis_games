@@ -68,7 +68,18 @@ export function samplePounceArcPoints({
 }
 
 /**
+ * Calculates smooth physical inverse-square / quadratic attenuation for flashlight illumination.
+ * Solves Bug 1: Flashlight light cone cutting off abruptly at 15 meters without falloff attenuation.
+ */
+export function calculateFlashlightAttenuation(dist, maxRange = LURKER_CONFIG.flashlightMaxRange, minRange = 0.4) {
+  if (dist > maxRange || dist < minRange) return 0.0;
+  const norm = (dist - minRange) / (maxRange - minRange);
+  return Math.max(0, Math.pow(1.0 - norm, 2));
+}
+
+/**
  * Determines whether a target is inside the player's flashlight cone.
+ * Solves Bug 1: incorporates smooth distance attenuation.
  */
 export function isTargetInFlashlightBeam({
   camPos,
@@ -76,6 +87,7 @@ export function isTargetInFlashlightBeam({
   targetPos,
   coneAngle = LURKER_CONFIG.flashlightConeAngle,
   maxRange = LURKER_CONFIG.flashlightMaxRange,
+  returnAttenuation = false,
 }) {
   const toTarget = new THREE.Vector3(
     targetPos.x - camPos.x,
@@ -83,13 +95,16 @@ export function isTargetInFlashlightBeam({
     targetPos.z - camPos.z
   );
   const dist = toTarget.length();
-  if (dist > maxRange || dist < 0.4) return false;
+  if (dist > maxRange || dist < 0.4) return returnAttenuation ? 0 : false;
 
   toTarget.normalize();
   const forward = camDir.clone().normalize();
   const dot = forward.dot(toTarget);
 
-  return dot >= Math.cos(coneAngle);
+  if (dot < Math.cos(coneAngle)) return returnAttenuation ? 0 : false;
+
+  const attenuation = calculateFlashlightAttenuation(dist, maxRange, 0.4);
+  return returnAttenuation ? attenuation : true;
 }
 
 /**

@@ -176,7 +176,7 @@ export const ATTACK_CYCLE = { walker: 1.47, runner: 1.47, brute: 2.12, spitter: 
 export const MELEE_TIERS = [
   { id: 'knife', name: 'COMBAT KNIFE', damage: 150, range: 2.4, halfAngle: 0.58, cooldown: 0.36, maxUses: 90 },
   { id: 'machete', name: 'MACHETE', damage: 215, range: 2.9, halfAngle: 0.72, cooldown: 0.5, maxUses: 130 },
-  { id: 'bat', name: 'BALL BAT', damage: 275, range: 3.15, halfAngle: 0.86, cooldown: 0.62, maxUses: 170 },
+  { id: 'bat', name: 'BALL BAT', damage: 275, range: 3.15, halfAngle: 0.86, cooldown: 0.48, maxUses: 170 },
 ];
 export const MELEE_KNOCKBACK = 0.6;
 
@@ -195,3 +195,136 @@ export const GRENADE = {
 /** Armour soaks part of every hit until it is stripped away. */
 export const ARMOR_MAX = 100;
 export const ARMOR_ABSORB = 0.6;
+
+// ------------------------------------------------------------------ Day 24: Survivor Classes & 12 Perks
+export const SURVIVOR_CLASSES = {
+  enforcer: {
+    id: 'enforcer',
+    name: 'THE ENFORCER',
+    desc: '+25% Shotgun damage, starts with heavy plate carrier (75 armor), immune to zombie knockback.',
+    shotgunDmgMul: 1.25,
+    startArmor: 75,
+    knockbackImmune: true,
+    sniperAdsMul: 1,
+    moveSpeedMul: 1,
+    revealLurkers: false,
+    healMul: 1,
+    lowHpRegen: 0,
+    throwableCapMul: 1,
+  },
+  recon: {
+    id: 'recon',
+    name: 'THE RECON',
+    desc: '+40% Sniper ADS speed, +15% movement speed, reveals lurkers through walls.',
+    shotgunDmgMul: 1,
+    startArmor: 0,
+    knockbackImmune: false,
+    sniperAdsMul: 1.4,
+    moveSpeedMul: 1.15,
+    revealLurkers: true,
+    healMul: 1,
+    lowHpRegen: 0,
+    throwableCapMul: 1,
+  },
+  medic: {
+    id: 'medic',
+    name: 'THE COMBAT MEDIC',
+    desc: 'Stims heal 50% more, passive regen below 25% HP, double throwable capacity.',
+    shotgunDmgMul: 1,
+    startArmor: 0,
+    knockbackImmune: false,
+    sniperAdsMul: 1,
+    moveSpeedMul: 1,
+    revealLurkers: false,
+    healMul: 1.5,
+    lowHpRegen: 2.5,
+    throwableCapMul: 2,
+  },
+};
+
+export const RUN_PERKS = [
+  { id: 'headhunter', name: 'HEADHUNTER', desc: 'Headshot kills instantly reload 3 rounds.' },
+  { id: 'vampire', name: 'VAMPIRE', desc: 'Zombie kills restore 4 HP (never triggers on self-damage).' },
+  { id: 'juggernaut', name: 'JUGGERNAUT', desc: '+35 Max HP and +25 Armor immediately.' },
+  { id: 'quickhands', name: 'QUICK HANDS', desc: '+25% reload speed.' },
+  { id: 'scavenger', name: 'SCAVENGER', desc: '+30% salvage and credit rewards.' },
+  { id: 'pyromaniac', name: 'PYROMANIAC', desc: '+35% explosive and fire damage.' },
+  { id: 'ghoststep', name: 'GHOST STEP', desc: '+10% base movement speed.' },
+  { id: 'ironclad', name: 'IRONCLAD', desc: '+15% armor damage absorption.' },
+  { id: 'deadeye', name: 'DEADEYE', desc: '+15% headshot critical damage.' },
+  { id: 'marathon', name: 'MARATHON', desc: '+35% stamina recovery rate.' },
+  { id: 'hollowpoint', name: 'HOLLOW POINT', desc: '+12% weapon damage.' },
+  { id: 'demolitionist', name: 'DEMOLITIONIST', desc: '+1 frag grenade on every wave clear.' },
+];
+
+export function rollPerkChoices(ownedIds = [], rng = Math.random) {
+  const owned = new Set(ownedIds);
+  const pool = RUN_PERKS.filter((p) => !owned.has(p.id));
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, 3);
+}
+
+/**
+ * Day 24 Bug Fix 1: Stateless movement speed calculation prevents exponential
+ * speed stacking when sprint is toggled rapidly.
+ */
+export function computeMovementSpeed(baseSpeed, opts = {}) {
+  const {
+    sprinting = false,
+    sprintMul = 1.48,
+    classSpeedMul = 1,
+    perkSpeedMul = 1,
+    slowMul = 1,
+  } = opts;
+  const mul = (sprinting ? sprintMul : 1) * classSpeedMul * perkSpeedMul * slowMul;
+  return baseSpeed * Math.min(2.25, Math.max(0.25, mul));
+}
+
+/**
+ * Day 24 Bug Fix 2: Vampire healing strictly ignores explosive self-damage.
+ */
+export function applyVampireHeal(health, maxHealth, { isSelfDamage = false, source = 'kill', amount = 4 } = {}) {
+  if (isSelfDamage || source === 'self_explosion') return health;
+  if (health <= 0) return health;
+  return Math.min(maxHealth, health + Math.max(0, amount));
+}
+
+// ------------------------------------------------------------------ Kill-Based Scavenger Unlocks
+export const KILL_WEAPON_UNLOCKS = [
+  { kills: 5, index: 0, id: 'pistol', name: 'M9 SIDEARM' },
+  { kills: 15, index: 1, id: 'smg', name: 'VECTOR-9' },
+  { kills: 30, index: 2, id: 'shotgun', name: 'BREACHER 12' },
+  { kills: 50, index: 3, id: 'rifle', name: 'LONGSHOT 7' },
+  { kills: 80, index: 4, id: 'ripper', name: 'RIPPER LMG' },
+];
+
+// ------------------------------------------------------------------ Operator XP & Level-Up
+export function xpNeededForLevel(level = 1) {
+  const lv = Math.max(1, Math.round(Number(level) || 1));
+  return 100 + (lv - 1) * 75;
+}
+
+export function applyOperatorXp(state, amount) {
+  const gained = Math.max(0, Math.round(Number(amount) || 0));
+  let level = Math.max(1, Math.round(Number(state && state.level) || 1));
+  let xp = Math.max(0, Math.round(Number(state && state.xp) || 0)) + gained;
+  let levelsGained = 0;
+
+  while (xp >= xpNeededForLevel(level)) {
+    xp -= xpNeededForLevel(level);
+    level += 1;
+    levelsGained += 1;
+  }
+
+  return {
+    level,
+    xp,
+    xpToNext: xpNeededForLevel(level),
+    levelsGained,
+    damageMul: 1 + (level - 1) * 0.05,
+  };
+}

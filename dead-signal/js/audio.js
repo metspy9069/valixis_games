@@ -1,6 +1,6 @@
 // Procedural audio for Dead Signal. There are no sample files: every sound is
 // synthesised from noise buffers and oscillators at runtime.
-import { VoiceBudget, computeConcussionProfile } from './audio-dsp.js';
+import { VoiceBudget, computeConcussionProfile, AmbientDirector, rainOnMetalGain } from './audio-dsp.js';
 //
 // Three ideas carry most of the realism here.
 //
@@ -65,6 +65,8 @@ export class AudioEngine {
     this.voiceBudget = new VoiceBudget(28, 40);
     this._satCurves = new Map();
     this.concussionUntil = 0;
+    // Weather feeds the ambience: rain, shelter and the grid going down.
+    this.weather = { rain: 1, underRoof: false, blackout: false };
   }
 
   init() {
@@ -479,8 +481,31 @@ export class AudioEngine {
       o.start();
     }
 
-    const timer = window.setInterval(() => this._ambientEvent(), 11000);
-    this.ambient = { wind, gust, windGain, whistle, whistleGain, gain: windGain, timer, level: 1 };
+    // Day 21: rain on the street and on metal roofs. The band is narrow and
+    // high so it reads as droplets on sheet metal, not a second wind layer.
+    const rainBed = ctx.createBufferSource();
+    rainBed.buffer = this.noiseBuffer;
+    rainBed.loop = true;
+    rainBed.playbackRate.value = 1.9;
+    const rainFilter = ctx.createBiquadFilter();
+    rainFilter.type = 'bandpass';
+    rainFilter.frequency.value = 2200;
+    rainFilter.Q.value = 0.85;
+    const rainGain = ctx.createGain();
+    rainGain.gain.value = rainOnMetalGain(this.weather.rain, this.weather.underRoof);
+    rainBed.connect(rainFilter).connect(rainGain).connect(bus);
+    rainBed.start();
+
+    // One director decides what the city is doing. Events then arrive on their
+    // own schedule instead of on a metronome, and the same bed never repeats.
+    const director = new AmbientDirector({ rng: Math.random });
+    director.setConditions(this.weather);
+
+    const timer = window.setInterval(() => this._ambientTick(), 1000);
+    this.ambient = {
+      wind, gust, windGain, windFilter, whistle, whistleGain, whistleFilter,
+      rainBed, rainGain, rainFilter, director, gain: windGain, timer, level: 1,
+    };
   }
 
   setAmbientLevel(v) {
@@ -488,54 +513,144 @@ export class AudioEngine {
     this.ambient.level = clamp(v, 0, 1);
     this._ramp(this.ambient.windGain.gain, 0.08 * this.ambient.level + 0.004, 1.5);
     this._ramp(this.ambient.whistleGain.gain, 0.01 * this.ambient.level, 1.5);
+    if (this.ambient.rainGain) {
+      const rain = rainOnMetalGain(this.weather.rain, this.weather.underRoof) * this.ambient.level;
+      this._ramp(this.ambient.rainGain.gain, rain, 1.5);
+    }
   }
 
-  /** Something happening three streets away, so the city is never empty. */
-  _ambientEvent() {
+  /**
+   * Day 21: one-second ambience tick. The director owns the schedule; this
+   * method only asks whether an event is due.
+   */
+  _ambientTick() {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (!this.ambient || this.ambient.level < 0.3) return;
-    const roll = Math.random();
-    const level = this.ambient.level;
-    if (roll < 0.34) {
+    const event = this.ambient.director.update(1);
+    if (event) this._playAmbientBed(event);
+  }
+
+  /** Turn one ambient bed into sound, scaled by the ambience mix. */
+  _playAmbientBed({ bed, intensity = 1, pan = 0 }) {
+    if (!this.ctx || !this.ambient) return;
+    const level = this.ambient.level * intensity;
+
+    if (bed === 'firefight') {
       // A short firefight nobody is winning: muffled, distant, uneven.
       const volley = 2 + Math.floor(Math.random() * 4);
       for (let i = 0; i < volley; i++) {
         const when = 0.05 + i * (0.1 + Math.random() * 0.16);
         this._noise({
           dur: 0.12, gain: 0.05 * level, type: 'lowpass', freq: 1200,
-          sweepTo: 300, q: 1.2, when, send: 0.9, pan: (Math.random() * 2 - 1) * 0.8,
+          sweepTo: 300, q: 1.2, when, send: 0.9, pan: pan + (Math.random() - 0.5) * 0.3,
         });
         this._tone({
           freq: 90 + Math.random() * 30, to: 42, dur: 0.14,
           gain: 0.035 * level, type: 'sine', when, send: 0.6,
         });
       }
-    } else if (roll < 0.58) {
-      // Torn metal: a long, uneasy resonance.
+      return;
+    }
+
+    if (bed === 'metalCreak') {
+      // Torn metal settling somewhere above the street: a long, uneasy
+      // resonance under a narrow metallic scrape.
       this._tone({
-        freq: 210 + Math.random() * 260, to: 120, dur: 2.4, gain: 0.022 * level,
-        type: 'triangle', attack: 0.3, send: 1, when: 0, pan: (Math.random() * 2 - 1) * 0.9,
+        freq: 195 + Math.random() * 260, to: 118, dur: 2.6, gain: 0.02 * level,
+        type: 'triangle', attack: 0.35, send: 1, pan,
       });
-    } else if (roll < 0.82) {
+      this._noise({
+        dur: 1.5, gain: 0.012 * level, type: 'bandpass', freq: 2400, q: 14,
+        sweepTo: 1500, attack: 0.25, send: 0.9, pan,
+      });
+      return;
+    }
+
+    if (bed === 'horde') {
       // A far-off horde, many mouths at once.
       for (let i = 0; i < 3; i++) {
         this._voice({
           f0: 62 + Math.random() * 34, dur: 1.6 + Math.random(), vowel: 'o',
-          gain: 0.028 * level, pan: (Math.random() * 2 - 1) * 0.9, send: 1,
+          gain: 0.028 * level, pan, send: 1,
           rasp: 0.7, breath: 0.4, syllables: 2, distance: 26, glide: 0.82,
         });
       }
-    } else {
+      return;
+    }
+
+    if (bed === 'siren') {
       // A siren dying somewhere south of the relay.
       this._tone({
         freq: 420, to: 560, dur: 3.2, gain: 0.02 * level, type: 'sine',
-        attack: 0.6, send: 1, pan: (Math.random() * 2 - 1) * 0.7,
+        attack: 0.6, send: 1, pan,
       });
       this._tone({
         freq: 560, to: 420, dur: 2.6, gain: 0.016 * level, type: 'sine',
-        attack: 0.5, send: 1, when: 0.2,
+        attack: 0.5, send: 1, when: 0.2, pan,
       });
+      return;
     }
+
+    if (bed === 'rainMetal') {
+      // Patter on an awning or a truck roof: tight highs with a metallic ring.
+      this._noise({
+        dur: 1.1, gain: 0.045 * level, type: 'bandpass', freq: 2800, q: 1.1,
+        sweepTo: 1900, attack: 0.06, send: 0.5, pan,
+      });
+      this._noise({
+        dur: 0.6, gain: 0.03 * level, type: 'highpass', freq: 3600,
+        when: 0.16, send: 0.35, pan,
+      });
+      return;
+    }
+
+    this._ambientWindGust(level, pan);
+  }
+
+  /** A gust: lift the wind bed for a couple of seconds, then settle it back. */
+  _ambientWindGust(level, pan = 0) {
+    const amb = this.ambient;
+    if (!amb || !amb.windFilter) return;
+
+    this._ramp(amb.windFilter.frequency, 640, 0.9);
+    this._ramp(amb.windGain.gain, (0.08 * amb.level + 0.004) * 1.55, 0.9);
+    this._noise({
+      dur: 1.8, gain: 0.02 * level, type: 'bandpass', freq: 420, q: 2.2,
+      sweepTo: 900, attack: 0.3, send: 0.7, pan,
+    });
+
+    window.setTimeout(() => {
+      const current = this.ambient;
+      if (!current || !this.ctx) return;
+      this._ramp(current.windFilter.frequency, 260, 2.4);
+      this._ramp(current.windGain.gain, 0.08 * current.level + 0.004, 2.4);
+    }, 2400);
+  }
+
+  /**
+   * Weather input for the ambience. underRoof decides whether rain falls on
+   * the player's shelter (metal patter) or on the open street (a hiss), and
+   * blackout tilts the director toward sirens and heavier wind.
+   */
+  setWeatherAmbience({ rain, underRoof, blackout } = {}) {
+    if (typeof rain === 'number') this.weather.rain = clamp(rain, 0, 1);
+    if (typeof underRoof === 'boolean') this.weather.underRoof = underRoof;
+    if (typeof blackout === 'boolean') this.weather.blackout = blackout;
+    if (!this.ambient) return;
+
+    this.ambient.director.setConditions(this.weather);
+    const target = rainOnMetalGain(this.weather.rain, this.weather.underRoof) * this.ambient.level;
+    if (this.ambient.rainGain) this._ramp(this.ambient.rainGain.gain, target, 2.0);
+    if (this.ambient.rainFilter) {
+      this._ramp(this.ambient.rainFilter.frequency, this.weather.underRoof ? 2600 : 1400, 2.0);
+    }
+  }
+
+  /** Kept for callers and harnesses that used to force a random event. */
+  _ambientEvent() {
+    if (!this.ambient) return;
+    const bed = this.ambient.director.pick();
+    if (bed) this._playAmbientBed({ bed, intensity: 1, pan: 0 });
   }
 
   // ---------------------------------------------------------------- music
@@ -1260,6 +1375,236 @@ export class AudioEngine {
   rockImpact() {
     this._tone({ freq: 54, to: 28, dur: 0.45, gain: 0.38, type: 'sine' });
     this._noise({ dur: 0.44, gain: 0.28, type: 'lowpass', freq: 420, sweepTo: 80, send: 0.5 });
+  }
+
+  /** The Howler: ear-splitting sonic scream that disorients and rallies horde. */
+  bossSonicScream(pan = 0) {
+    this._voice({
+      f0: 380, dur: 1.4, vowel: 'e', gain: 0.45, pan, send: 0.85,
+      rasp: 1.2, breath: 0.85, syllables: 2, distance: 5, glide: 2.4, bite: 0.12, tremolo: 0.45,
+    });
+    this._tone({ freq: 880, to: 1420, dur: 1.2, gain: 0.35, type: 'sawtooth', pan, send: 0.75 });
+    this._tone({ freq: 2400, to: 1800, dur: 0.9, gain: 0.25, type: 'sine', pan, send: 0.6, attack: 0.05 });
+    this._noise({ dur: 1.1, gain: 0.32, type: 'bandpass', freq: 1600, sweepTo: 600, pan, send: 0.7, drive: 5 });
+  }
+
+  /** The Butcher: heavy iron chain cast and meat hook fling. */
+  bossMeatHook(pan = 0) {
+    this._tone({ freq: 620, to: 280, dur: 0.32, gain: 0.32, type: 'triangle', pan, send: 0.6 });
+    this._tone({ freq: 1200, to: 440, dur: 0.24, gain: 0.22, type: 'square', pan, send: 0.5, when: 0.04 });
+    this._noise({ dur: 0.38, gain: 0.26, type: 'highpass', freq: 2200, sweepTo: 800, pan, send: 0.55 });
+  }
+
+  /** Charging boss crashes into concrete barricade or vehicle wreck: massive concussive crunch & stun. */
+  bossCrashStun(pan = 0) {
+    this._tone({ freq: 48, to: 18, dur: 0.75, gain: 0.48, type: 'sine', pan });
+    this._noise({ dur: 0.65, gain: 0.42, type: 'lowpass', freq: 360, sweepTo: 40, send: 0.7, drive: 6 });
+    this._noise({ dur: 0.42, gain: 0.35, type: 'bandpass', freq: 950, sweepTo: 180, send: 0.55 });
+  }
+
+  /** Day 15: Rebuilding / repairing a barricade board with hammer & nails */
+  barricadeHammer(pan = 0) {
+    // Sharp metal nail strike
+    this._tone({ freq: 2400, to: 1200, dur: 0.08, gain: 0.28, type: 'triangle', pan });
+    // Heavy wooden post thump
+    this._tone({ freq: 140, to: 55, dur: 0.16, gain: 0.38, type: 'sine', pan });
+    this._noise({ dur: 0.12, gain: 0.22, type: 'lowpass', freq: 650, sweepTo: 120, pan });
+  }
+
+  /** Day 15: Zombie tearing and clawing at wooden barrier */
+  barricadeTear(pan = 0) {
+    this._noise({ dur: 0.28, gain: 0.24, type: 'bandpass', freq: 1100, sweepTo: 340, pan });
+    this._tone({ freq: 220, to: 95, dur: 0.24, gain: 0.18, type: 'sawtooth', pan });
+  }
+
+  /** Day 15: Wooden plank snapping and violently shattering under horde pressure */
+  barricadeBreak(pan = 0) {
+    // Violent wood snap
+    this._noise({ dur: 0.42, gain: 0.45, type: 'highpass', freq: 1800, sweepTo: 300, pan, drive: 3 });
+    // Low structural crack
+    this._tone({ freq: 90, to: 35, dur: 0.35, gain: 0.40, type: 'sine', pan });
+    this._noise({ dur: 0.32, gain: 0.30, type: 'bandpass', freq: 850, sweepTo: 140, pan });
+  }
+
+  /** Day 15: Upgrading barricade to reinforced corrugated steel */
+  barricadeUpgrade(pan = 0) {
+    this._tone({ freq: 950, to: 420, dur: 0.22, gain: 0.35, type: 'sine', pan });
+    this._noise({ dur: 0.35, gain: 0.32, type: 'bandpass', freq: 2800, sweepTo: 600, pan, drive: 4 });
+    this._tone({ freq: 110, to: 45, dur: 0.28, gain: 0.38, type: 'triangle', pan });
+  }
+
+  /** Day 16: High-voltage electrical arc crackling & electrified puddle shock */
+  electricShock(pan = 0) {
+    // High-pitched electric sizzle and buzzy modulation
+    this._tone({ freq: 880, to: 440, dur: 0.18, gain: 0.28, type: 'sawtooth', pan, drive: 6 });
+    this._noise({ dur: 0.22, gain: 0.32, type: 'bandpass', freq: 3200, sweepTo: 800, pan, drive: 4 });
+    this._tone({ freq: 120, to: 60, dur: 0.20, gain: 0.24, type: 'square', pan });
+  }
+
+  /** Day 16: Transformer box overload rupture & high-voltage surge detonation */
+  transformerExplode(pan = 0) {
+    // Sharp electrical rupture snap
+    this._noise({ dur: 0.35, gain: 0.45, type: 'highpass', freq: 4200, sweepTo: 400, pan, drive: 5 });
+    // Low surge boom
+    this._tone({ freq: 85, to: 24, dur: 0.65, gain: 0.52, type: 'sine', pan, send: 0.7 });
+    this._tone({ freq: 1400, to: 320, dur: 0.28, gain: 0.34, type: 'sawtooth', pan, send: 0.5 });
+  }
+
+  /** Day 16: High-pressure propane gas venting hiss */
+  propaneHiss(pan = 0) {
+    this._noise({ dur: 0.38, gain: 0.26, type: 'bandpass', freq: 4800, sweepTo: 2200, pan });
+  }
+
+  /** Day 16: Heavy concussive propane tank airburst explosion (260 dmg shockwave) */
+  propaneExplosion(pan = 0) {
+    // Massive concussive bass thump
+    this._tone({ freq: 42, to: 16, dur: 0.85, gain: 0.65, type: 'sine', pan, send: 0.85 });
+    // Violent blast wave noise
+    this._noise({ dur: 0.70, gain: 0.55, type: 'lowpass', freq: 520, sweepTo: 35, pan, send: 0.8, drive: 7 });
+    // High metal canister rupture ping
+    this._tone({ freq: 2800, to: 600, dur: 0.18, gain: 0.38, type: 'triangle', pan, send: 0.6 });
+  }
+
+  /** Day 17: Claymore mine arming chirp and capacitor whine */
+  claymoreArm(pan = 0) {
+    this._tone({ freq: 2400, to: 3200, dur: 0.08, gain: 0.22, type: 'sine', pan });
+    this._tone({ freq: 3600, to: 4200, dur: 0.12, gain: 0.25, type: 'sine', pan, when: 0.08 });
+    this._noise({ dur: 0.14, gain: 0.15, type: 'highpass', freq: 4000, pan });
+  }
+
+  /** Day 17: Directional claymore fragmentation blast (supersonic crack + ball bearing spray) */
+  claymoreDetonate(pan = 0) {
+    // Sharp supersonic explosive crack
+    this._noise({ dur: 0.32, gain: 0.58, type: 'highpass', freq: 3600, sweepTo: 200, pan, drive: 6 });
+    // Heavy concussive pressure wave
+    this._tone({ freq: 52, to: 18, dur: 0.72, gain: 0.55, type: 'sine', pan, send: 0.75 });
+    // High-velocity shrapnel zings
+    this._tone({ freq: 3800, to: 1100, dur: 0.14, gain: 0.35, type: 'triangle', pan, send: 0.5 });
+  }
+
+  /** Day 17: Motorized sentry turret deployment & optical sensor lock */
+  sentryDeploy(pan = 0) {
+    // Tripod latching metal clicks
+    this._tone({ freq: 1400, to: 700, dur: 0.12, gain: 0.28, type: 'triangle', pan });
+    this._noise({ dur: 0.18, gain: 0.24, type: 'bandpass', freq: 1800, sweepTo: 600, pan });
+    // Motorized elevation servo whine
+    this._tone({ freq: 420, to: 880, dur: 0.35, gain: 0.26, type: 'sawtooth', pan, when: 0.12 });
+  }
+
+  /** Day 17: Sentry turret tracking stepper motor servo */
+  sentryTrack(pan = 0) {
+    this._tone({ freq: 620, to: 780, dur: 0.06, gain: 0.15, type: 'sawtooth', pan });
+  }
+
+  /** Day 17: Sentry turret rapid 9mm mechanical burst */
+  sentryFire(pan = 0) {
+    // Sharp mechanical firing pin / bolt slam
+    this._noise({ dur: 0.08, gain: 0.42, type: 'highpass', freq: 2800, sweepTo: 500, pan, drive: 4 });
+    // Punchy 9mm muzzle pop
+    this._tone({ freq: 160, to: 48, dur: 0.12, gain: 0.45, type: 'sine', pan, send: 0.35 });
+    this._tone({ freq: 780, to: 240, dur: 0.07, gain: 0.28, type: 'square', pan });
+  }
+
+  /** Day 17: Sentry turret out of ammunition dry click */
+  sentryDry(pan = 0) {
+    this._tone({ freq: 1600, to: 800, dur: 0.04, gain: 0.26, type: 'triangle', pan });
+    this._tone({ freq: 440, to: 220, dur: 0.08, gain: 0.18, type: 'sawtooth', pan, when: 0.04 });
+  }
+
+  /** Day 17: Deploying barbed wire coil onto pavement */
+  barbedWirePlace(pan = 0) {
+    this._noise({ dur: 0.28, gain: 0.32, type: 'bandpass', freq: 2400, sweepTo: 800, pan });
+    this._tone({ freq: 650, to: 220, dur: 0.18, gain: 0.26, type: 'triangle', pan });
+  }
+
+  /** Day 17: Zombie snagging on barbed wire & flesh laceration */
+  barbedWireSnag(pan = 0) {
+    this._noise({ dur: 0.22, gain: 0.28, type: 'highpass', freq: 3200, sweepTo: 900, pan, drive: 3 });
+    this._tone({ freq: 480, to: 160, dur: 0.16, gain: 0.20, type: 'sawtooth', pan });
+  }
+
+  /** Day 18: Atmospheric lightning strike discharge crack and sky reverberation */
+  lightningStrike(pan = 0) {
+    this._noise({ dur: 0.18, gain: 0.75, type: 'highpass', freq: 4200, sweepTo: 300, pan, drive: 8 });
+    this._tone({ freq: 85, to: 28, dur: 1.2, gain: 0.7, type: 'sine', pan, send: 0.8 });
+    this._noise({ dur: 1.5, gain: 0.45, type: 'lowpass', freq: 480, sweepTo: 80, pan, when: 0.08, send: 1 });
+  }
+
+  /** Day 18: Distant rolling thunder rumble across the city skyline */
+  thunder(pan = 0) {
+    this._tone({ freq: 55, to: 22, dur: 2.2, gain: 0.55, type: 'sine', pan, send: 0.85 });
+    this._noise({ dur: 2.8, gain: 0.42, type: 'lowpass', freq: 360, sweepTo: 60, pan, attack: 0.12, send: 1 });
+  }
+
+  /** Day 18: City power grid failure and blackout turbine spindown whine */
+  blackoutPowerDown() {
+    this._tone({ freq: 360, to: 32, dur: 2.4, gain: 0.48, type: 'sawtooth', send: 0.6 });
+    this._noise({ dur: 1.6, gain: 0.35, type: 'bandpass', freq: 880, sweepTo: 110, attack: 0.05 });
+    this._tone({ freq: 120, to: 25, dur: 2.8, gain: 0.5, type: 'sine' });
+  }
+
+  /** Day 18: Streetlight electrical transformer short and arcing flicker */
+  streetlightFlicker(pan = 0) {
+    this._noise({ dur: 0.09, gain: 0.35, type: 'bandpass', freq: 2800, pan });
+    this._tone({ freq: 60, to: 58, dur: 0.14, gain: 0.3, type: 'square', pan });
+  }
+
+  /** Day 18: Road flare striker ignition and phosphorus pop */
+  flareIgnite(pan = 0) {
+    this._noise({ dur: 0.12, gain: 0.42, type: 'highpass', freq: 3800, pan });
+    this._tone({ freq: 720, to: 180, dur: 0.15, gain: 0.28, type: 'triangle', pan });
+    this._noise({ dur: 0.65, gain: 0.38, type: 'bandpass', freq: 1600, sweepTo: 900, when: 0.06 });
+  }
+
+  /** Day 18: Continuous burning magnesium hiss of road flare */
+  flareBurn(pan = 0) {
+    this._noise({ dur: 0.28, gain: 0.24, type: 'bandpass', freq: 1750, sweepTo: 1200, pan, q: 2.0 });
+    this._tone({ freq: 320, to: 280, dur: 0.18, gain: 0.14, type: 'sawtooth', pan });
+  }
+
+  /** Day 19: Mechanical tumbler and ratchet click while cracking locked cache */
+  cacheSearch(pan = 0) {
+    this._noise({ dur: 0.035, gain: 0.28, type: 'bandpass', freq: 2400, pan, q: 6.0 });
+    this._tone({ freq: 940, to: 720, dur: 0.04, gain: 0.22, type: 'triangle', pan });
+  }
+
+  /** Day 19: Heavy latch unseat, metal clank and pneumatic decompression hiss */
+  cacheOpen(pan = 0) {
+    this._tone({ freq: 140, to: 65, dur: 0.28, gain: 0.45, type: 'sine', pan });
+    this._noise({ dur: 0.22, gain: 0.42, type: 'highpass', freq: 1800, pan });
+    this._tone({ freq: 480, to: 160, dur: 0.18, gain: 0.35, type: 'triangle', when: 0.04, pan });
+    this._noise({ dur: 0.45, gain: 0.28, type: 'bandpass', freq: 1200, sweepTo: 400, when: 0.08, pan });
+  }
+
+  /** Day 19: Distant air raid emergency airdrop siren pulse */
+  airdropSiren(pan = 0) {
+    this._tone({ freq: 520, to: 780, dur: 0.85, gain: 0.36, type: 'sawtooth', pan });
+    this._tone({ freq: 780, to: 520, dur: 0.85, gain: 0.34, type: 'sawtooth', when: 0.85, pan });
+  }
+
+  /** Day 19: Metallic gear jingling and tool ratchet pickup */
+  salvagePickup(pan = 0) {
+    this._tone({ freq: 1120, to: 1350, dur: 0.08, gain: 0.32, type: 'sine', pan });
+    this._tone({ freq: 1480, to: 1820, dur: 0.12, gain: 0.28, type: 'sine', when: 0.06, pan });
+    this._noise({ dur: 0.09, gain: 0.22, type: 'highpass', freq: 4500, when: 0.04, pan });
+  }
+
+  /** Day 20: Boot contacting steel rung of exterior fire escape ladder */
+  ladderClimb(pan = 0) {
+    this._tone({ freq: 620, to: 340, dur: 0.06, gain: 0.28, type: 'triangle', pan });
+    this._noise({ dur: 0.04, gain: 0.22, type: 'bandpass', freq: 2800, pan, q: 4.5 });
+  }
+
+  /** Day 20: High-speed steel cable friction whine and pulley whir */
+  ziplineLoop(pan = 0) {
+    this._tone({ freq: 880, to: 920, dur: 0.12, gain: 0.24, type: 'sawtooth', pan });
+    this._noise({ dur: 0.14, gain: 0.32, type: 'highpass', freq: 3600, sweepTo: 2200, pan });
+  }
+
+  /** Day 20: Carabiner snap and metal harness latch latching onto zipline cable */
+  ziplineMount(pan = 0) {
+    this._tone({ freq: 1450, to: 820, dur: 0.08, gain: 0.35, type: 'triangle', pan });
+    this._noise({ dur: 0.05, gain: 0.3, type: 'highpass', freq: 4800, pan });
   }
 
   heartbeat() { this._tone({ freq: 62, to: 38, dur: 0.17, gain: 0.22, type: 'sine' }); }

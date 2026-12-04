@@ -30,3 +30,40 @@ export function endlessEffects(wave) {
     count: n,
   };
 }
+
+// ------------------------------------------------------------------ Day 26: Quarantine Escalation
+export const MAX_SAFE_ZOMBIE_HP = 2_000_000_000;
+
+/**
+ * Day 26 Bug Fix 1: Prevents wave 30+ zombie HP from overflowing 32-bit signed
+ * integer limits or producing Infinity/NaN.
+ */
+export function clampZombieHp(hp) {
+  if (!Number.isFinite(hp)) return MAX_SAFE_ZOMBIE_HP;
+  return Math.max(1, Math.min(MAX_SAFE_ZOMBIE_HP, Math.round(hp)));
+}
+
+export function quarantineEscalation(wave) {
+  const w = Math.max(1, Math.round(Number(wave) || 1));
+  const acidRain = w >= 20;
+  const frenzyHorde = w >= 30;
+  const bloodMoon = w >= 40;
+  return {
+    wave: w,
+    acidRain,
+    frenzyHorde,
+    bloodMoon,
+    doubleBoss: bloodMoon && w % 2 === 0,
+    extractionReady: w >= 10 && w % 10 === 0,
+  };
+}
+
+export function extractionRewards(score = 0, cores = 0, accepted = false) {
+  const s = Math.max(0, Math.round(Number(score) || 0));
+  const c = Math.max(0, Math.round(Number(cores) || 0));
+  return {
+    extracted: !!accepted,
+    score: accepted ? s * 2 : s,
+    cores: accepted ? c * 2 : c,
+  };
+}

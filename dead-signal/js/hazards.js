@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { rayWorldAll } from './ballistics.js';
+import { createFirePool, calculateExplosionDamage } from './throwables.js';
 
 export const HAZARD_CONFIG = {
   acidPuddle: {
@@ -30,8 +31,8 @@ export const HAZARD_CONFIG = {
   barrels: {
     fuel: {
       blastRadius: 5.5,
-      peakDamage: 140,
-      fireRadius: 4.2,
+      peakDamage: 160,
+      fireRadius: 4.5,
       fireDuration: 6.0,
     },
     biohazard: {
@@ -40,6 +41,30 @@ export const HAZARD_CONFIG = {
       acidRadius: 2.4,
       gasRadius: 4.5,
     },
+  },
+  electrifiedPuddle: {
+    duration: 8.0,
+    shockDps: 35.0,
+    stunDuration: 3.5,
+    arcTickInterval: 0.35,
+  },
+  transformer: {
+    hp: 25,
+    cableDropSpeed: 9.8,
+    sparkInterval: 0.25,
+    conductRadius: 10.0,
+  },
+  propaneTank: {
+    blastRadius: 6.5,
+    peakDamage: 260,
+    throwSpeed: 17.0,
+    upwardSpeed: 3.8,
+    gravity: 16.0,
+    radius: 0.28,
+    hp: 10,
+  },
+  barrelDebris: {
+    decayDuration: 5.0,
   },
 };
 
@@ -388,4 +413,465 @@ export function evaluateChainReaction({
   }
 
   return { triggeredBarrels, triggeredBloaters };
+}
+
+/**
+ * Creates an electrified puddle on the street from a downed high-voltage power line (Day 16).
+ */
+export function createElectrifiedPuddle(pos, opts = {}) {
+  const cfg = HAZARD_CONFIG.electrifiedPuddle;
+  return {
+    id: 'elec_' + Math.random().toString(36).slice(2, 9),
+    pos: new THREE.Vector3(pos.x, pos.y !== undefined ? pos.y : 0.022, pos.z),
+    radius: opts.radius || 2.2,
+    duration: opts.duration || cfg.duration,
+    elapsed: 0,
+    active: true,
+    electrified: true,
+    shockDps: opts.shockDps || cfg.shockDps,
+    stunDuration: opts.stunDuration || cfg.stunDuration,
+    arcTimer: 0,
+  };
+}
+
+/**
+ * Electrifies an existing asphalt puddle.
+ */
+export function electrifyPuddle(puddle, duration = 8.0) {
+  if (!puddle) return;
+  puddle.electrified = true;
+  puddle.duration = duration;
+  puddle.elapsed = 0;
+  puddle.active = true;
+  puddle.shockDps = HAZARD_CONFIG.electrifiedPuddle.shockDps;
+  puddle.stunDuration = HAZARD_CONFIG.electrifiedPuddle.stunDuration;
+}
+
+/**
+ * Updates an electrified puddle: applies shock DoT and paralyzes/stuns zombies for 3.5 seconds.
+ */
+export function updateElectrifiedPuddle(puddle, dt, player, zombies, ctx = {}) {
+  if (!puddle || !puddle.active || !puddle.electrified) return;
+  puddle.elapsed += dt;
+  if (puddle.elapsed >= puddle.duration) {
+    puddle.electrified = false;
+    puddle.active = false;
+    return;
+  }
+
+  puddle.arcTimer = (puddle.arcTimer || 0) - dt;
+  const emitArc = puddle.arcTimer <= 0;
+  if (emitArc) {
+    puddle.arcTimer = HAZARD_CONFIG.electrifiedPuddle.arcTickInterval;
+    if (ctx.spawnParticles) {
+      ctx.spawnParticles(puddle.pos, 3, 'spark', 0.8);
+    }
+  }
+
+  // Paralyze and shock zombies
+  if (zombies && zombies.length) {
+    for (let i = 0; i < zombies.length; i++) {
+      const z = zombies[i];
+      if (!z.alive) continue;
+      const zPos = z.group ? z.group.position : z.pos;
+      if (!zPos) continue;
+      const dist = Math.hypot(zPos.x - puddle.pos.x, zPos.z - puddle.pos.z);
+      if (dist <= puddle.radius && Math.abs(zPos.y - puddle.pos.y) < 1.0) {
+        // Shock DoT
+        if (typeof z.takeDamage === 'function') {
+          z.takeDamage(puddle.shockDps * dt, 'body', ctx);
+        }
+        // Paralyze / stun in place for 3.5 seconds
+        z.stunTimer = Math.max(z.stunTimer || 0, puddle.stunDuration);
+        z.staggerTimer = Math.max(z.staggerTimer || 0, puddle.stunDuration);
+        if (emitArc && ctx.spawnParticles) {
+          ctx.spawnParticles(zPos, 2, 'spark', 0.9);
+        }
+      }
+    }
+  }
+
+  // Shock player if stepping in electrified water
+  if (player && player.pos) {
+    const pDist = Math.hypot(player.pos.x - puddle.pos.x, player.pos.z - puddle.pos.z);
+    if (pDist <= puddle.radius && Math.abs(player.pos.y - puddle.pos.y) < 1.0) {
+      player.inElectrifiedWater = true;
+      const pDmg = 16.0 * dt;
+      if (ctx.damagePlayer) {
+        ctx.damagePlayer(pDmg, null);
+      } else if (player.health !== undefined) {
+        player.health = Math.max(0, player.health - pDmg);
+      }
+      if (emitArc && ctx.audio && typeof ctx.audio.electricShock === 'function') {
+        ctx.audio.electricShock();
+      }
+    }
+  }
+}
+
+/**
+ * Creates a shootable transformer box / utility pole (Day 16).
+ */
+export function createTransformerBox(pos, opts = {}) {
+  const cfg = HAZARD_CONFIG.transformer;
+  return {
+    id: 'transformer_' + Math.random().toString(36).slice(2, 9),
+    pos: new THREE.Vector3(pos.x, pos.y, pos.z),
+    originalPos: new THREE.Vector3(pos.x, pos.y, pos.z),
+    wireEndPos: new THREE.Vector3(pos.x, pos.y, pos.z),
+    hp: opts.hp || cfg.hp,
+    alive: true,
+    fallen: false,
+    wireGrounded: false,
+    radius: opts.radius || 0.65,
+    conductRadius: opts.conductRadius || cfg.conductRadius,
+    mesh: opts.mesh || null,
+    connectedPuddle: null,
+    sparkTimer: 0,
+  };
+}
+
+/**
+ * Damages a transformer box; when ruptured, drops live cable into nearest street puddle.
+ */
+export function damageTransformerBox(transformer, damage, ctx = {}, puddles = []) {
+  if (!transformer || !transformer.alive) return false;
+  transformer.hp -= damage;
+  if (transformer.hp <= 0) {
+    transformer.alive = false;
+    transformer.fallen = true;
+    // Drops live high-voltage cable down to the pavement
+    transformer.wireEndPos.set(
+      transformer.pos.x + (Math.random() - 0.5) * 1.6,
+      0.04,
+      transformer.pos.z + (Math.random() - 0.5) * 1.6
+    );
+    transformer.wireGrounded = true;
+
+    if (ctx.audio && typeof ctx.audio.transformerExplode === 'function') {
+      ctx.audio.transformerExplode(ctx.pan || 0);
+    }
+    if (ctx.spawnParticles) {
+      ctx.spawnParticles(transformer.wireEndPos, 24, 'spark', 1.8);
+    }
+
+    // Find nearest puddle within conduct radius (10.0m) to the downed cable
+    if (puddles && puddles.length) {
+      let nearestPuddle = null;
+      let minDist = Infinity;
+      for (let i = 0; i < puddles.length; i++) {
+        const p = puddles[i];
+        const d = Math.hypot(p.pos.x - transformer.wireEndPos.x, p.pos.z - transformer.wireEndPos.z);
+        if (d <= transformer.conductRadius && d < minDist) {
+          minDist = d;
+          nearestPuddle = p;
+        }
+      }
+      if (nearestPuddle) {
+        transformer.connectedPuddle = nearestPuddle;
+        electrifyPuddle(nearestPuddle, 8.0);
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Fix for Bug 2: Returns spark emission anchor point strictly grounded to fallen wire/transformer geometry,
+ * eliminating floating midair sparks after poles fall.
+ */
+export function getTransformerSparkOrigin(transformer) {
+  if (!transformer) return new THREE.Vector3(0, 0, 0);
+  if (transformer.wireGrounded || transformer.fallen) {
+    return transformer.wireEndPos.clone();
+  }
+  return transformer.pos.clone();
+}
+
+/**
+ * Creates a throwable propane tank physics prop (Day 16).
+ */
+export function createPropaneTank(pos, opts = {}) {
+  const cfg = HAZARD_CONFIG.propaneTank;
+  return {
+    id: 'propane_' + Math.random().toString(36).slice(2, 9),
+    pos: new THREE.Vector3(pos.x, pos.y !== undefined ? pos.y : 0.32, pos.z),
+    vel: new THREE.Vector3(0, 0, 0),
+    radius: cfg.radius,
+    hp: cfg.hp,
+    alive: true,
+    active: true,
+    carried: false,
+    inFlight: false,
+    landed: true,
+    mesh: opts.mesh || null,
+    bounciness: 0.35,
+    friction: 0.88,
+  };
+}
+
+/**
+ * Player picks up propane tank with [E].
+ */
+export function pickupPropaneTank(tank, player) {
+  if (!tank || !tank.active || tank.carried) return false;
+  if (!player || !player.pos) return false;
+  const dist = tank.pos.distanceTo(player.pos);
+  if (dist > 2.6) return false;
+
+  tank.carried = true;
+  tank.inFlight = false;
+  tank.landed = false;
+  player.carryingPropaneTank = tank;
+  return true;
+}
+
+/**
+ * Throws carried propane tank with ballistic arc physics.
+ */
+export function throwPropaneTank(tank, origin, aimDir, opts = {}) {
+  if (!tank) return null;
+  const cfg = HAZARD_CONFIG.propaneTank;
+  const throwSpeed = opts.throwSpeed || cfg.throwSpeed;
+  const upwardSpeed = opts.upwardSpeed || cfg.upwardSpeed;
+
+  tank.carried = false;
+  tank.inFlight = true;
+  tank.landed = false;
+  tank.pos.set(origin.x, origin.y, origin.z);
+  tank.vel.set(
+    aimDir.x * throwSpeed,
+    aimDir.y * throwSpeed + upwardSpeed,
+    aimDir.z * throwSpeed
+  );
+  return tank;
+}
+
+/**
+ * Continuous collision detection step for flying/bouncing propane tank.
+ */
+export function stepPropaneTankCCD(tank, dt, colliders = []) {
+  if (!tank || !tank.inFlight) return { hit: false };
+  const cfg = HAZARD_CONFIG.propaneTank;
+  tank.vel.y -= cfg.gravity * dt;
+
+  const step = tank.vel.clone().multiplyScalar(dt);
+  const stepDist = step.length();
+  if (stepDist < 1e-4) return { hit: false };
+
+  const dir = step.clone().normalize();
+  // Check obstacle collision
+  const hits = rayWorldAll(tank.pos, dir, colliders, stepDist + tank.radius);
+  const solid = hits.find((h) => !h.penetrable && h.distance <= stepDist);
+
+  if (solid) {
+    tank.pos.addScaledVector(dir, Math.max(0, solid.distance - 0.05));
+    tank.vel.x *= -tank.bounciness;
+    tank.vel.z *= -tank.bounciness;
+    tank.vel.y *= tank.friction;
+    return { hit: true, type: 'wall', point: tank.pos.clone() };
+  }
+
+  tank.pos.add(step);
+
+  // Ground collision
+  if (tank.pos.y <= 0.3) {
+    tank.pos.y = 0.3;
+    if (Math.abs(tank.vel.y) > 1.5) {
+      tank.vel.y = -tank.vel.y * tank.bounciness;
+      tank.vel.x *= tank.friction;
+      tank.vel.z *= tank.friction;
+    } else {
+      tank.vel.set(0, 0, 0);
+      tank.inFlight = false;
+      tank.landed = true;
+    }
+    return { hit: true, type: 'ground', point: tank.pos.clone() };
+  }
+
+  return { hit: false };
+}
+
+/**
+ * High-damage concussive airburst detonation for propane tanks (260 damage, 6.5m blast radius).
+ */
+export function detonatePropaneTank(tank, zombies = [], player = null, colliders = [], ctx = {}) {
+  if (!tank || !tank.active) return { detonated: false, damageDealt: 0, zombiesHit: 0 };
+  tank.active = false;
+  tank.inFlight = false;
+  tank.carried = false;
+  tank.alive = false;
+
+  const cfg = HAZARD_CONFIG.propaneTank;
+  const blastPos = tank.pos.clone();
+
+  // Concussive audio & heavy screen shake
+  if (ctx.audio && typeof ctx.audio.propaneExplosion === 'function') {
+    ctx.audio.propaneExplosion(ctx.pan || 0);
+  }
+  if (ctx.shake) {
+    ctx.shake(1.2);
+  }
+  if (ctx.spawnParticles) {
+    ctx.spawnParticles(blastPos, 42, 'spark', 2.8);
+  }
+
+  let damageDealt = 0;
+  let zombiesHit = 0;
+
+  // Blast zombies (260 peak damage, 6.5m blast radius)
+  if (zombies && zombies.length) {
+    for (let i = 0; i < zombies.length; i++) {
+      const z = zombies[i];
+      if (!z.alive) continue;
+      const zPos = z.group ? z.group.position : z.pos;
+      if (!zPos) continue;
+      const dmgRes = calculateExplosionDamage(blastPos, zPos, cfg.peakDamage, 40, cfg.blastRadius);
+      if (dmgRes.damage > 0) {
+        z.takeDamage(dmgRes.damage, 'body', ctx);
+        damageDealt += dmgRes.damage;
+        zombiesHit++;
+        if (z.alive) {
+          z.staggerTimer = Math.max(z.staggerTimer || 0, 1.8);
+        }
+      }
+    }
+  }
+
+  // Blast player
+  if (player && player.pos) {
+    const dmgRes = calculateExplosionDamage(blastPos, player.pos, cfg.peakDamage, 20, cfg.blastRadius);
+    if (dmgRes.damage > 0) {
+      if (ctx.damagePlayer) {
+        ctx.damagePlayer(dmgRes.damage, null);
+      } else if (player.health !== undefined) {
+        player.health = Math.max(0, player.health - dmgRes.damage);
+      }
+    }
+  }
+
+  return { detonated: true, damageDealt, zombiesHit, blastRadius: cfg.blastRadius, peakDamage: cfg.peakDamage };
+}
+
+/**
+ * Volatile Red Fuel Barrel Detonation (Day 16).
+ * Deals 160 radial damage, instantiates fire denial zone, and cleanly deactivates collider (Bug Fix 1).
+ */
+export function detonateFuelBarrel(barrel, zombies = [], player = null, colliders = [], ctx = {}) {
+  if (!barrel || !barrel.active) return { detonated: false, damageDealt: 0 };
+  barrel.active = false;
+  barrel.exploded = true;
+
+  // Bug Fix 1: Deactivate barrel collider to prevent collision hitches/snags
+  if (barrel.collider) {
+    barrel.collider.active = false;
+  }
+
+  const cfg = HAZARD_CONFIG.barrels.fuel;
+  const blastPos = barrel.pos.clone();
+
+  // Audio & particles
+  if (ctx.audio && typeof ctx.audio.explosion === 'function') {
+    ctx.audio.explosion(ctx.pan || 0, 15);
+  }
+  if (ctx.spawnParticles) {
+    ctx.spawnParticles(blastPos, 32, 'spark', 2.0);
+  }
+
+  // Lingering expanding firewall denial zone (createFirePool)
+  let firePool = null;
+  if (typeof ctx.spawnFirePool === 'function') {
+    firePool = ctx.spawnFirePool(blastPos, {
+      radius: cfg.fireRadius,
+      poolDuration: cfg.fireDuration,
+      dps: 36,
+      burnDuration: 3.2,
+      burnDps: 16,
+    });
+  } else {
+    firePool = createFirePool(blastPos, {
+      radius: cfg.fireRadius,
+      poolDuration: cfg.fireDuration,
+      dps: 36,
+      burnDuration: 3.2,
+      burnDps: 16,
+    });
+  }
+
+  let damageDealt = 0;
+  let zombiesHit = 0;
+
+  // 160 radial damage to nearby horde members
+  if (zombies && zombies.length) {
+    for (let i = 0; i < zombies.length; i++) {
+      const z = zombies[i];
+      if (!z.alive) continue;
+      const zPos = z.group ? z.group.position : z.pos;
+      if (!zPos) continue;
+      const dmgRes = calculateExplosionDamage(blastPos, zPos, cfg.peakDamage, 30, cfg.blastRadius);
+      if (dmgRes.damage > 0) {
+        z.takeDamage(dmgRes.damage, 'body', ctx);
+        damageDealt += dmgRes.damage;
+        zombiesHit++;
+      }
+    }
+  }
+
+  // Player damage with line of sight
+  if (player && player.pos) {
+    const dmgRes = calculateExplosionDamage(blastPos, player.pos, cfg.peakDamage, 15, cfg.blastRadius);
+    if (dmgRes.damage > 0) {
+      if (ctx.damagePlayer) {
+        ctx.damagePlayer(dmgRes.damage, null);
+      } else if (player.health !== undefined) {
+        player.health = Math.max(0, player.health - dmgRes.damage);
+      }
+    }
+  }
+
+  // Spawn decaying debris item
+  const debris = {
+    id: 'debris_' + barrel.id,
+    pos: blastPos.clone(),
+    life: HAZARD_CONFIG.barrelDebris.decayDuration,
+    maxLife: HAZARD_CONFIG.barrelDebris.decayDuration,
+    active: true,
+    mesh: barrel.mesh || null,
+  };
+
+  return {
+    detonated: true,
+    damageDealt,
+    zombiesHit,
+    firePool,
+    debris,
+    colliderDeactivated: !!barrel.collider && !barrel.collider.active,
+  };
+}
+
+/**
+ * Decays barrel debris over 5.0 seconds and removes from scene cleanly (Bug Fix 1).
+ */
+export function updateBarrelDebris(debrisList, dt, scene = null) {
+  if (!debrisList || !debrisList.length) return;
+  for (let i = debrisList.length - 1; i >= 0; i--) {
+    const d = debrisList[i];
+    if (!d.active) {
+      debrisList.splice(i, 1);
+      continue;
+    }
+    d.life -= dt;
+    if (d.mesh) {
+      const scale = Math.max(0.01, d.life / d.maxLife);
+      d.mesh.scale.set(scale, scale * 0.4, scale);
+    }
+    if (d.life <= 0) {
+      d.active = false;
+      if (scene && d.mesh) {
+        scene.remove(d.mesh);
+      }
+      debrisList.splice(i, 1);
+    }
+  }
 }

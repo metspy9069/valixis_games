@@ -192,24 +192,27 @@
   .dmg.crit { font-size: 20px; color: #ffe27a; text-shadow: 0 0 10px rgba(255, 190, 60, 1), 0 2px 3px #000; }
 
   /* ---------- touch ---------- */
-  #touch { position: fixed; inset: auto 0 0 0; height: 44%; z-index: 26; display: none; pointer-events: none; }
+  #touch { position: fixed; inset: 0; z-index: 26; display: none; pointer-events: none; }
   body.touch-mode #touch { display: block; }
-  #stick { position: absolute; left: 18px; bottom: 96px; width: 124px; height: 124px; border-radius: 50%;
-    border: 1px solid rgba(157,255,77,0.35); background: radial-gradient(circle, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); pointer-events: auto; touch-action: none; }
-  #stickKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; transform: translate(-50%,-50%);
+  #stick { position: absolute; left: 22px; bottom: 26px; width: 120px; height: 120px; border-radius: 50%;
+    border: 1.5px solid rgba(157,255,77,0.45); background: radial-gradient(circle, rgba(255,255,255,0.06), rgba(255,255,255,0.01)); pointer-events: auto; touch-action: none; }
+  #stickKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; transform: translate(-50%,-50%);
     background: radial-gradient(circle at 35% 30%, #e8ffd0, #7ad13b); box-shadow: 0 0 18px rgba(120, 220, 70, 0.7); }
-  #fireBtn { position: absolute; right: 18px; bottom: 110px; width: 94px; height: 94px; border-radius: 50%; pointer-events: auto;
-    font: 800 12px/1 var(--mono); letter-spacing: 1px; color: #0b1207; border: 0;
+  .touch-act { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; font: 800 11px/1 var(--mono); letter-spacing: 1px; cursor: pointer; }
+  #fireBtn { right: 26px; bottom: 28px; width: 88px; height: 88px; color: #0b1207; border: 0;
     background: radial-gradient(circle at 35% 30%, #f2ffd8, #9dff4d); box-shadow: 0 0 26px rgba(157,255,77,0.45); }
-  #fireBtn:active { filter: brightness(1.15); }
-  .touch-side { position: absolute; right: 18px; bottom: 214px; display: flex; gap: 8px; pointer-events: auto; }
-  .touch-side button { width: 58px; height: 44px; border-radius: 10px; font: 800 9px/1 var(--mono); color: #dfeadb;
-    background: rgba(10,16,12,0.7); border: 1px solid rgba(157,255,77,0.35); }
+  #meleeBtn { right: 126px; bottom: 32px; width: 68px; height: 68px; color: #ffe7b3; border: 1.5px solid rgba(255,194,71,0.65);
+    background: rgba(24, 18, 8, 0.82); box-shadow: 0 0 16px rgba(255,194,71,0.22); }
+  #reloadBtn { right: 118px; bottom: 114px; width: 58px; height: 42px; border-radius: 10px; color: #e8f5ea; border: 1px solid rgba(157,255,77,0.4); background: rgba(10,16,12,0.78); }
+  #swapBtn { right: 48px; bottom: 128px; width: 58px; height: 42px; border-radius: 10px; color: #e8f5ea; border: 1px solid rgba(157,255,77,0.4); background: rgba(10,16,12,0.78); }
+  #nadeBtn { right: 186px; bottom: 106px; width: 58px; height: 42px; border-radius: 10px; color: #e8f5ea; border: 1px solid rgba(255,110,90,0.45); background: rgba(22,12,12,0.78); }
+  #fireBtn:active, .touch-act:active { filter: brightness(1.15); }
 
   .nade-row { margin-top: 6px; font: 700 9px/1 var(--mono); letter-spacing: 1.6px; color: #93a08f; }
   .nade-row b { color: #fff; font-size: 12px; }
   .nade-row span { color: #6f7c6e; margin-left: 3px; }
   .stat-cell.credits b { color: var(--amber); }
+  .stat-cell.salvage b { color: #5bc0be; text-shadow: 0 0 10px rgba(91, 192, 190, 0.4); }
   #lookZone { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 
   /* ---------- screens ---------- */
@@ -319,8 +322,21 @@
     font: 800 9px/1 var(--mono); letter-spacing: 1.6px; color: #8d9a8c; }
   .ammo .meleeDur b { color: var(--toxic-2); font-weight: 800; }
   .ammo .meleeDur.worn b { color: var(--amber); }
-  .touch-side button { font: 800 11px/1 var(--mono); letter-spacing: 1.4px; color: #0b1207; }
-  .touch-side .melee-touch { margin-left: 6px; color: var(--toxic-2); }
+  .touch-side button { font: 800 11px/1 var(--mono); letter-spacing: 1.4px; color: #e8f5ea; }
+  .touch-side .melee-touch { margin-left: 4px; color: var(--toxic-2); }
+  #loadingScreen { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #050806; transition: opacity .35s ease; }
+  #loadingScreen.done { opacity: 0; pointer-events: none; }
+  .load-title { font: 800 22px/1 var(--mono); letter-spacing: 4px; color: #9dff4d; }
+  .load-bar { width: min(320px, 76vw); height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .load-bar i { display: block; width: 35%; height: 100%; background: linear-gradient(90deg, #3dff9a, #ffc247); transition: width .25s ease; }
+  .load-sub { font: 600 11px/1 var(--mono); letter-spacing: 1.8px; color: #8da08e; }
+  #rotateOverlay { position: fixed; inset: 0; z-index: 95; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(5, 8, 6, 0.96); text-align: center; padding: 24px; }
+  #rotateOverlay b { font: 800 18px/1.2 var(--mono); letter-spacing: 2px; color: var(--amber); }
+  #rotateOverlay span { font: 500 13px/1.4 var(--sans); color: #b7c7b9; max-width: 300px; }
+  @media (pointer: coarse) and (orientation: portrait) { #rotateOverlay { display: flex; } }
+  .touch-editor-stage { position: relative; width: 100%; height: min(300px, 48vh); background: rgba(6, 10, 8, 0.9); border: 1px solid rgba(61,255,154,0.3); border-radius: 12px; overflow: hidden; touch-action: none; }
+  .te-node { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font: 800 10px/1 var(--mono); color: #fff; background: rgba(61, 255, 154, 0.18); border: 1.5px solid var(--toxic); border-radius: 50%; width: 58px; height: 58px; cursor: grab; user-select: none; touch-action: none; }
+  .te-node.rect { border-radius: 10px; width: 64px; height: 38px; }
 
   .weekly-ladder { display: grid; gap: 2px; margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07); }
   .ladder-row { display: grid; grid-template-columns: 18px 62px 1fr; gap: 6px; align-items: baseline;
@@ -368,6 +384,46 @@
   .career-row span:last-child { text-align: right; color: var(--toxic-2); }
   .career-row.cleared span:nth-child(2) { color: var(--toxic); }
   .career-empty { font: 600 10px/1.8 var(--mono); color: #6f7c70; }
+  .tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 13px 0; }
+  .tech-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 9px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tech-card.maxed { border-color: rgba(61, 255, 154, 0.35); }
+  .tech-info { min-width: 0; }
+  .tech-branch { font: 700 8px/1 var(--mono); letter-spacing: 1.4px; color: var(--amber); margin-bottom: 4px; }
+  .tech-name { font: 800 11px/1.2 var(--mono); color: #fff; margin-bottom: 3px; }
+  .tech-desc { font: 500 10px/1.35 var(--sans); color: #95a396; }
+  .tech-buy { flex: 0 0 auto; font: 800 10px/1 var(--mono); letter-spacing: 1px; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(255,194,71,0.45); background: rgba(255,194,71,0.12); color: var(--amber); cursor: pointer; }
+  .tech-buy:disabled { opacity: 0.45; cursor: default; border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #7f8c80; }
+  .class-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(860px, 100%); margin: 10px 0 6px; }
+  .class-btn { text-align: left; background: rgba(16, 22, 18, 0.88); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px 12px; color: #dbe2dc; cursor: pointer; transition: border-color .15s, background .15s; }
+  .class-btn.active { border-color: var(--toxic); background: rgba(61, 255, 154, 0.08); }
+  .class-btn b { display: block; font: 800 11px/1.2 var(--mono); letter-spacing: 1px; color: #fff; margin-bottom: 4px; }
+  .class-btn span { display: block; font: 500 10px/1.35 var(--sans); color: #95a396; }
+  #cross[data-reticle="night"] i { background: #3dff9a; box-shadow: 0 0 6px rgba(61,255,154,0.8); }
+  #cross[data-reticle="green"] i { background: #00ff66; }
+  #cross[data-reticle="reddot"] i.dot { background: #ff3b4d; width: 4px; height: 4px; box-shadow: 0 0 6px rgba(255,59,77,0.9); }
+  #cross[data-reticle="gold"] i { background: #ffd24c; box-shadow: 0 0 6px rgba(255,210,76,0.75); }
+  #banner.show { background: rgba(6, 10, 8, 0.72); padding: 14px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(6px); }
+  .build-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .build-badge { font: 700 9px/1 var(--mono); letter-spacing: 1px; padding: 4px 7px; border-radius: 5px; background: rgba(10, 16, 12, 0.82); border: 1px solid rgba(61, 255, 154, 0.35); color: var(--toxic); }
+  .build-badge.cls { border-color: rgba(255, 194, 71, 0.55); color: var(--amber); }
+  .recon-ping { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 24; font: 800 10px/1 var(--mono); letter-spacing: 1.8px; padding: 6px 12px; border-radius: 999px; background: rgba(28, 18, 6, 0.86); border: 1px solid rgba(255, 176, 77, 0.7); color: #ffb04d; pointer-events: none; }
+  .recon-ping.hidden { display: none; }
+  .gun-mastery { margin-top: 6px; font: 700 9px/1.2 var(--mono); letter-spacing: 0.8px; color: var(--amber); }
+  .perk-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+  .perk-choice { text-align: left; background: rgba(16, 22, 18, 0.94); border: 1px solid rgba(61, 255, 154, 0.32); border-radius: 12px; padding: 14px; color: #e2eae3; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .perk-choice:hover { transform: translateY(-2px); border-color: var(--toxic); }
+  .perk-choice em { display: block; font: 700 9px/1 var(--mono); font-style: normal; color: var(--amber); margin-bottom: 6px; }
+  .perk-choice b { display: block; font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 6px; }
+  .perk-choice span { display: block; font: 500 11px/1.4 var(--sans); color: #a5b5a7; }
+  .xp-row { margin-top: 6px; }
+  .xp-row .bar { height: 4px; background: rgba(255,255,255,0.08); }
+  .xp-row .bar i { background: linear-gradient(90deg, #3dff9a, #ffc247); }
+  .tutorial-card { position: fixed; left: 20px; top: 82px; z-index: 26; width: min(320px, 84vw); background: rgba(7, 12, 9, 0.88); border: 1px solid rgba(61, 255, 154, 0.45); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(6px); pointer-events: auto; }
+  .tutorial-card.hidden { display: none; }
+  .tutorial-head { display: flex; justify-content: space-between; align-items: center; font: 800 9px/1 var(--mono); letter-spacing: 1.4px; color: var(--toxic); margin-bottom: 6px; }
+  .tutorial-skip { font: 700 9px/1 var(--mono); padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #cfe0d2; cursor: pointer; }
+  .tutorial-title { font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 4px; }
+  .tutorial-desc { font: 500 11px/1.4 var(--sans); color: #b7c7b9; }
 
   /* supply depot */
   .shop-panel { width: min(1040px, 100%); margin: auto; text-align: left;
@@ -502,6 +558,46 @@
   .career-row span:last-child { text-align: right; color: var(--toxic-2); }
   .career-row.cleared span:nth-child(2) { color: var(--toxic); }
   .career-empty { font: 600 10px/1.8 var(--mono); color: #6f7c70; }
+  .tech-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 13px 0; }
+  .tech-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 9px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tech-card.maxed { border-color: rgba(61, 255, 154, 0.35); }
+  .tech-info { min-width: 0; }
+  .tech-branch { font: 700 8px/1 var(--mono); letter-spacing: 1.4px; color: var(--amber); margin-bottom: 4px; }
+  .tech-name { font: 800 11px/1.2 var(--mono); color: #fff; margin-bottom: 3px; }
+  .tech-desc { font: 500 10px/1.35 var(--sans); color: #95a396; }
+  .tech-buy { flex: 0 0 auto; font: 800 10px/1 var(--mono); letter-spacing: 1px; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(255,194,71,0.45); background: rgba(255,194,71,0.12); color: var(--amber); cursor: pointer; }
+  .tech-buy:disabled { opacity: 0.45; cursor: default; border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #7f8c80; }
+  .class-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(860px, 100%); margin: 10px 0 6px; }
+  .class-btn { text-align: left; background: rgba(16, 22, 18, 0.88); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px 12px; color: #dbe2dc; cursor: pointer; transition: border-color .15s, background .15s; }
+  .class-btn.active { border-color: var(--toxic); background: rgba(61, 255, 154, 0.08); }
+  .class-btn b { display: block; font: 800 11px/1.2 var(--mono); letter-spacing: 1px; color: #fff; margin-bottom: 4px; }
+  .class-btn span { display: block; font: 500 10px/1.35 var(--sans); color: #95a396; }
+  #cross[data-reticle="night"] i { background: #3dff9a; box-shadow: 0 0 6px rgba(61,255,154,0.8); }
+  #cross[data-reticle="green"] i { background: #00ff66; }
+  #cross[data-reticle="reddot"] i.dot { background: #ff3b4d; width: 4px; height: 4px; box-shadow: 0 0 6px rgba(255,59,77,0.9); }
+  #cross[data-reticle="gold"] i { background: #ffd24c; box-shadow: 0 0 6px rgba(255,210,76,0.75); }
+  #banner.show { background: rgba(6, 10, 8, 0.72); padding: 14px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(6px); }
+  .build-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .build-badge { font: 700 9px/1 var(--mono); letter-spacing: 1px; padding: 4px 7px; border-radius: 5px; background: rgba(10, 16, 12, 0.82); border: 1px solid rgba(61, 255, 154, 0.35); color: var(--toxic); }
+  .build-badge.cls { border-color: rgba(255, 194, 71, 0.55); color: var(--amber); }
+  .recon-ping { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 24; font: 800 10px/1 var(--mono); letter-spacing: 1.8px; padding: 6px 12px; border-radius: 999px; background: rgba(28, 18, 6, 0.86); border: 1px solid rgba(255, 176, 77, 0.7); color: #ffb04d; pointer-events: none; }
+  .recon-ping.hidden { display: none; }
+  .gun-mastery { margin-top: 6px; font: 700 9px/1.2 var(--mono); letter-spacing: 0.8px; color: var(--amber); }
+  .perk-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+  .perk-choice { text-align: left; background: rgba(16, 22, 18, 0.94); border: 1px solid rgba(61, 255, 154, 0.32); border-radius: 12px; padding: 14px; color: #e2eae3; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .perk-choice:hover { transform: translateY(-2px); border-color: var(--toxic); }
+  .perk-choice em { display: block; font: 700 9px/1 var(--mono); font-style: normal; color: var(--amber); margin-bottom: 6px; }
+  .perk-choice b { display: block; font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 6px; }
+  .perk-choice span { display: block; font: 500 11px/1.4 var(--sans); color: #a5b5a7; }
+  .xp-row { margin-top: 6px; }
+  .xp-row .bar { height: 4px; background: rgba(255,255,255,0.08); }
+  .xp-row .bar i { background: linear-gradient(90deg, #3dff9a, #ffc247); }
+  .tutorial-card { position: fixed; left: 20px; top: 82px; z-index: 26; width: min(320px, 84vw); background: rgba(7, 12, 9, 0.88); border: 1px solid rgba(61, 255, 154, 0.45); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(6px); pointer-events: auto; }
+  .tutorial-card.hidden { display: none; }
+  .tutorial-head { display: flex; justify-content: space-between; align-items: center; font: 800 9px/1 var(--mono); letter-spacing: 1.4px; color: var(--toxic); margin-bottom: 6px; }
+  .tutorial-skip { font: 700 9px/1 var(--mono); padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #cfe0d2; cursor: pointer; }
+  .tutorial-title { font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 4px; }
+  .tutorial-desc { font: 500 11px/1.4 var(--sans); color: #b7c7b9; }
 
   /* supply depot */
   .shop-panel { width: min(1040px, 100%); margin: auto; text-align: left;
@@ -555,6 +651,41 @@
     .over-stats { grid-template-columns: repeat(2, 1fr); }
     #hint { display: none; }
   }
+  @media (max-height: 480px) {
+    .screen { padding: 10px 14px; gap: 8px; }
+    .brand .title-logo-wrap { max-width: 220px !important; margin: 2px auto 6px !important; }
+    .brand p, .brand .tags { display: none; }
+    .class-picker { gap: 6px; margin: 4px 0; }
+    .class-btn { padding: 6px 8px; }
+    .hud-top { padding: 6px 10px; gap: 6px; }
+    .hud-btn, .hud-actions button { padding: 5px 7px; font-size: 8px; letter-spacing: 0.8px; }
+    .stats { padding: 5px 10px; gap: 8px; }
+    .stat-cell { min-width: 30px; }
+    .stat-cell span { font-size: 7px; }
+    .stat-cell b { font-size: 11px; }
+    #banner { top: 44px; }
+    #banner.show { padding: 8px 16px; }
+    #banner .b-title { font-size: 20px; }
+    #banner .b-sub { font-size: 10px; }
+    .hud-bottom { position: fixed; inset: 46px 10px auto 10px; padding: 0; align-items: flex-start; pointer-events: none; }
+    .vitals { width: 176px; padding: 6px 9px; gap: 3px; }
+    .vitals .bar { height: 4px; }
+    .vitals .bar-label { font-size: 8px; }
+    .ammo { width: 164px; padding: 6px 9px; }
+    .ammo .gun { font-size: 9px; }
+    .ammo .count { font-size: 18px; }
+    .ammo .alt, .ammo .meleeDur, .nade-row { font-size: 8px; margin-top: 2px; }
+    .tutorial-card { left: 50%; top: auto; bottom: 10px; transform: translateX(-50%); width: min(260px, 38vw); padding: 7px 10px; }
+    .tutorial-title { font-size: 11px; }
+    .tutorial-desc { font-size: 10px; line-height: 1.3; }
+    #hint { bottom: 68px; font-size: 10px; }
+  }
+  body.touch-mode .kbd-only { display: none !important; }
+  .screen { transition: opacity .24s cubic-bezier(0.22, 1, 0.36, 1), transform .24s cubic-bezier(0.22, 1, 0.36, 1); will-change: opacity, transform; }
+  #banner { transition: opacity .28s cubic-bezier(0.22, 1, 0.36, 1), transform .28s cubic-bezier(0.22, 1, 0.36, 1); will-change: opacity, transform; }
+  .tutorial-card { transition: opacity .24s cubic-bezier(0.22, 1, 0.36, 1), transform .24s cubic-bezier(0.22, 1, 0.36, 1); will-change: opacity, transform; }
+  .bar i { transition: width .18s cubic-bezier(0.22, 1, 0.36, 1); }
+  .btn { transition: transform .14s cubic-bezier(0.22, 1, 0.36, 1), filter .14s ease; }
 </style>
 </head>
 <body class="in-menu">
@@ -572,7 +703,20 @@
 </div>
 
 <div id="dmgDir"><i></i></div>
+<div id="reconPing" class="recon-ping hidden">LURKER DETECTED NEARBY</div>
+<div id="tutorialCard" class="tutorial-card hidden">
+  <div class="tutorial-head"><span id="tutStepLabel">TRAINING 1/4</span><button type="button" id="tutSkipBtn" class="tutorial-skip">SKIP [TAB]</button></div>
+  <div id="tutTitle" class="tutorial-title">MOVE &amp; SPRINT</div>
+  <div id="tutDesc" class="tutorial-desc">Use WASD to move and hold SHIFT to sprint.</div>
+</div>
 <div id="perf"></div>
+
+<div id="searchHud" style="position: fixed; left: 50%; top: 58%; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; opacity: 0; transition: opacity .15s ease; text-align: center;">
+  <div id="searchPrompt" style="font: 800 12px/1 var(--mono); letter-spacing: 2px; color: var(--toxic); text-shadow: 0 0 12px rgba(0,0,0,0.9); margin-bottom: 6px;">HOLD [E] TO SEARCH</div>
+  <div id="searchBar" style="width: 170px; height: 6px; background: rgba(5,12,8,0.85); border: 1px solid var(--toxic); border-radius: 4px; overflow: hidden; margin: 0 auto; box-shadow: 0 0 12px rgba(157,255,77,0.35);">
+    <div id="searchFill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #9dff4d, #d6ff8f); transition: width 0.05s linear;"></div>
+  </div>
+</div>
 
 <div id="hud">
   <div class="hud-top">
@@ -586,6 +730,7 @@
       <div class="stat-cell"><span>LEFT</span><b id="leftValue">0</b></div>
       <div class="stat-cell"><span>SCORE</span><b id="scoreValue">0</b></div>
       <div class="stat-cell credits"><span>CREDITS</span><b id="creditValue">0</b></div>
+      <div class="stat-cell salvage"><span>SALVAGE</span><b id="salvageValue">0</b></div>
     </div>
 
     <div class="hud-right">
@@ -599,7 +744,9 @@
   </div>
 
   <div class="hud-bottom">
-    <div class="panel vitals">
+    <div style="display:flex;flex-direction:column;align-items:flex-start;">
+      <div id="buildBadges" class="build-badges"></div>
+      <div class="panel vitals">
       <div class="bar-label"><span>VITALS</span><b id="hpValue">100</b></div>
       <div class="bar"><i id="hpFill"></i></div>
       <div id="stamRow">
@@ -610,6 +757,11 @@
         <div class="bar-label"><span>ARMOR</span><b id="armorValue">0</b></div>
         <div class="bar"><i id="armorFill"></i></div>
       </div>
+      <div class="xp-row">
+        <div class="bar-label"><span id="opLevelLabel">OPERATOR LVL 1</span><b id="opXpLabel">0 / 100 XP</b></div>
+        <div class="bar"><i id="opXpFill" style="width:0%"></i></div>
+      </div>
+    </div>
     </div>
 
     <div class="panel ammo" id="ammoPanel">
@@ -619,6 +771,7 @@
       <div class="alt"><span id="altName">QUICK DRAW</span><b id="altState">[X]</b></div>
       <div id="reloadBar"><i id="reloadFill"></i></div>
       <div class="nade-row" id="nadeRow" style="cursor:pointer;" title="Hold [G] to cook fuse, press [T] or click to switch"><span id="throwableLabel">FRAG</span> &times;<b id="grenadeCount">2</b><span id="throwableHint">[G/T]</span><div id="cookBar" style="display:none; width: 100%; height: 3px; background: rgba(255,255,255,0.2); margin-top: 4px; border-radius: 2px; overflow: hidden;"><div id="cookFill" style="width: 100%; height: 100%; background: #ff4422; transition: width 0.05s linear;"></div></div></div>
+      <div class="trap-row" id="trapRow" style="cursor:pointer; margin-top: 5px; font-size: 11px; opacity: 0.9;" title="Press [Z] to deploy, press [C] or click to switch"><span id="trapLabel" style="color: #64b5f6;">CLAYMORE</span> &times;<b id="trapCount">1</b> <span id="trapHint" style="opacity: 0.7;">[Z/C]</span></div>
     </div>
   </div>
 </div>
@@ -631,16 +784,25 @@
   <div class="track"><i id="bossFill"></i></div>
 </div>
 
+<div id="loadingScreen">
+  <div class="load-title">DEAD SIGNAL</div>
+  <div class="load-bar"><i id="loadFill"></i></div>
+  <div class="load-sub" id="loadSub">INITIALIZING RELAY &amp; ASSETS...</div>
+</div>
+
+<div id="rotateOverlay">
+  <b>ROTATE TO LANDSCAPE</b>
+  <span>Dead Signal is designed for landscape play. Turn your phone sideways to deploy.</span>
+</div>
+
 <div id="touch">
   <div id="lookZone"></div>
   <div id="stick"><div id="stickKnob"></div></div>
-  <div class="touch-side">
-    <button id="nadeBtn">NADE</button>
-    <button id="meleeBtn">MELEE <span id="meleeDurTouch" class="melee-touch"></span></button>
-    <button id="reloadBtn">RELOAD</button>
-    <button id="swapBtn">SWAP</button>
-  </div>
-  <button id="fireBtn">FIRE</button>
+  <button id="nadeBtn" class="touch-act">NADE</button>
+  <button id="meleeBtn" class="touch-act">MELEE <span id="meleeDurTouch" class="melee-touch"></span></button>
+  <button id="reloadBtn" class="touch-act">RELOAD</button>
+  <button id="swapBtn" class="touch-act">SWAP</button>
+  <button id="fireBtn" class="touch-act">FIRE</button>
 </div>
 
 <div id="menuScreen" class="screen">
@@ -657,17 +819,23 @@
     <div class="tags">
       <span class="tag">ENDLESS WAVES</span>
       <span class="tag">6 WEAPONS</span>
-      <span class="tag">KNIFE &rarr; MACHETE &rarr; BAT &middot; BLADES WEAR OUT</span>
+      <span class="tag">3 SURVIVOR CLASSES</span>
+      <span class="tag">BUNKER TECH TREE</span>
       <span class="tag">BOSS EVERY 3 WAVES</span>
-      <span class="tag">NEW FASTER LURKERS</span>
-      <span class="tag">DENSER WAVES</span>
-      <span class="tag">DAILY + WEEKLY CONTRACTS</span>
-      <span class="tag">ACID SPITTERS</span>
-      <span class="tag">BLOATERS</span>
-      <span class="tag">HEADSHOTS</span>
-      <span class="tag">PROCEDURAL TOWN</span>
-      <span class="tag">ESCALATING WAVES</span>
     </div>
+  </div>
+
+  <div class="class-picker" id="classPicker">
+    <button type="button" class="class-btn active" data-class="enforcer"><b>THE ENFORCER</b><span>+25% Shotgun DMG · 75 Start Armor · Knockback Immune</span></button>
+    <button type="button" class="class-btn" data-class="recon"><b>THE RECON</b><span>+40% Sniper ADS · +15% Move Speed · Reveals Lurkers</span></button>
+    <button type="button" class="class-btn" data-class="medic"><b>THE COMBAT MEDIC</b><span>+50% Stim Heal · Regen &lt;25% HP · 2x Throwables</span></button>
+  </div>
+
+  <div class="row" style="margin: 6px 0 12px;">
+    <button class="btn" id="startBtn">DEPLOY (12 WAVES)</button>
+    <button class="btn ghost" id="endlessBtn">ENDLESS SIEGE</button>
+    <button class="btn ghost" id="replayTutBtn">TUTORIAL</button>
+    <button class="btn ghost" id="menuTouchBtn">TOUCH LAYOUT</button>
   </div>
 
   <div class="record">BEST RUN &middot; <b id="bestValue">wave 0 &middot; 0 kills</b></div>
@@ -703,38 +871,43 @@
     <div class="career-history" id="careerHistory"></div>
   </details>
 
+  <details class="career" id="bunkerPanel">
+    <summary><span>RELAY BUNKER TECH TREE</span><em id="bunkerCores">0 CORES</em></summary>
+    <div class="tech-grid" id="techGrid"></div>
+  </details>
+
   <div class="loadout">
     <div class="gun-card">
       <div class="gun-key">1</div>
       <div class="gun-name">M9 SIDEARM</div>
       <div class="gun-stats"><span>DMG <b>40</b></span><span>MAG <b>15</b></span><span>RPM <b>300</b></span></div>
       <div class="gun-note">Infinite reserve. Headshots drop a walker in one.</div>
+      <div class="gun-mastery" data-weapon="pistol">0 / 250 KILLS</div>
     </div>
     <div class="gun-card">
       <div class="gun-key">2</div>
       <div class="gun-name">VECTOR-9</div>
       <div class="gun-stats"><span>DMG <b>21</b></span><span>MAG <b>32</b></span><span>RPM <b>820</b></span></div>
       <div class="gun-note">Close-quarters spray. Burns ammo fast, saves your life faster.</div>
+      <div class="gun-mastery" data-weapon="smg">0 / 250 KILLS</div>
     </div>
     <div class="gun-card">
       <div class="gun-key">3</div>
       <div class="gun-name">BREACHER 12</div>
       <div class="gun-stats"><span>DMG <b>12x12</b></span><span>MAG <b>6</b></span><span>RPM <b>78</b></span></div>
       <div class="gun-note">Point-blank problem removal. Useless past ten metres.</div>
+      <div class="gun-mastery" data-weapon="shotgun">0 / 250 KILLS</div>
     </div>
     <div class="gun-card">
       <div class="gun-key">4</div>
       <div class="gun-name">LONGSHOT 7</div>
       <div class="gun-stats"><span>DMG <b>62</b></span><span>MAG <b>10</b></span><span>RPM <b>165</b></span></div>
       <div class="gun-note">Bought in the depot. One headshot deletes a spitter at range.</div>
+      <div class="gun-mastery" data-weapon="rifle">0 / 250 KILLS</div>
     </div>
   </div>
 
   <div class="record" style="margin-top:-4px">DEPOT OR DROP &middot; <b>RIPPER LMG</b> &middot; 560 credits, boss kills or weapon caches</div>
-
-  <div class="row">
-    <button class="btn" id="startBtn">DEPLOY</button>
-  </div>
 
   <div class="controls-hint">
     <b>WASD</b> move &middot; <b>SHIFT</b> sprint &middot; <b>SPACE</b> jump &middot; <b>CLICK</b> fire &middot; <b>RMB</b> aim down sights &middot;
@@ -773,14 +946,32 @@
     <div class="row">
       <button class="btn" id="resumeBtn">RESUME</button>
       <button class="btn ghost" id="shopBtn">SUPPLY DEPOT [B]</button>
+      <button class="btn ghost" id="pauseTouchBtn">TOUCH LAYOUT</button>
       <button class="btn ghost" id="quitBtn">ABANDON RUN</button>
+    </div>
+  </div>
+</div>
+
+<div id="touchSettingsScreen" class="screen hidden">
+  <div class="modal" style="width: min(760px, 95vw);">
+    <h2>TOUCH CONTROLS LAYOUT</h2>
+    <p class="sub">DRAG ANY CONTROL TO MOVE IT &middot; LANDSCAPE PREVIEW</p>
+    <div class="touch-editor-stage" id="touchEditorStage"></div>
+    <div class="settings" style="margin-top: 10px;">
+      <label>BUTTON SCALE<input id="touchScaleRange" type="range" min="0.7" max="1.4" step="0.05" value="1"><span class="val" id="touchScaleVal">100%</span></label>
+      <label>OPACITY<input id="touchAlphaRange" type="range" min="0.4" max="1" step="0.05" value="0.9"><span class="val" id="touchAlphaVal">90%</span></label>
+    </div>
+    <div class="row" style="margin-top: 10px;">
+      <button class="btn ghost" id="touchPresetLeft">LEFT-SIDE FIRE/MELEE</button>
+      <button class="btn ghost" id="touchPresetReset">DEFAULT (RIGHT FIRE)</button>
+      <button class="btn" id="touchEditorDone">SAVE &amp; CLOSE</button>
     </div>
   </div>
 </div>
 
 <div id="overScreen" class="screen hidden">
   <div class="modal">
-    <h1 class="over-title lose">SIGNAL LOST</h1>
+    <h1 id="overTitle" class="over-title lose">SIGNAL LOST</h1>
     <p class="sub" id="overSub">The relay went quiet.</p>
     <div class="over-stats">
       <div class="stat"><span>WAVE</span><b id="overWave">1</b></div>
@@ -789,11 +980,21 @@
       <div class="stat"><span>SCORE</span><b id="overScore">0</b></div>
       <div class="stat"><span>ACCURACY</span><b id="overAcc">&mdash;</b></div>
       <div class="stat"><span>BEST</span><b id="overBest">&mdash;</b></div>
+      <div class="stat"><span>CORES EARNED</span><b id="overCores">+0</b></div>
     </div>
     <div class="row">
       <button class="btn" id="againBtn">REDEPLOY</button>
+      <button class="btn ghost" id="overBunkerBtn">BUNKER TECH TREE</button>
       <button class="btn ghost" id="menuBtn">ARCADE HUB</button>
     </div>
+  </div>
+</div>
+
+<div id="perkScreen" class="screen hidden">
+  <div class="modal" style="width: min(760px, 94vw);">
+    <h2>PERK SHRINE</h2>
+    <p class="sub">WAVE MILESTONE REACHED &mdash; CHOOSE 1 SPECIALIZATION [1 / 2 / 3]</p>
+    <div class="perk-choices" id="perkChoices"></div>
   </div>
 </div>
 

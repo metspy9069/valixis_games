@@ -848,6 +848,468 @@ export function buildLamp(sideSign = 1) {
   return g;
 }
 
+/** Day 16: Shootable transformer box mounted on utility pole with power conduit & insulator horns. */
+export function buildTransformerBox() {
+  const g = new THREE.Group();
+  const boxMat = propMat('transformerBody', () => new THREE.MeshStandardMaterial({
+    color: 0x4a555e, roughness: 0.65, metalness: 0.7,
+  }));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.45), boxMat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // High-voltage warning emblem
+  const warnMat = propMat('hazardYellow', () => new THREE.MeshStandardMaterial({
+    color: 0xffcc00, emissive: 0xffaa00, emissiveIntensity: 0.4, roughness: 0.5,
+  }));
+  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.25), warnMat);
+  emblem.position.set(0, 0, 0.23);
+  g.add(emblem);
+
+  // Ceramic insulators on top
+  const ceramicMat = propMat('insulatorCeramic', () => new THREE.MeshStandardMaterial({
+    color: 0x8d5c41, roughness: 0.4,
+  }));
+  for (const ox of [-0.15, 0.15]) {
+    const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.22, 8), ceramicMat);
+    ins.position.set(ox, 0.45, 0);
+    g.add(ins);
+  }
+  return g;
+}
+
+/** Day 16: Physics-enabled throwable propane tank cylinder with brass valve and collar. */
+export function buildPropaneTank() {
+  const g = new THREE.Group();
+  const tankMat = propMat('propaneTankMat', () => new THREE.MeshStandardMaterial({
+    color: 0xd9dedf, roughness: 0.45, metalness: 0.65,
+  }));
+  // Main pressurized cylinder
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.55, 14), tankMat);
+  cyl.position.y = 0.28;
+  cyl.castShadow = true;
+  cyl.receiveShadow = true;
+  g.add(cyl);
+
+  // Rounded top cap
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), tankMat);
+  cap.position.y = 0.55;
+  g.add(cap);
+
+  // Brass valve & collar handle
+  const brassMat = propMat('propaneBrass', () => new THREE.MeshStandardMaterial({
+    color: 0xbfa15f, roughness: 0.35, metalness: 0.85,
+  }));
+  const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8), brassMat);
+  valve.position.y = 0.66;
+  g.add(valve);
+
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 6, 12), tankMat);
+  collar.position.y = 0.64;
+  collar.rotation.x = Math.PI / 2;
+  g.add(collar);
+
+  return g;
+}
+
+/** Day 17: Directional Claymore mine with scissor legs and red laser sensor. */
+export function buildClaymore() {
+  const g = new THREE.Group();
+  const mineMat = propMat('claymoreBody', () => new THREE.MeshStandardMaterial({
+    color: 0x3d443a, roughness: 0.75, metalness: 0.45,
+  }));
+  // Curved rectangular body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.1), mineMat);
+  body.position.y = 0.22;
+  body.castShadow = true;
+  g.add(body);
+
+  // Scissor legs
+  const legMat = propMat('claymoreLegs', () => new THREE.MeshStandardMaterial({
+    color: 0x222622, roughness: 0.5, metalness: 0.8,
+  }));
+  for (const lx of [-0.14, 0.14]) {
+    const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 6), legMat);
+    leg1.position.set(lx, 0.12, 0.06);
+    leg1.rotation.x = 0.35;
+    g.add(leg1);
+
+    const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 6), legMat);
+    leg2.position.set(lx, 0.12, -0.06);
+    leg2.rotation.x = -0.35;
+    g.add(leg2);
+  }
+
+  // Front yellow embossed warning label
+  const labelMat = propMat('claymoreLabel', () => new THREE.MeshStandardMaterial({
+    color: 0xc8a832, roughness: 0.6,
+  }));
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.08), labelMat);
+  label.position.set(0, 0.22, -0.052);
+  label.rotation.y = Math.PI;
+  g.add(label);
+
+  // Red optical laser sensor lens & tripwire beam
+  const laserLensMat = propMat('laserLens', () => new THREE.MeshBasicMaterial({ color: 0xff1010 }));
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), laserLensMat);
+  lens.position.set(0, 0.28, -0.05);
+  g.add(lens);
+
+  // Laser guide beam extending forward 3.5m
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xff0022, transparent: true, opacity: 0.65 });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.018, 3.5, 6), beamMat);
+  beam.rotation.x = Math.PI / 2;
+  beam.position.set(0, 0.28, -1.75);
+  g.add(beam);
+  g.userData.laser = beam;
+
+  return g;
+}
+
+/** Day 17: Deployable automated sentry turret with tripod, swivel receiver, and 9mm barrels. */
+export function buildSentryTurret() {
+  const g = new THREE.Group();
+  const metalMat = propMat('sentryMetal', () => new THREE.MeshStandardMaterial({
+    color: 0x2e353b, roughness: 0.55, metalness: 0.75,
+  }));
+  const darkMat = propMat('sentryDark', () => new THREE.MeshStandardMaterial({
+    color: 0x181c1f, roughness: 0.7, metalness: 0.6,
+  }));
+
+  // Tripod base legs
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * Math.PI * 2) / 3;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.52, 8), metalMat);
+    leg.position.set(Math.sin(angle) * 0.24, 0.24, Math.cos(angle) * 0.24);
+    leg.rotation.x = Math.cos(angle) * 0.5;
+    leg.rotation.z = -Math.sin(angle) * 0.5;
+    leg.castShadow = true;
+    g.add(leg);
+  }
+
+  // Central column pedestal
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.38, 10), darkMat);
+  col.position.y = 0.38;
+  g.add(col);
+
+  // Swivel head (rotates with currentYaw)
+  const head = new THREE.Group();
+  head.position.y = 0.56;
+
+  // Receiver housing
+  const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.44), metalMat);
+  receiver.castShadow = true;
+  head.add(receiver);
+
+  // Dual 9mm barrels extending forward (-Z)
+  for (const bx of [-0.06, 0.06]) {
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.38, 8), darkMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(bx, 0.02, -0.32);
+    head.add(barrel);
+  }
+
+  // Side cylindrical ammo drum
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 12), darkMat);
+  drum.rotation.z = Math.PI / 2;
+  drum.position.set(0.18, -0.02, 0.05);
+  head.add(drum);
+
+  // Sensor optic lens (Green active, Red tracking)
+  const opticMat = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+  const optic = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), opticMat);
+  optic.position.set(0, 0.12, -0.2);
+  head.add(optic);
+  head.userData.optic = optic;
+
+  g.add(head);
+  g.userData.head = head;
+  g.userData.muzzleOffset = new THREE.Vector3(0, 0.58, -0.5);
+
+  return g;
+}
+
+/** Day 17: Deployable concertina razor barbed wire coil obstacle. */
+export function buildBarbedWire() {
+  const g = new THREE.Group();
+  const wireMat = propMat('barbedWireMat', () => new THREE.MeshStandardMaterial({
+    color: 0x6e767c, roughness: 0.6, metalness: 0.85,
+  }));
+  const stakeMat = propMat('wireStakeMat', () => new THREE.MeshStandardMaterial({
+    color: 0x2a3138, roughness: 0.7, metalness: 0.65,
+  }));
+
+  // Support ground stakes
+  for (const sx of [-0.95, 0.95]) {
+    const stake = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.05), stakeMat);
+    stake.position.set(sx, 0.26, 0);
+    stake.castShadow = true;
+    g.add(stake);
+  }
+
+  // Concertina coiled wire loops (7 overlapping spiral rings across width)
+  for (let i = 0; i < 7; i++) {
+    const cx = -0.8 + i * 0.26;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.016, 6, 14), wireMat);
+    ring.position.set(cx, 0.24, (i % 2 === 0 ? 0.05 : -0.05));
+    ring.rotation.y = Math.PI / 2 + (i % 2 === 0 ? 0.2 : -0.2);
+    ring.castShadow = true;
+    g.add(ring);
+  }
+
+  // Cross razor strands
+  for (const sy of [0.14, 0.26, 0.38]) {
+    const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.1, 6), wireMat);
+    strand.rotation.z = Math.PI / 2;
+    strand.position.set(0, sy, 0);
+    g.add(strand);
+  }
+
+  return g;
+}
+
+/** Day 18: Tactical emergency road flare with burning magnesium head. */
+export function buildRoadFlare() {
+  const g = new THREE.Group();
+  const tubeMat = propMat('flareTube', () => new THREE.MeshStandardMaterial({
+    color: 0xcc2626, roughness: 0.75, metalness: 0.1,
+  }));
+  const capMat = propMat('flareCap', () => new THREE.MeshStandardMaterial({
+    color: 0x1a1a1a, roughness: 0.6, metalness: 0.3,
+  }));
+  const burningMat = new THREE.MeshBasicMaterial({ color: 0xffeedd });
+
+  // Flare cylinder casing (length 0.32m, radius 0.024m)
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.28, 10), tubeMat);
+  body.rotation.z = Math.PI / 2;
+  g.add(body);
+
+  // Black bottom cap
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.04, 10), capMat);
+  cap.rotation.z = Math.PI / 2;
+  cap.position.x = -0.15;
+  g.add(cap);
+
+  // Incandescent burning magnesium head
+  const burningTip = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), burningMat);
+  burningTip.position.x = 0.15;
+  g.add(burningTip);
+  g.userData.tip = burningTip;
+
+  return g;
+}
+
+/** Day 19: Locked military supply locker with hinged swinging door. */
+export function buildMilitaryLocker() {
+  const g = new THREE.Group();
+  const metalMat = propMat('milLockerMetal', () => new THREE.MeshStandardMaterial({
+    color: 0x2b382e, roughness: 0.55, metalness: 0.65,
+  }));
+  const darkMetal = propMat('milLockerTrim', () => new THREE.MeshStandardMaterial({
+    color: 0x161c18, roughness: 0.7, metalness: 0.8,
+  }));
+  const lootMat = propMat('milLockerLoot', () => new THREE.MeshStandardMaterial({
+    color: 0x3d4d38, roughness: 0.5, metalness: 0.4,
+  }));
+
+  // Outer cabinet shell (width 0.75m, height 1.75m, depth 0.55m)
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.75, 0.55), metalMat);
+  shell.position.y = 0.875;
+  shell.castShadow = true;
+  shell.receiveShadow = true;
+  g.add(shell);
+
+  // Metal reinforcement rims
+  const topRim = new THREE.Mesh(new THREE.BoxGeometry(0.79, 0.06, 0.59), darkMetal);
+  topRim.position.y = 1.75;
+  g.add(topRim);
+  const baseRim = new THREE.Mesh(new THREE.BoxGeometry(0.79, 0.08, 0.59), darkMetal);
+  baseRim.position.y = 0.04;
+  g.add(baseRim);
+
+  // Interior ammo canister and salvage box visible upon opening
+  const ammoCan = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.38), lootMat);
+  ammoCan.position.set(0.1, 0.6, 0.02);
+  g.add(ammoCan);
+
+  // Hinged door group (hinge located at x = -0.375)
+  const doorGroup = new THREE.Group();
+  doorGroup.position.set(-0.375, 0.875, 0.28);
+
+  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.73, 1.68, 0.04), metalMat);
+  doorPanel.position.set(0.365, 0, 0);
+  doorPanel.castShadow = true;
+  doorGroup.add(doorPanel);
+
+  // Handle / digital lock housing
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.05), darkMetal);
+  lock.position.set(0.64, 0, 0.03);
+  doorGroup.add(lock);
+
+  // Red/green lock LED indicator
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  led.position.set(0.64, 0.05, 0.06);
+  doorGroup.add(led);
+
+  g.add(doorGroup);
+  g.userData.door = doorGroup;
+  g.userData.led = led;
+
+  return g;
+}
+
+/** Day 19: Abandoned vehicle trunk compartment with opening trunk lid. */
+export function buildCarTrunk() {
+  const g = new THREE.Group();
+  const chassisMat = propMat('carTrunkBody', () => new THREE.MeshStandardMaterial({
+    color: 0x2e353b, roughness: 0.6, metalness: 0.5,
+  }));
+  const bumperMat = propMat('carTrunkBumper', () => new THREE.MeshStandardMaterial({
+    color: 0x141618, roughness: 0.85, metalness: 0.2,
+  }));
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0xb31a1a });
+
+  // Rear vehicle chassis (width 1.35m, height 0.68m, depth 0.95m)
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.68, 0.95), chassisMat);
+  chassis.position.y = 0.34;
+  chassis.castShadow = true;
+  chassis.receiveShadow = true;
+  g.add(chassis);
+
+  // Rear bumper
+  const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 0.2), bumperMat);
+  bumper.position.set(0, 0.18, 0.52);
+  g.add(bumper);
+
+  // Red taillight lenses
+  for (const sx of [-0.55, 0.55]) {
+    const light = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.04), lightMat);
+    light.position.set(sx, 0.44, 0.49);
+    g.add(light);
+  }
+
+  // Trunk lid with top-front hinge (hinge at z = -0.42, y = 0.68)
+  const lidGroup = new THREE.Group();
+  lidGroup.position.set(0, 0.68, -0.42);
+
+  const lidPanel = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.05, 0.86), chassisMat);
+  lidPanel.position.set(0, 0, 0.43);
+  lidPanel.castShadow = true;
+  lidGroup.add(lidPanel);
+
+  g.add(lidGroup);
+  g.userData.lid = lidGroup;
+
+  return g;
+}
+
+/** Day 19: High-value airdrop supply crate with parachute canopy and smoke beacon. */
+export function buildAirdropCrate() {
+  const g = new THREE.Group();
+  const crateMat = propMat('airdropCrateMat', () => new THREE.MeshStandardMaterial({
+    color: 0x3f4e3c, roughness: 0.5, metalness: 0.55,
+  }));
+  const trimMat = propMat('airdropTrimMat', () => new THREE.MeshStandardMaterial({
+    color: 0x1a2118, roughness: 0.6, metalness: 0.7,
+  }));
+  const hazardMat = propMat('airdropHazardMat', () => new THREE.MeshStandardMaterial({
+    color: 0xdeb830, roughness: 0.45, metalness: 0.2,
+  }));
+  const chuteMat = propMat('airdropChuteMat', () => new THREE.MeshStandardMaterial({
+    color: 0xf55a2a, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide,
+  }));
+  const cordMat = propMat('airdropCordMat', () => new THREE.MeshBasicMaterial({ color: 0xdddddd }));
+
+  // Main reinforced crate body (width 1.2m, height 0.95m, depth 1.2m)
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.95, 1.2), crateMat);
+  body.position.y = 0.475;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // Corner protective bumpers
+  for (const cx of [-0.6, 0.6]) {
+    for (const cz of [-0.6, 0.6]) {
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.98, 0.12), trimMat);
+      bumper.position.set(cx, 0.475, cz);
+      g.add(bumper);
+    }
+  }
+
+  // Yellow hazard diagonal trim bands
+  const band1 = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 0.08), hazardMat);
+  band1.position.set(0, 0.55, 0.61);
+  g.add(band1);
+  const band2 = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 0.08), hazardMat);
+  band2.position.set(0, 0.55, -0.61);
+  g.add(band2);
+
+  // Top lid assembly
+  const lidGroup = new THREE.Group();
+  lidGroup.position.set(0, 0.95, 0);
+
+  const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 1.24), trimMat);
+  lidMesh.castShadow = true;
+  lidGroup.add(lidMesh);
+
+  // Smoke flare canister mounted on lid
+  const flareCan = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 10), new THREE.MeshStandardMaterial({
+    color: 0xcc2222, roughness: 0.5, metalness: 0.4,
+  }));
+  flareCan.position.set(0.35, 0.14, 0.35);
+  lidGroup.add(flareCan);
+
+  // Glowing beacon tip and point light
+  const beaconTip = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  beaconTip.position.set(0.35, 0.28, 0.35);
+  lidGroup.add(beaconTip);
+
+  const beaconLight = new THREE.PointLight(0xff3b30, 0.8, 14);
+  beaconLight.position.set(0.35, 0.4, 0.35);
+  lidGroup.add(beaconLight);
+
+  g.add(lidGroup);
+
+  // Parachute assembly (canopy dome + suspension lines)
+  const chuteGroup = new THREE.Group();
+  chuteGroup.position.set(0, 3.8, 0);
+
+  // Hemispherical canopy dome
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.7, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), chuteMat);
+  canopy.position.y = 0;
+  chuteGroup.add(canopy);
+
+  // 6 suspension lines connecting canopy hem to crate lid corners
+  const attachPoints = [
+    [-0.55, 0.95, -0.55],
+    [0.55, 0.95, -0.55],
+    [-0.55, 0.95, 0.55],
+    [0.55, 0.95, 0.55],
+    [0, 0.95, -0.58],
+    [0, 0.95, 0.58],
+  ];
+
+  for (let i = 0; i < attachPoints.length; i++) {
+    const pt = attachPoints[i];
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(pt[0], pt[1] - 3.8, pt[2]),
+      new THREE.Vector3(Math.cos((i / 6) * Math.PI * 2) * 1.65, 0, Math.sin((i / 6) * Math.PI * 2) * 1.65),
+    ]);
+    const line = new THREE.Line(lineGeo, cordMat);
+    chuteGroup.add(line);
+  }
+
+  g.add(chuteGroup);
+
+  g.userData.lid = lidGroup;
+  g.userData.chute = chuteGroup;
+  g.userData.beaconLight = beaconLight;
+
+  return g;
+}
+
+
 /** Skip / dumpster with a lid that is always half open. */
 export function buildDumpster(rng) {
   const g = new THREE.Group();

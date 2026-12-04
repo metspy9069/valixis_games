@@ -78,4 +78,13 @@ assert(/^\d{4}-\d{2}-\d{2}$/.test(today), `Invalid day key format: ${today}`);
 const week = weekKey();
 assert(/^\d{4}-W\d{2}$/.test(week), `Invalid week key format: ${week}`);
 
+// 5. Day 28: Credit Economy Balance Check (Waves 1-8)
+console.log(' -> Validating credit economy balance across Waves 1-8...');
+let totalCredits = 0;
+for (let w = 1; w <= 8; w++) {
+  const p = wavePlan(w);
+  totalCredits += p.count * 14 + 45 * w + (p.boss ? 150 : 0);
+}
+assert(totalCredits >= 240 + 560 + 80 * 4, `Waves 1-8 economy (${totalCredits} CR) must cover Longshot + Ripper + 4 ammo crates`);
+
 console.log('[CHECK] All core game math, data structures, and balance tests PASSED! \u2713');

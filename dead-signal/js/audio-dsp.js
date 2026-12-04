@@ -132,3 +132,104 @@ export function computeConcussionProfile(distance, maxRadius = 11) {
     tinnitusGain: +(intensity * 0.042).toFixed(4),
   };
 }
+
+// ---------------------------------------------------------------- ambience
+
+/**
+ * Day 21: the city's ambient beds. Wind, distant sirens, metal creaks and rain
+ * on sheet-metal roofs are all things a place does to itself; the director keeps
+ * them from piling up and makes the weather and the blackout change what is
+ * likely to happen next.
+ */
+export const AMBIENT_BEDS = ['firefight', 'metalCreak', 'horde', 'siren', 'rainMetal', 'windGust'];
+
+/** Level for the persistent rain bed: metal roofs ring, open street hisses. */
+export function rainOnMetalGain(rain = 0, underRoof = false) {
+  return clamp(rain, 0, 1) * (underRoof ? 0.055 : 0.016);
+}
+
+export const AMBIENT_WEIGHTS = {
+  firefight: () => 1.0,
+  metalCreak: (c) => 0.55 + (c.underRoof ? 0.9 : 0),
+  horde: (c) => 0.55 + clamp(c.intensity || 0, 0, 1) * 0.85,
+  siren: (c) => 0.85 + (c.blackout ? 0.6 : 0),
+  rainMetal: (c) => (c.rain > 0 ? (c.underRoof ? 2.0 : 0.7) * clamp(c.rain, 0, 1) : 0),
+  windGust: (c) => 0.9 + (c.blackout ? 0.7 : 0) + clamp(c.rain, 0, 1) * 0.4,
+};
+
+/**
+ * Chooses which ambient bed plays and when. Pure: it holds a timer, a weighted
+ * table and a seeded RNG, and returns an event the audio engine turns into
+ * sound. Keeping it out of the Web Audio graph is what makes the sequencing
+ * testable.
+ */
+export class AmbientDirector {
+  constructor({ rng = Math.random, minDelay = 8, maxDelay = 16, conditions = {} } = {}) {
+    this.rng = rng;
+    this.minDelay = Math.max(0, minDelay);
+    this.maxDelay = Math.max(this.minDelay, maxDelay);
+    this.conditions = Object.assign(
+      { rain: 1, underRoof: false, blackout: false, intensity: 0.5 },
+      conditions,
+    );
+    this.lastBed = null;
+    this.events = 0;
+    this.timer = this._delay();
+  }
+
+  setConditions(next = {}) {
+    Object.assign(this.conditions, next);
+    return this.conditions;
+  }
+
+  /** Current non-zero beds, heaviest first is not required: order is stable. */
+  weights() {
+    return AMBIENT_BEDS
+      .map((bed) => ({ bed, weight: Math.max(0, AMBIENT_WEIGHTS[bed](this.conditions) || 0) }))
+      .filter((entry) => entry.weight > 0);
+  }
+
+  _delay() {
+    return this.minDelay + this.rng() * (this.maxDelay - this.minDelay);
+  }
+
+  /** Pick a bed by weight, never the same one twice in a row if there is a choice. */
+  pick() {
+    const table = this.weights();
+    if (!table.length) return null;
+
+    const pool = table.length > 1 ? table.filter((entry) => entry.bed !== this.lastBed) : table;
+    const total = pool.reduce((sum, entry) => sum + entry.weight, 0);
+    let roll = this.rng() * total;
+    let chosen = pool[pool.length - 1].bed;
+    for (const entry of pool) {
+      roll -= entry.weight;
+      if (roll <= 0) { chosen = entry.bed; break; }
+    }
+    return chosen;
+  }
+
+  /** Advance the clock; returns { bed, intensity, pan } when an event lands. */
+  update(dt = 1) {
+    this.timer -= dt;
+    if (this.timer > 0) return null;
+
+    const bed = this.pick();
+    this.timer = this._delay();
+    if (!bed) return null;
+
+    this.lastBed = bed;
+    this.events++;
+    return {
+      bed,
+      intensity: 0.65 + this.rng() * 0.35,
+      pan: (this.rng() * 2 - 1) * 0.85,
+    };
+  }
+
+  reset() {
+    this.timer = this._delay();
+    this.lastBed = null;
+    this.events = 0;
+  }
+}

@@ -6,7 +6,7 @@ import urllib.request
 import websockets
 
 CHROME_PATH = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-CDP_PORT = 9230
+CDP_PORT = 9231
 URL = "http://localhost:8124/dead-signal/index.html"
 
 

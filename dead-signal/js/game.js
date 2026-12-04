@@ -2,16 +2,17 @@
 // Static Three.js: no external assets, no build step.
 import * as THREE from 'three';
 import { buildWorld, resolveCircle, makeRng } from './world.js';
+import { LodSystem, FRAME_BUDGET } from './lod.js';
 import { Zombie } from './zombie.js';
 import { WEAPONS, ViewModel } from './weapons.js';
 import { NavGrid, computeHordeSteering } from './nav.js';
-import { wavePlan, rollType, MAX_WAVE_ENEMIES, expectedMix } from './waves.js';
-import { bossFor, MELEE_TIERS, MELEE_KNOCKBACK, ARMOR_MAX, ARMOR_ABSORB, GRENADE, ALT_FIRE, ATTACHMENTS } from './data.js';
-import { SHOP_ITEMS, SHOP_SECTIONS, itemCost, itemMaxed } from './shop.js';
-import { challengeFor, markChallengeDone, clearedCount } from './challenges.js';
-import { recordRun, noteContractClear, loadCareer, activeStreak } from './career.js';
-import { ladderFor, recordLadder, seedForKey } from './ladder.js';
-import { endlessEffects } from './endless.js';
+import { wavePlan, rollType, MAX_WAVE_ENEMIES, expectedMix, SURVIVAL_TARGET_WAVE, VICTORY_CORE_BONUS } from './waves.js';
+import { bossFor, MELEE_TIERS, MELEE_KNOCKBACK, ARMOR_MAX, ARMOR_ABSORB, GRENADE, ALT_FIRE, ATTACHMENTS, SURVIVOR_CLASSES, RUN_PERKS, rollPerkChoices, computeMovementSpeed, applyVampireHeal, KILL_WEAPON_UNLOCKS, xpNeededForLevel, applyOperatorXp } from './data.js';
+import { SHOP_ITEMS, SHOP_SECTIONS, itemCost, itemMaxed, TECH_TREE, TECH_BRANCHES, techCost, techLevel, techModifiers, MASTERY_MILESTONES, masteryForKills, canAfford, rollBlackMarketDeals, computeQuickRestock } from './shop.js';
+import { challengeFor, markChallengeDone, clearedCount, utcDayKey, EXTREME_MUTATIONS, finalizeContractScore } from './challenges.js';
+import { recordRun, noteContractClear, loadCareer, activeStreak, techLevels, awardCores, buyTech, coreBalance, recordWeaponKill, weaponKillsFor } from './career.js';
+import { ladderFor, recordLadder, seedForKey, rankBadgeFor } from './ladder.js';
+import { endlessEffects, quarantineEscalation, clampZombieHp, extractionRewards } from './endless.js';
 import { AudioEngine } from './audio.js';
 import { computeSpatialAudio } from './audio-dsp.js';
 import {
@@ -66,6 +67,19 @@ import {
   stepAcidProjectileCCD,
   evaluateChainReaction,
   HAZARD_CONFIG,
+  createElectrifiedPuddle,
+  electrifyPuddle,
+  updateElectrifiedPuddle,
+  createTransformerBox,
+  damageTransformerBox,
+  getTransformerSparkOrigin,
+  createPropaneTank,
+  pickupPropaneTank,
+  throwPropaneTank,
+  stepPropaneTankCCD,
+  detonatePropaneTank,
+  detonateFuelBarrel,
+  updateBarrelDebris,
 } from './hazards.js';
 import {
   compute3DPounceTrajectory,
@@ -76,6 +90,8 @@ import {
 } from './lurker.js';
 import {
   initGatekeeperBoss,
+  initHowlerBoss,
+  initButcherBoss,
   evaluateGatekeeperPhase,
   ruptureGatekeeperWeakpoint,
   createRockProjectile,
@@ -84,35 +100,78 @@ import {
   sampleRockTrajectoryPoints,
   GATEKEEPER_PHASES,
   GATEKEEPER_THRESHOLDS,
+  HOWLER_CONFIG,
+  BUTCHER_CONFIG,
+  ENVIRONMENTAL_STUN,
+  checkCleaveBladeArcHit,
+  evaluateBossChargeObstacleImpact,
+  triggerHowlerSonicScream,
+  createHookProjectile,
+  stepHookProjectile,
 } from './boss.js';
+import { ZombiePool } from './pool.js';
+import { runHordeStressBenchmark } from './profiler.js';
+import { Barricade, BarricadeManager, BARRICADE_CONFIG, setPlankHpScale } from './barricade.js';
+import { TrapManager, TRAP_CONFIG, createClaymore, createSentryTurret, createBarbedWire } from './traps.js';
+import { buildClaymore, buildSentryTurret, buildBarbedWire, buildRoadFlare, buildMilitaryLocker, buildCarTrunk, buildAirdropCrate } from './models.js';
+import {
+  WeatherManager,
+  WEATHER_CONFIG,
+  calculateFlashlightAttenuation,
+  isPositionUnderRoof,
+  createRoadFlare,
+  updateRoadFlare,
+  RainSystem,
+  LightningSystem,
+} from './weather.js';
+import {
+  CACHE_CONFIG,
+  isPositionBlockedByWall,
+  findSafeSpawnPosition,
+  getValidAttachmentDrop,
+  createCache,
+  updateCacheSearch,
+  CacheManager,
+} from './cache.js';
+import {
+  VERTICALITY_CONFIG,
+  getWalkableFloorHeight,
+  isRooftopEdge,
+  createLadder,
+  updateLadderClimbing,
+  createZipline,
+  updateZiplineRider,
+  VerticalityManager,
+} from './verticality.js';
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.38;
 renderer.autoClear = false;
 
-// Quality tiers. The game starts on high and steps down on its own if the
-// machine cannot hold the frame rate; nothing here changes gameplay.
+// Quality tiers tuned for high FPS across desktop and mobile GPUs.
 const QUALITY_TIERS = [
-  { name: 'low', ratio: 1.0, shadow: 1024, grade: false },
-  { name: 'medium', ratio: 1.25, shadow: 1536, grade: true },
-  { name: 'high', ratio: 1.75, shadow: 2048, grade: true },
+  { name: 'low', ratio: 1.0, shadow: 512, grade: false },
+  { name: 'medium', ratio: 1.0, shadow: 1024, grade: false },
+  { name: 'high', ratio: 1.25, shadow: 1024, grade: true },
 ];
 let qualityTier = 2;
 
 // Post: a single full-screen grade pass (aberration, filmic contrast,
-// split-tone, vignette, grain). One extra draw call, no extra scene renders.
+// split-tone, vignette, grain). No MSAA blit overhead on the offscreen target.
 const gradeTarget = new THREE.WebGLRenderTarget(1, 1, {
   minFilter: THREE.LinearFilter,
   magFilter: THREE.LinearFilter,
   depthBuffer: true,
   stencilBuffer: false,
-  samples: 4,
+  samples: 0,
 });
 const gradeMat = new THREE.ShaderMaterial({
   uniforms: {
@@ -204,7 +263,8 @@ function sizeGradeTarget() {
 
 function applyQuality() {
   const tier = QUALITY_TIERS[qualityTier];
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.ratio));
+  renderer.shadowMap.enabled = !isTouch && qualityTier > 0;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.0 : tier.ratio));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   if (world && world.moon) {
     world.moon.shadow.mapSize.set(tier.shadow, tier.shadow);
@@ -229,7 +289,7 @@ function trackPerf(dt) {
   const fps = perfFrames / perfAccum;
   perfAccum = 0;
   perfFrames = 0;
-  if (fps < 42 && qualityTier > 0) {
+  if (fps < FRAME_BUDGET.fpsFloor && qualityTier > 0) {
     qualityTier--;
     applyQuality();
     perfCooldown = 6;
@@ -254,15 +314,65 @@ viewFill.position.set(-1.2, 0.4, 0.6);
 viewScene.add(viewFill);
 
 const world = buildWorld(scene);
-const nav = new NavGrid(world.colliders, 2, world.navExtent, world.navRadius);
-let navTimer = 0;
 const audio = new AudioEngine();
+const verticalityManager = new VerticalityManager(scene, audio);
+verticalityManager.initWorldExpansions(world.colliders, (x, z, w, d, h) => {
+  world.colliders.push({
+    minX: x - w / 2,
+    maxX: x + w / 2,
+    minZ: z - d / 2,
+    maxZ: z + d / 2,
+    height: h,
+    isPlatform: true,
+  });
+});
+world.platforms = verticalityManager.platforms;
+const barricadeManager = new BarricadeManager(scene, THREE);
+barricadeManager.initDefaultChokePoints(world.colliders);
+const trapManager = new TrapManager(scene, audio);
+const nav = new NavGrid(world.colliders, 2, world.navExtent, world.navRadius, verticalityManager.platforms);
+let navTimer = 0;
+const weatherManager = new WeatherManager(scene, audio);
+const cacheManager = new CacheManager(scene, audio);
+
+// Day 21: one LOD pass over the city's props and instanced sets. Registered
+// here so the world stays a pure builder and the pass can be swapped or
+// disabled without touching level design.
+const lod = new LodSystem();
+for (const target of world.lodTargets || []) lod.registerObject(target.object, target);
+for (const set of world.lodInstanced || []) lod.registerInstanced(set.mesh, set.positions);
 const viewModel = new ViewModel(viewScene, viewCamera);
 
+function initDefaultInteractiveCaches() {
+  cacheManager.reset();
+  const lockerSpots = [
+    { pos: new THREE.Vector3(-14.0, 0, -18.0), yaw: Math.PI * 0.5 },
+    { pos: new THREE.Vector3(18.0, 0, -12.0), yaw: -Math.PI * 0.5 },
+    { pos: new THREE.Vector3(-8.0, 0, 24.0), yaw: 0 },
+    { pos: new THREE.Vector3(14.0, 0, 32.0), yaw: Math.PI },
+  ];
+  const trunkSpots = [
+    { pos: new THREE.Vector3(4.5, 0, -28.0), yaw: Math.PI * 0.25 },
+    { pos: new THREE.Vector3(-22.0, 0, 8.5), yaw: Math.PI * 0.8 },
+    { pos: new THREE.Vector3(16.5, 0, 22.0), yaw: -Math.PI * 0.4 },
+  ];
+
+  for (const s of lockerSpots) {
+    const safePos = findSafeSpawnPosition(s.pos, 1.2, world.colliders);
+    const mesh = buildMilitaryLocker();
+    cacheManager.addCache(safePos, 'military_locker', { mesh, yaw: s.yaw });
+  }
+  for (const s of trunkSpots) {
+    const safePos = findSafeSpawnPosition(s.pos, 1.4, world.colliders);
+    const mesh = buildCarTrunk();
+    cacheManager.addCache(safePos, 'car_trunk', { mesh, yaw: s.yaw });
+  }
+}
+initDefaultInteractiveCaches();
+
 // Flashlight rides on the camera.
-// Low decay keeps the beam useful at range without nuking whatever is in
-// your face once the horde closes in.
-const flashlight = new THREE.SpotLight(0xfff0d0, 12, 45, 0.5, 0.8, 1.0);
+// Solves Bug 1: Smooth quadratic falloff attenuation (decay: 2.0, penumbra: 0.65) without abrupt 15m drop.
+const flashlight = new THREE.SpotLight(0xfff0d0, 14, 45, 0.52, 0.65, 2.0);
 flashlight.position.set(0.12, -0.06, 0);
 flashlight.castShadow = false;
 camera.add(flashlight);
@@ -299,11 +409,15 @@ if (!settings.keybinds || typeof settings.keybinds !== 'object') settings.keybin
 const DEFAULT_BINDS = {
   altFire: 'KeyX', reload: 'KeyR', melee: 'KeyV', grenade: 'KeyG', cycleThrowable: 'KeyT',
   depot: 'KeyB', flashlight: 'KeyF', mute: 'KeyM', photo: 'KeyP',
+  interact: 'KeyE', upgrade: 'KeyU',
+  deployTrap: 'KeyZ', cycleTrap: 'KeyC',
 };
 const BIND_ACTIONS = [
   ['altFire', 'ALT-FIRE'], ['reload', 'RELOAD'], ['melee', 'MELEE'],
   ['grenade', 'GRENADE'], ['cycleThrowable', 'CYCLE THROWABLE'], ['depot', 'SUPPLY DEPOT'], ['flashlight', 'FLASHLIGHT'],
   ['mute', 'MUTE'], ['photo', 'PHOTO MODE'],
+  ['interact', 'INTERACT / REBUILD'], ['upgrade', 'REINFORCE STEEL'],
+  ['deployTrap', 'DEPLOY TRAP / GEAR'], ['cycleTrap', 'CYCLE TRAP / GEAR'],
 ];
 let rebinding = null;
 
@@ -357,8 +471,11 @@ const player = {
   maxStamina: 100,
   grenades: GRENADE.startCount,
   grenadeMax: GRENADE.maxCount,
-  throwables: { frag: 2, molotov: 1, pipeBomb: 1 },
+  throwables: { frag: 2, molotov: 1, pipeBomb: 1, flare: 2 },
   activeThrowable: 'frag',
+  traps: { claymore: 1, sentry: 0, barbedwire: 2 },
+  activeTrap: 'claymore',
+  salvage: 0,
   cookingState: null,
   grounded: true,
   bob: 0,
@@ -507,6 +624,10 @@ const game = {
   seed: 1337,
   endlessStacks: [],
   credits: 0,
+  salvageParts: 0,
+  salvageEarned: 0,
+  airdropScheduled: false,
+  airdropTriggerTimer: 0,
   wave: 0,
   kills: 0,
   headshots: 0,
@@ -526,6 +647,7 @@ const game = {
   challenge: null,
 };
 
+const zombiePool = new ZombiePool(scene, rng);
 const zombies = [];
 let hitMeshCache = [];
 let hitMeshesDirty = true;
@@ -632,9 +754,9 @@ function makeDecalTexture(kind) {
 
 const decalGeo = new THREE.PlaneGeometry(0.16, 0.16);
 const decalMats = {
-  concrete: new THREE.MeshBasicMaterial({ map: makeDecalTexture('concrete'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
-  metal: new THREE.MeshBasicMaterial({ map: makeDecalTexture('metal'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
-  wood: new THREE.MeshBasicMaterial({ map: makeDecalTexture('wood'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+  concrete: new THREE.MeshLambertMaterial({ map: makeDecalTexture('concrete'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+  metal: new THREE.MeshLambertMaterial({ map: makeDecalTexture('metal'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+  wood: new THREE.MeshLambertMaterial({ map: makeDecalTexture('wood'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
 };
 const decals = [];
 for (let i = 0; i < 96; i++) {
@@ -648,14 +770,28 @@ let decalCursor = 0;
 const tmpDecalTarget = new THREE.Vector3();
 
 function spawnDecal(point, normal, material = 'concrete') {
+  if (!point) return;
   const d = decals[decalCursor];
   decalCursor = (decalCursor + 1) % decals.length;
   d.mesh.material = decalMats[material] || decalMats.concrete;
   const nx = normal ? normal.x : 0;
   const ny = normal ? normal.y : 1;
   const nz = normal ? normal.z : 0;
-  d.mesh.position.set(point.x + nx * 0.014, point.y + ny * 0.014, point.z + nz * 0.014);
+
+  const px = Number.isFinite(point.x) ? point.x : 0;
+  const py = Number.isFinite(point.y) ? point.y : 0.02;
+  const pz = Number.isFinite(point.z) ? point.z : 0;
+
+  d.mesh.position.set(px + nx * 0.014, py + ny * 0.014, pz + nz * 0.014);
   tmpDecalTarget.set(d.mesh.position.x + nx, d.mesh.position.y + ny, d.mesh.position.z + nz);
+
+  // Eliminate gimbal singularity on horizontal surfaces (floors/ceilings)
+  if (Math.abs(ny) > 0.85) {
+    d.mesh.up.set(0, 0, 1);
+  } else {
+    d.mesh.up.set(0, 1, 0);
+  }
+
   d.mesh.lookAt(tmpDecalTarget);
   d.mesh.rotateZ(Math.random() * Math.PI * 2);
   const s = material === 'metal' ? 0.72 + Math.random() * 0.25 : 0.9 + Math.random() * 0.45;
@@ -869,8 +1005,10 @@ const hud = {
   wave: el('waveValue'), kills: el('killValue'), left: el('leftValue'), score: el('scoreValue'),
   surgeBadge: el('surgeBadge'),
   boss: el('bossBar'), bossName: el('bossName'), bossFill: el('bossFill'), bossHp: el('bossHp'),
-  credits: el('creditValue'), grenadeCount: el('grenadeCount'),
+  credits: el('creditValue'), salvage: el('salvageValue'), grenadeCount: el('grenadeCount'),
+  searchHud: el('searchHud'), searchPrompt: el('searchPrompt'), searchBar: el('searchBar'), searchFill: el('searchFill'),
   throwableLabel: el('throwableLabel'), cookBar: el('cookBar'), cookFill: el('cookFill'),
+  trapRow: el('trapRow'), trapLabel: el('trapLabel'), trapCount: el('trapCount'), trapHint: el('trapHint'),
   shop: el('shopScreen'), shopItems: el('shopItems'), shopCredits: el('shopCredits'),
   cross: el('cross'), blood: el('blood'), hurt: el('hurtFlash'),
   crossMiss: el('crossMiss'),
@@ -940,6 +1078,7 @@ function showLockHint() {
 
 function requestLock() {
   if (isTouch) return;
+  if (game.shopOpen || game.perkShrineOpen || game.paused || !game.running || game.over) return;
   if (document.pointerLockElement === canvas) return;
   try {
     const p = canvas.requestPointerLock();
@@ -1000,7 +1139,12 @@ window.addEventListener('keydown', (e) => {
 
   if (k === 'Escape') {
     if (photo.active) { togglePhoto(); return; }
-    if (game.shopOpen) { closeShop(); return; }
+    if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) { closeShop(); return; }
     if (game.running && !game.paused && !game.over) {
       pauseGame();
       // The pointer lock is about to be released by the browser; the unlock
@@ -1015,13 +1159,86 @@ window.addEventListener('keydown', (e) => {
     else if (game.running && !game.over && !photo.active) openShop();
     return;
   }
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
+  if (k === 'KeyH' && game.extractionAvailable) {
+    game.extractionAvailable = false;
+    const bonus = extractionRewards(game.score, game.coresEarned || 0, true);
+    game.score = bonus.score;
+    const extraCores = Math.max(0, bonus.cores - (game.coresEarned || 0));
+    if (extraCores > 0) {
+      awardCores(extraCores);
+      game.coresEarned = bonus.cores;
+    }
+    showBanner('EXTRACTION COMPLETE', '2X REWARDS SECURED', `Score ${game.score} · +${game.coresEarned || 0} CORES`, 3000);
+    endRun();
+    return;
+  }
+  if (k === 'KeyY') {
+    viewModel.triggerInspect({ firing: isFiringNow(), reloading: ammo.reloading, ads: player.ads });
+    return;
+  }
   if (action === 'cycleThrowable' || k === 'KeyT') { cycleThrowable(); return; }
   if (action === 'grenade') { startCookingThrowable(); return; }
+  if (action === 'cycleTrap' || k === 'KeyC') { cycleTrap(); return; }
+  if (action === 'deployTrap' || k === 'KeyZ') { deployCurrentTrap(); return; }
   if (action === 'altFire') { altFire(); return; }
   if (action === 'reload') startReload();
   if (action === 'flashlight') toggleFlashlight();
   if (action === 'mute') toggleMute();
+  if (action === 'interact') {
+    if (Math.hypot(player.pos.x - 0, player.pos.z - (-66.7)) < 3.2) {
+      openShop();
+      return;
+    }
+    if (player.carryingPropaneTank) {
+      const tank = player.carryingPropaneTank;
+      player.carryingPropaneTank = null;
+      tank.carried = false;
+      tank.inFlight = false;
+      tank.landed = true;
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      tank.pos.copy(player.pos).addScaledVector(camDir, 1.0);
+      tank.pos.y = 0.32;
+      if (tank.mesh) {
+        tank.mesh.position.copy(tank.pos);
+        tank.mesh.visible = true;
+      }
+      showHint("PROPANE TANK DROPPED", 600);
+      return;
+    } else if (world.propaneTanks && world.propaneTanks.length) {
+      let nearestTank = null;
+      let nearestDist = 2.4;
+      for (const t of world.propaneTanks) {
+        if (!t.active || t.carried) continue;
+        const d = t.pos.distanceTo(player.pos);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearestTank = t;
+        }
+      }
+      if (nearestTank) {
+        pickupPropaneTank(nearestTank, player);
+        showHint("[LMB] THROW PROPANE TANK / [E] DROP", 1200);
+        return;
+      }
+    }
+  }
   if (k === 'Digit1' || k === 'Numpad1') selectWeapon(0, true);
   if (k === 'Digit2' || k === 'Numpad2') selectWeapon(1, true);
   if (k === 'Digit3' || k === 'Numpad3') selectWeapon(2, true);
@@ -1044,13 +1261,39 @@ window.addEventListener('keyup', (e) => {
 });
 
 canvas.addEventListener('mousedown', (e) => {
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
   // Autoplay policy: a context created before a gesture (?wave= launch) is
   // suspended, so the first trigger pull has to wake it as well.
   audio.resume();
   // Firing must never depend on pointer lock succeeding.
-  if (!mouseLocked) requestLock();
-  if (e.button === 0) { ammo.triggerHeld = true; tryFire(); }
+  if (!mouseLocked && !game.shopOpen && !game.paused) requestLock();
+  if (e.button === 0) {
+    if (player.carryingPropaneTank) {
+      const tank = player.carryingPropaneTank;
+      player.carryingPropaneTank = null;
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+      throwPropaneTank(tank, camera.position, camDir, { throwSpeed: 17.0, upwardSpeed: 3.8 });
+      showHint("PROPANE TANK LAUNCHED!", 800);
+      return;
+    }
+    ammo.triggerHeld = true; tryFire();
+  }
   if (e.button === 2) {
     if (keys['Space']) defensiveShove();
     else player.ads = true;
@@ -1078,6 +1321,21 @@ document.addEventListener('mousemove', (e) => {
     photo.pitch = Math.max(-1.45, Math.min(1.45, photo.pitch + (settings.invertY ? my : -my) * 0.0022 * settings.sensitivity));
     return;
   }
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
   // Locked: always look. Unlocked: look while the pointer is over the canvas,
   // a touch slower, so the game stays playable when lock is refused.
@@ -1100,22 +1358,58 @@ if (isTouch) {
   document.body.classList.add('touch-mode');
   const stick = el('stick');
   const knob = el('stickKnob');
+  const touchRoot = el('touch');
   let stickId = null;
+  let stickOriginX = 0;
+  let stickOriginY = 0;
+  const maxRadius = 48;
+
   const resetStick = () => {
     stickId = null;
     input.touchMove.x = 0; input.touchMove.y = 0;
     knob.style.transform = 'translate(-50%, -50%)';
+    stick.style.left = '';
+    stick.style.bottom = '';
+    stick.style.top = '';
   };
+
+  // Day 29: Floating Dynamic Joystick on left-half touch
+  const startFloatingStick = (t) => {
+    stickId = t.identifier;
+    const clampedX = Math.max(64, Math.min(window.innerWidth * 0.45, t.clientX));
+    const clampedY = Math.max(64, Math.min(window.innerHeight - 64, t.clientY));
+    stickOriginX = clampedX;
+    stickOriginY = clampedY;
+    stick.style.left = `${clampedX - 54}px`;
+    stick.style.top = `${clampedY - 54}px`;
+    stick.style.bottom = 'auto';
+  };
+
+  if (touchRoot) {
+    touchRoot.addEventListener('touchstart', (e) => {
+      if (stickId !== null) return;
+      for (const t of e.changedTouches) {
+        if (t.clientX < window.innerWidth * 0.48 && t.target === touchRoot) {
+          startFloatingStick(t);
+          e.preventDefault();
+          break;
+        }
+      }
+    }, { passive: false });
+  }
+
   stick.addEventListener('touchstart', (e) => {
-    stickId = e.changedTouches[0].identifier;
+    const t = e.changedTouches[0];
+    startFloatingStick(t);
     e.preventDefault();
   }, { passive: false });
-  stick.addEventListener('touchmove', (e) => {
+
+  const moveStick = (e) => {
+    if (stickId === null) return;
     for (const t of e.changedTouches) {
       if (t.identifier !== stickId) continue;
-      const r = stick.getBoundingClientRect();
-      const dx = (t.clientX - (r.left + r.width / 2)) / (r.width / 2);
-      const dy = (t.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      const dx = (t.clientX - stickOriginX) / maxRadius;
+      const dy = (t.clientY - stickOriginY) / maxRadius;
       const len = Math.hypot(dx, dy) || 1;
       const cl = Math.min(1, len);
       input.touchMove.x = (dx / len) * cl;
@@ -1123,14 +1417,31 @@ if (isTouch) {
       knob.style.transform = `translate(calc(-50% + ${input.touchMove.x * 34}px), calc(-50% + ${input.touchMove.y * 34}px))`;
     }
     e.preventDefault();
-  }, { passive: false });
-  stick.addEventListener('touchend', resetStick);
-  stick.addEventListener('touchcancel', resetStick);
+  };
+  stick.addEventListener('touchmove', moveStick, { passive: false });
+  if (touchRoot) touchRoot.addEventListener('touchmove', moveStick, { passive: false });
+
+  const onStickEnd = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === stickId) { resetStick(); break; }
+    }
+  };
+  stick.addEventListener('touchend', onStickEnd);
+  stick.addEventListener('touchcancel', onStickEnd);
+  if (touchRoot) {
+    touchRoot.addEventListener('touchend', onStickEnd);
+    touchRoot.addEventListener('touchcancel', onStickEnd);
+  }
 
   const lookZone = el('lookZone');
-  let lookId = null, lastX = 0, lastY = 0;
+  let lookId = null, lastX = 0, lastY = 0, lastLookTap = 0;
   lookZone.addEventListener('touchstart', (e) => {
     const t = e.changedTouches[0];
+    const now = performance.now();
+    if (now - lastLookTap < 280) {
+      player.ads = !player.ads;
+    }
+    lastLookTap = now;
     lookId = t.identifier; lastX = t.clientX; lastY = t.clientY;
     e.preventDefault();
   }, { passive: false });
@@ -1146,18 +1457,49 @@ if (isTouch) {
     }
     e.preventDefault();
   }, { passive: false });
-  lookZone.addEventListener('touchend', () => { lookId = null; });
+  const onLookEnd = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === lookId) { lookId = null; break; }
+    }
+  };
+  lookZone.addEventListener('touchend', onLookEnd);
+  lookZone.addEventListener('touchcancel', onLookEnd);
 
   const fireBtn = el('fireBtn');
+  let fireTouchId = null, fireLastX = 0, fireLastY = 0;
   fireBtn.addEventListener('touchstart', (e) => {
     e.preventDefault();
+    const t = e.changedTouches[0];
+    fireTouchId = t.identifier;
+    fireLastX = t.clientX;
+    fireLastY = t.clientY;
     ammo.triggerHeld = true;
     tryFire();
   }, { passive: false });
-  fireBtn.addEventListener('touchend', () => {
-    ammo.triggerHeld = false;
-    ammo.dryFireLatched = false;
-  });
+  fireBtn.addEventListener('touchmove', (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier !== fireTouchId) continue;
+      const dx = t.clientX - fireLastX;
+      const dy = t.clientY - fireLastY;
+      fireLastX = t.clientX; fireLastY = t.clientY;
+      player.yaw -= dx * 0.004;
+      player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * 0.004));
+      viewModelUpdateLook(dx * 2, dy * 2);
+    }
+    e.preventDefault();
+  }, { passive: false });
+  const onFireEnd = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === fireTouchId) {
+        fireTouchId = null;
+        ammo.triggerHeld = false;
+        ammo.dryFireLatched = false;
+        break;
+      }
+    }
+  };
+  fireBtn.addEventListener('touchend', onFireEnd);
+  fireBtn.addEventListener('touchcancel', onFireEnd);
   el('reloadBtn').addEventListener('click', () => startReload());
   el('swapBtn').addEventListener('click', () => selectWeapon(ammo.weapon + 1));
   el('meleeBtn').addEventListener('touchstart', (e) => {
@@ -1181,6 +1523,10 @@ if (isTouch) {
   const nadeRow = el('nadeRow');
   if (nadeRow) {
     nadeRow.addEventListener('click', () => cycleThrowable());
+  }
+  const trapRow = el('trapRow');
+  if (trapRow) {
+    trapRow.addEventListener('click', () => cycleTrap());
   }
 }
 
@@ -1207,12 +1553,14 @@ function missingAttachmentGuns() {
 }
 
 function reloadTimeFor(def) {
-  return def.reloadTime * Math.max(0.5, 1 - upgrades.reload * 0.1);
+  if (game.mods && game.mods.noReloadReduction) return def.reloadTime;
+  const quickHands = (game.perks && game.perks.has('quickhands')) ? 0.75 : 1;
+  return def.reloadTime * Math.max(0.5, 1 - upgrades.reload * 0.1) * quickHands;
 }
 
 function weaponDamageMul() {
   const mods = game.mods || {};
-  return (1 + upgrades.damage * 0.12) * (mods.damageMul || 1);
+  return (1 + upgrades.damage * 0.12) * (mods.damageMul || 1) * (game.opDamageMul || 1);
 }
 
 function weaponSpreadMul(index = ammo.weapon) {
@@ -1237,6 +1585,7 @@ function weaponRecoilMul(index = ammo.weapon) {
 }
 
 function weaponAvailable(index) {
+  if (game.mods && game.mods.disablePistol && index === 0) return false;
   // A challenge can pin the player to one gun for the whole contract.
   if (game.mods && game.mods.weaponLock !== undefined) return index === game.mods.weaponLock;
   return !!ammo.unlocked[index];
@@ -1267,6 +1616,7 @@ function selectWeapon(index, strict = false) {
   ammo.autoReloadWeapon = -1;
   ammo.dryFireLatched = false;
   ammo.weapon = next;
+  game.meleeOnly = false;
   recoilSpring.setWeapon(WEAPONS[next].id);
   // Recoil bloom belongs to the gun that was being fired; a fresh weapon
   // starts on its own cone instead of inheriting the last one's spread.
@@ -1278,8 +1628,18 @@ function selectWeapon(index, strict = false) {
   ammo.steadyTimer = 0;
   ammo.bipodTimer = 0;
   viewModel.select(next);
+  applyWeaponMastery(next);
   audio.weaponSwap();
   updateAmmoHud();
+}
+
+function applyWeaponMastery(weaponIndex = ammo.weapon) {
+  const def = WEAPONS[weaponIndex];
+  if (!def) return;
+  const kills = weaponKillsFor(def.id);
+  const mastery = masteryForKills(kills);
+  viewModel.applyCamo(mastery.camoColor);
+  if (hud.cross) hud.cross.dataset.reticle = mastery.reticle || 'default';
 }
 
 function startReload() {
@@ -1300,8 +1660,17 @@ function startReload() {
 
 let spreadBloom = 0;
 
+function isFiringNow() {
+  const def = weaponDef();
+  return !!(ammo.triggerHeld || (def && (performance.now() / 1000 - ammo.lastShot) < 60 / def.rpm));
+}
+
 function tryFire() {
   if (!game.running || game.paused || game.over || photo.active) return;
+  if (game.meleeOnly) {
+    swingMelee();
+    return;
+  }
   const def = weaponDef();
   const now = performance.now() / 1000;
   if (ammo.reloading) return;
@@ -1391,6 +1760,26 @@ function fireRound(opts = {}) {
     const worldHits = rayWorldAll(muzzle, shotDir, world.colliders, 160);
     const solidWall = worldHits.find((h) => !h.penetrable);
     const maxTraceDist = solidWall ? solidWall.distance : 160;
+
+    // Day 16: Intercept propane tanks in flight or resting (midair skeet shoot airburst)
+    let hitPropane = false;
+    if (world.propaneTanks && world.propaneTanks.length) {
+      for (const tank of world.propaneTanks) {
+        if (!tank.active || tank.carried) continue;
+        const vToTank = tank.pos.clone().sub(muzzle);
+        const proj = vToTank.dot(shotDir);
+        if (proj > 0 && proj < maxTraceDist) {
+          const closest = muzzle.clone().addScaledVector(shotDir, proj);
+          if (closest.distanceTo(tank.pos) <= tank.radius + 0.22) {
+            detonatePropaneTank(tank, zombies, player, world.colliders, makeContext());
+            lastShotEvents.push({ kind: 'propane', hit: true });
+            hitPropane = true;
+            break;
+          }
+        }
+      }
+    }
+
     const zombieHits = rayZombiesAll(muzzle, shotDir, maxTraceDist);
     const events = resolveBallisticPath(zombieHits, worldHits, { penPower, maxTargets });
 
@@ -1401,13 +1790,31 @@ function fireRound(opts = {}) {
         const head = zone.crit;
         const falloff = damageFalloff(def, distance);
         const mods = game.mods || {};
+        const classMul = (def.id === 'shotgun' && game.survivorClass) ? game.survivorClass.shotgunDmgMul : 1;
+        const perkDmgMul = (game.perks && game.perks.has('hollowpoint')) ? 1.12 : 1;
+        const deadeyeMul = (head && game.perks && game.perks.has('deadeye')) ? 1.15 : 1;
         const dmg = Math.round(
-          def.damage * damageMul * falloff * zone.multiplier * damageScale * weaponDamageMul()
+          def.damage * damageMul * falloff * zone.multiplier * damageScale * weaponDamageMul() * classMul * perkDmgMul * deadeyeMul
           * (head ? 1 : (mods.headshotOnly ? 0.34 : 1))
         );
         game.hits += 1;
         const killed = zombie.takeDamage(dmg, part, makeContext(), limbId, hitPoint, shotDir);
-        if (killed) hitMeshesDirty = true;
+        if (killed) {
+          hitMeshesDirty = true;
+          recordWeaponKill(def.id, 1);
+          if (head && game.perks && game.perks.has('headhunter')) {
+            ammo.mag[ammo.weapon] = Math.min(magSizeFor(def), ammo.mag[ammo.weapon] + 3);
+            updateAmmoHud();
+            audio.reloadStep();
+            showHint('HEADHUNTER +3 ROUNDS', 900);
+          }
+          if (game.perks && game.perks.has('vampire')) {
+            player.health = applyVampireHeal(player.health, player.maxHealth, { isSelfDamage: false, source: 'kill', amount: 4 });
+            updateVitalsHud();
+            audio.pickup();
+            showHint('VAMPIRE +4 HP', 800);
+          }
+        }
         // Fix blood spurting from feet: ensure headshot blood fountain spawns at true head height
         const bloodSpawnPoint = hitPoint.clone();
         if (head && bloodSpawnPoint.y < 1.35) {
@@ -1427,6 +1834,21 @@ function fireRound(opts = {}) {
         spawnParticles(ev.point, ev.material === 'metal' ? 6 : 5, pKind, ev.material === 'metal' ? 0.95 : 0.65, ev.normal);
         traceEnd = ev.point;
         lastShotEvents.push({ kind: 'world', material: ev.material, penetrated: ev.penetrated });
+
+        // Day 16: Check barrel or transformer impact
+        if (ev.collider) {
+          const hitBarrel = world.barrels && world.barrels.find(b => b.active && b.collider === ev.collider);
+          if (hitBarrel) {
+            hitBarrel.hp -= (def.damage || 35);
+            if (hitBarrel.hp <= 0) {
+              explodeBarrel(hitBarrel);
+            }
+          }
+          const hitTrans = world.transformers && world.transformers.find(t => t.alive && t.collider === ev.collider);
+          if (hitTrans) {
+            damageTransformerBox(hitTrans, def.damage || 35, makeContext(), world.puddles);
+          }
+        }
       }
     }
 
@@ -1515,6 +1937,21 @@ function damageFalloff(def, distance) {
 // so the close-range answer never disappears mid-fight.
 let wornMeleeHintUntil = 0;
 function swingMelee() {
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
   if (ammo.meleeCooldown > 0) return;
   if (interruptReloadState(ammo)) updateAmmoHud();
@@ -1595,12 +2032,27 @@ function swingMelee() {
 
 /** Defensive shove / kick (`Space + Right Click`): pushes back closing zombies. */
 function defensiveShove() {
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
   if (ammo.shoveCooldown > 0 || player.stamina < 12) return;
   if (interruptReloadState(ammo)) updateAmmoHud();
 
   ammo.shoveCooldown = 0.95;
-  player.stamina = Math.max(0, player.stamina - 18);
+  player.stamina = Math.max(0, player.stamina - 18 * ((game.tech && game.tech.meleeStaminaMul) || 1));
   viewModel.shove();
   audio.shove();
   player.shake = Math.min(0.45, player.shake + 0.1);
@@ -1784,6 +2236,90 @@ function updateHazards(dt) {
       gasClouds.splice(i, 1);
     }
   }
+
+  // Day 16: Electrified Street Puddles (Live cable shock & 3.5s zombie paralysis)
+  if (world.puddles && world.puddles.length) {
+    for (const pud of world.puddles) {
+      if (pud.electrified) {
+        updateElectrifiedPuddle(pud, dt, player, zombies, {
+          audio,
+          damagePlayer: (dmg) => damagePlayer(dmg, null),
+          spawnParticles: (pos, count, kind, speed) => spawnParticles(pos, count, kind, speed),
+        });
+      }
+    }
+  }
+
+  // Day 16: Downed Power Lines & Grounded Spark Anchoring (Bug Fix 2)
+  if (world.transformers && world.transformers.length) {
+    for (const trans of world.transformers) {
+      if (trans.fallen) {
+        trans.sparkTimer = (trans.sparkTimer || 0) - dt;
+        if (trans.sparkTimer <= 0) {
+          trans.sparkTimer = 0.22 + Math.random() * 0.32;
+          // Anchored strictly to fallen geometry, preventing floating midair sparks (Bug Fix 2)
+          const sparkPos = getTransformerSparkOrigin(trans);
+          spawnParticles(sparkPos, 4, 'spark', 0.85);
+          if (audio && typeof audio.electricShock === 'function' && Math.random() < 0.25) {
+            audio.electricShock(panFor(sparkPos));
+          }
+        }
+      }
+    }
+  }
+
+  // Day 16: Throwable Propane Tanks (Carried viewmodel tracking & flight CCD)
+  if (world.propaneTanks && world.propaneTanks.length) {
+    for (const tank of world.propaneTanks) {
+      if (!tank.active) {
+        if (tank.mesh) tank.mesh.visible = false;
+        continue;
+      }
+      if (tank.carried) {
+        if (tank.mesh) {
+          tank.mesh.visible = true;
+          const camDir = new THREE.Vector3();
+          camera.getWorldDirection(camDir);
+          tank.pos.copy(camera.position).addScaledVector(camDir, 0.75).add(new THREE.Vector3(0, -0.25, 0));
+          tank.mesh.position.copy(tank.pos);
+          tank.mesh.rotation.y = camera.rotation.y;
+        }
+      } else if (tank.inFlight) {
+        stepPropaneTankCCD(tank, dt, world.colliders);
+        if (tank.mesh) {
+          tank.mesh.position.copy(tank.pos);
+          tank.mesh.rotation.x += dt * 4;
+          tank.mesh.rotation.y += dt * 2;
+        }
+      } else if (tank.mesh) {
+        tank.mesh.position.copy(tank.pos);
+      }
+    }
+  }
+
+  // Day 16: Barrel Debris Lifecycle & Clean Removal (Bug Fix 1)
+  updateBarrelDebris(barrelDebrisList, dt, scene);
+}
+
+const barrelDebrisList = [];
+function spawnBarrelDebris(pos, type) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: type === 'fuel' ? 0x221313 : 0x152215,
+    roughness: 0.9,
+    metalness: 0.2,
+  });
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.22, 8), mat);
+  mesh.position.set(pos.x, 0.11, pos.z);
+  mesh.rotation.z = 0.2;
+  mesh.rotation.y = Math.random() * Math.PI;
+  scene.add(mesh);
+  barrelDebrisList.push({
+    mesh,
+    pos: mesh.position,
+    life: 5.0,
+    maxLife: 5.0,
+    active: true,
+  });
 }
 
 function triggerBarrelChainReaction(origin, radius, damage) {
@@ -1811,16 +2347,40 @@ function triggerBarrelChainReaction(origin, radius, damage) {
 }
 
 function explodeBarrel(barrel) {
+  if (!barrel || !barrel.active) return;
+  barrel.active = false;
+  barrel.exploded = true;
+
+  // Bug Fix 1: Deactivate barrel collider to eliminate collision hitches/snags
+  if (barrel.collider) {
+    barrel.collider.active = false;
+  }
+
   if (audio && typeof audio.explosion === 'function') audio.explosion(panFor(barrel.pos), barrel.pos.distanceTo(player.pos));
   player.shake = Math.min(1.4, player.shake + 0.6);
   spawnParticles(barrel.pos, 32, barrel.type === 'fuel' ? 'spark' : 'acid', 1.8);
   const cfg = barrel.type === 'fuel' ? HAZARD_CONFIG.barrels.fuel : HAZARD_CONFIG.barrels.biohazard;
 
   if (barrel.type === 'fuel') {
-    spawnFirePool(barrel.pos, { radius: cfg.fireRadius, poolDuration: cfg.fireDuration, dps: 34, burnDuration: 3.0, burnDps: 15 });
+    // Lingering expanding firewall denial zone (Day 16)
+    spawnFirePool(barrel.pos, { radius: cfg.fireRadius, poolDuration: cfg.fireDuration, dps: 36, burnDuration: 3.2, burnDps: 16 });
   } else {
     spawnAcidPuddle(barrel.pos);
     spawnGasCloud(barrel.pos);
+  }
+
+  // Radial blast damage to nearby zombies (160 damage for fuel barrels)
+  for (let i = 0; i < zombies.length; i++) {
+    const z = zombies[i];
+    if (!z.alive) continue;
+    const zPos = z.group ? z.group.position : z.pos;
+    if (!zPos) continue;
+    const zDist = barrel.pos.distanceTo(zPos);
+    if (zDist <= cfg.blastRadius) {
+      const dmg = Math.round(cfg.peakDamage * (1 - zDist / cfg.blastRadius));
+      z.takeDamage(dmg, 'body', makeContext());
+      if (z.alive) z.staggerTimer = Math.max(z.staggerTimer || 0, 1.2);
+    }
   }
 
   // Radial damage to player
@@ -1831,6 +2391,9 @@ function explodeBarrel(barrel) {
       damagePlayer(Math.round(cfg.peakDamage * (1 - pDist / cfg.blastRadius)), null);
     }
   }
+
+  // Bug Fix 1: Debris decay (spawns decaying wreckage that clears cleanly after 5.0s)
+  spawnBarrelDebris(barrel.pos, barrel.type);
 
   // Secondary blast propagation
   triggerBarrelChainReaction(barrel.pos, cfg.blastRadius, cfg.peakDamage);
@@ -1924,7 +2487,10 @@ for (let i = 0; i < 12; i++) {
   const light = new THREE.PointLight(0xff2222, 0, 5);
   pipeMesh.add(pipe, led, light);
 
-  group.add(fragMesh, molotovMesh, pipeMesh);
+  // 4. Tactical Road flare mesh
+  const flareMesh = buildRoadFlare();
+
+  group.add(fragMesh, molotovMesh, pipeMesh, flareMesh);
   scene.add(group);
 
   grenadePool.push({
@@ -1932,6 +2498,7 @@ for (let i = 0; i < 12; i++) {
     fragMesh,
     molotovMesh,
     pipeMesh,
+    flareMesh,
     light,
     type: 'frag',
     def: THROWABLE_TYPES.frag,
@@ -1948,11 +2515,12 @@ function setupThrowableVisuals(g, type) {
   g.fragMesh.visible = type === 'frag';
   g.molotovMesh.visible = type === 'molotov';
   g.pipeMesh.visible = type === 'pipeBomb';
+  if (g.flareMesh) g.flareMesh.visible = type === 'flare';
   if (g.light) g.light.intensity = 0;
 }
 
 function cycleThrowable(direction = 1) {
-  const types = ['frag', 'molotov', 'pipeBomb'];
+  const types = ['frag', 'molotov', 'pipeBomb', 'flare'];
   const curIdx = types.indexOf(player.activeThrowable || 'frag');
   const nextIdx = (curIdx + direction + types.length) % types.length;
   player.activeThrowable = types[nextIdx];
@@ -1963,7 +2531,104 @@ function cycleThrowable(direction = 1) {
   updateAmmoHud();
 }
 
+function cycleTrap(direction = 1) {
+  const types = ['claymore', 'sentry', 'barbedwire'];
+  const curIdx = types.indexOf(player.activeTrap || 'claymore');
+  const nextIdx = (curIdx + direction + types.length) % types.length;
+  player.activeTrap = types[nextIdx];
+  const cfg = TRAP_CONFIG[player.activeTrap];
+  const count = (player.traps && player.traps[player.activeTrap]) || 0;
+  const name = cfg ? cfg.name.toUpperCase() : player.activeTrap.toUpperCase();
+  const max = cfg ? cfg.maxCarry : 3;
+  showHint(`${name} [${count}/${max}] SELECTED`, 1200);
+  audio.weaponSwap();
+  updateAmmoHud();
+}
+
+function deployCurrentTrap() {
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
+  if (!game.running || game.paused || game.over) return;
+  const activeType = player.activeTrap || 'claymore';
+  const count = (player.traps && player.traps[activeType]) || 0;
+  const cfg = TRAP_CONFIG[activeType];
+  const name = cfg ? cfg.name.toUpperCase() : activeType.toUpperCase();
+  if (count <= 0) {
+    showHint(`NO ${name}S \u2014 SUPPLY DEPOT [B]`, 1600);
+    audio.dryFire();
+    return;
+  }
+
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  const yaw = Math.atan2(-camDir.x, -camDir.z);
+
+  const placePos = new THREE.Vector3(
+    player.pos.x + camDir.x * 1.4,
+    0.05,
+    player.pos.z + camDir.z * 1.4
+  );
+
+  let placedTrap = null;
+  if (activeType === 'claymore') {
+    const mesh = buildClaymore();
+    mesh.position.copy(placePos);
+    mesh.rotation.y = yaw;
+    placedTrap = trapManager.deployClaymore(placePos, yaw, mesh, mesh.userData.laser);
+    if (audio.claymoreArm) audio.claymoreArm(0);
+  } else if (activeType === 'sentry') {
+    const mesh = buildSentryTurret();
+    mesh.position.copy(placePos);
+    mesh.rotation.y = yaw;
+    const turretMagMul = (game.tech && game.tech.turretMagMul) || 1;
+    const scaledAmmo = Math.round(TRAP_CONFIG.sentry.maxAmmo * turretMagMul);
+    placedTrap = trapManager.deploySentry(placePos, yaw, mesh, mesh.userData.head, { ammo: scaledAmmo, maxAmmo: scaledAmmo });
+    if (audio.sentryDeploy) audio.sentryDeploy(0);
+  } else if (activeType === 'barbedwire') {
+    const mesh = buildBarbedWire();
+    mesh.position.copy(placePos);
+    mesh.rotation.y = yaw;
+    placedTrap = trapManager.deployBarbedWire(placePos, yaw, mesh);
+    if (audio.barbedWirePlace) audio.barbedWirePlace(0);
+  }
+
+  if (placedTrap) {
+    player.traps[activeType]--;
+    const remaining = player.traps[activeType];
+    showHint(`${name} DEPLOYED [${remaining} REMAINING]`, 1400);
+    updateAmmoHud();
+  }
+}
+
 function startCookingThrowable() {
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
   const activeType = player.activeThrowable || 'frag';
   const count = player.throwables ? (player.throwables[activeType] || 0) : player.grenades;
@@ -1995,6 +2660,21 @@ function releaseCookedThrowable() {
 }
 
 function throwGrenade(forcedType = null) {
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
   const activeType = forcedType || player.activeThrowable || 'frag';
   const count = player.throwables ? (player.throwables[activeType] || 0) : player.grenades;
@@ -2057,6 +2737,8 @@ function doThrowThrowable(type, fuse) {
 
   if (type === 'pipeBomb') {
     audio.pipeBombBeep(0, 0);
+  } else if (type === 'flare') {
+    if (audio.flareIgnite) audio.flareIgnite(0);
   } else {
     audio.pinPull();
   }
@@ -2152,6 +2834,22 @@ function updateActivePipeBombLures() {
 
 function explodeGrenade(at, type = 'frag', def = null) {
   const d = def || THROWABLE_TYPES[type] || THROWABLE_TYPES.frag;
+
+  if (type === 'flare') {
+    const flareMesh = buildRoadFlare();
+    scene.add(flareMesh);
+    const flareLight = new THREE.PointLight(WEATHER_CONFIG.flare.lightColor, WEATHER_CONFIG.flare.intensity, WEATHER_CONFIG.flare.radius * 1.4, 2);
+    flareLight.position.set(at.x, at.y + 0.35, at.z);
+    scene.add(flareLight);
+    const flare = createRoadFlare(at, new THREE.Vector3(0, 0, 0), {
+      light: flareLight,
+      mesh: flareMesh,
+    });
+    weatherManager.flares.push(flare);
+    if (audio.flareIgnite) audio.flareIgnite(panFor(at));
+    spawnParticles(at, 12, 'spark', 1.2);
+    return;
+  }
 
   if (type === 'molotov') {
     audio.molotovShatter(panFor(at));
@@ -2373,6 +3071,9 @@ function flashCrosshair(kind) {
 }
 
 // ---------------------------------------------------------------- waves
+// Gap between the bodies of an unscripted flanking pack. Wide enough that the
+// pack reads as four bodies closing in rather than four bodies teleporting in.
+const HORDE_PACK_GAP = 0.42;
 // The ramp adds pressure, not bullet sponges: counts, speed and bite climb
 // while every enemy keeps the same hit points, so headshots stay one-shot.
 // The curve itself lives in waves.js so it can be printed and checked.
@@ -2413,14 +3114,19 @@ function startWave(n) {
   game.spawnQueue = [];
   game.spawnTimer = 0;
   game.boss = null;
+  game.extractionAvailable = false;
   game.hordeTimer = plan.horde ? 1.4 : 9 + Math.random() * 9;
   game._lurkersSeenThisWave = 0;
 
   // The boss lands first, so it is the thing you see instead of one body in a
   // crowd. Its escort follows at the wave's normal spacing.
-  if (plan.boss) {
+  const escWave = quarantineEscalation(plan.wave);
+  if (plan.boss || escWave.doubleBoss) {
     const boss = bossFor(plan.wave);
     game.spawnQueue.push({ type: boss.base, delay: 0.6, lead: true, boss: true, bossId: boss.id });
+    if (escWave.doubleBoss) {
+      game.spawnQueue.push({ type: boss.base, delay: 1.6, lead: true, boss: true, bossId: boss.id });
+    }
   }
 
   const spacing = plan.spacing * (mods.spawnMul || 1);
@@ -2446,7 +3152,11 @@ function startWave(n) {
     prevDelay = entry.delay;
   }
 
-  world.setBlackout(!!mods.alwaysBlackout || plan.modifier === 'blackout');
+  const isBlackout = !!mods.alwaysBlackout || plan.modifier === 'blackout' || weatherManager.isBlackoutWave(plan.wave);
+  weatherManager.setBlackout(isBlackout, world, scene);
+  if (isBlackout) {
+    showHint('BLACKOUT PROTOCOL \u2014 STREETLIGHTS OFFLINE \u00b7 FOG THICKENING (0.025)', 3600);
+  }
   audio.waveAlarm(plan.surge || plan.boss);
   if (endless.stacks.length) showHint(`ENDLESS-PLUS \u00b7 ${endless.stacks.join(' / ')}`, 3600);
   else if (plan.modifier !== 'none') showHint(`WAVE MODIFIER: ${plan.modifier.toUpperCase()}`, 3200);
@@ -2469,11 +3179,19 @@ function startWave(n) {
   const kicker = plan.surge ? 'SURGE WAVE' : plan.boss ? 'BOSS WAVE' : 'WAVE';
   showBanner(kicker, String(plan.wave), head, plan.surge || plan.boss ? 3400 : 3000);
   updateWaveHud();
+
+  // Day 19: Schedule mid-wave supply airdrop at intersection
+  if (plan.wave % CACHE_CONFIG.airdropWaveInterval === 0) {
+    game.airdropScheduled = true;
+    game.airdropTriggerTimer = 8.5;
+  } else {
+    game.airdropScheduled = false;
+    game.airdropTriggerTimer = 0;
+  }
 }
 
 function spawnAt(type, position) {
-  const z = new Zombie(type, position, rng);
-  scene.add(z.group);
+  const z = zombiePool.acquire(type, position);
   zombies.push(z);
   hitMeshesDirty = true;
 
@@ -2543,8 +3261,15 @@ function spawnFromQueue() {
   }
 
   const pos = freeSpotNear(chosen || world.spawnPoints[0], 1.1);
-  const z = spawnAt(entry.type, pos);
+  const spawnType = (game.mods && game.mods.crawlSpace && !entry.boss) ? 'lurker' : entry.type;
+  const z = spawnAt(spawnType, pos);
   z.speed *= game.speedScale || 1;
+  const esc = quarantineEscalation(game.wave);
+  if (esc.frenzyHorde && z.type === 'walker') {
+    z.speed = Math.max(z.speed, 4.2);
+  }
+  z.maxHp = clampZombieHp(z.maxHp);
+  z.hp = clampZombieHp(z.hp);
   z.damage = Math.round(z.damage * (game.damageScale || 1));
   z.state = 'chase';
   if (entry.boss) {
@@ -2553,7 +3278,7 @@ function spawnFromQueue() {
     const boss = bossFor(game.wave);
     z.isBoss = true;
     z.bossName = boss.name;
-    z.maxHp = Math.round(z.maxHp * boss.hpMul);
+    z.maxHp = clampZombieHp(Math.round(z.maxHp * boss.hpMul));
     z.hp = z.maxHp;
     z.damage = Math.round(z.damage * boss.dmgMul);
     z.speed *= boss.speedMul;
@@ -2568,6 +3293,12 @@ function spawnFromQueue() {
 
     if (boss.id === 'gatekeeper') {
       initGatekeeperBoss(z, THREE);
+      hitMeshesDirty = true;
+    } else if (boss.id === 'howler') {
+      initHowlerBoss(z, THREE);
+      hitMeshesDirty = true;
+    } else if (boss.id === 'butcher') {
+      initButcherBoss(z, THREE);
       hitMeshesDirty = true;
     }
 
@@ -2753,6 +3484,55 @@ function updateRockProjectiles(dt) {
   }
 }
 
+// ---------------------------------------------------------------- meat hook projectiles (Day 13)
+const hookMat = new THREE.MeshStandardMaterial({ color: 0x8b3a2a, metalness: 0.7, roughness: 0.4 });
+const hookGeo = new THREE.CylinderGeometry(0.12, 0.22, 0.55, 6);
+hookGeo.rotateX(Math.PI / 2);
+const hookProjectiles = [];
+
+function bossCastMeatHook(boss, targetPos) {
+  if (!boss || !boss.group || !boss.group.position) return;
+  const from = boss.group.position.clone();
+  from.y += 1.4;
+  const hookMesh = new THREE.Mesh(hookGeo, hookMat);
+  hookMesh.position.copy(from);
+  scene.add(hookMesh);
+
+  const hook = createHookProjectile({
+    from,
+    target: targetPos,
+    boss,
+    mesh: hookMesh,
+  });
+  hookProjectiles.push(hook);
+}
+
+function updateHookProjectiles(dt) {
+  for (let i = hookProjectiles.length - 1; i >= 0; i--) {
+    const hook = hookProjectiles[i];
+    const res = stepHookProjectile(hook, dt, {
+      playerPos: player.pos,
+      colliders: world.colliders,
+      damagePlayer: (dmg) => damagePlayer(dmg, { type: 'meat_hook', isBoss: true }),
+      pullPlayer: (dx, dz) => {
+        player.pos.x += dx;
+        player.pos.z += dz;
+        player.shake = Math.min(1.8, player.shake + 0.45);
+      },
+      onHookConnected: (h) => {
+        audio.hit();
+        player.shake = Math.min(1.8, player.shake + 1.2);
+        showHint('HOOKED! THE BUTCHER IS PULLING YOU IN!', 1400);
+      },
+    });
+
+    if (!hook.active || hook.state === 'done') {
+      if (hook.mesh) scene.remove(hook.mesh);
+      hookProjectiles.splice(i, 1);
+    }
+  }
+}
+
 /** Boss ability audio: a tell before the move, an impact when it commits. */
 function bossCry(zombie, kind) {
   const pan = panFor(zombie.group.position);
@@ -2777,9 +3557,25 @@ function onZombieKilled(zombie, head) {
   const payout = creditsFor(zombie) + (head ? 3 : 0);
   game.credits += payout;
   game.creditsEarned = (game.creditsEarned || 0) + payout;
+  for (const u of KILL_WEAPON_UNLOCKS) {
+    if (game.kills >= u.kills && !ammo.unlocked[u.index]) {
+      ammo.unlocked[u.index] = true;
+      game.meleeOnly = false;
+      if (viewModel.models[u.index]) viewModel.models[u.index].visible = true;
+      selectWeapon(u.index);
+      updateAmmoHud();
+      audio.pickup();
+      showBanner('WEAPON UNLOCKED', u.name, `Earned at ${u.kills} kills! Upgrade in Depot [B].`, 2600);
+      break;
+    }
+  }
+  if (game.meleeOnly) updateAmmoHud();
+  grantOperatorXp(25 + (head ? 15 : 0) + (zombie.isBoss ? 250 : 0));
   // Day 12 Bug 2 Fix: immediately clear game.boss reference and hide boss bar
   if (zombie.isBoss || zombie === game.boss) {
     game.bossesKilled = (game.bossesKilled || 0) + 1;
+    awardCores(2);
+    game.coresEarned = (game.coresEarned || 0) + 2;
     game.boss = null;
     if (hud.boss) {
       hud.boss.classList.remove('show');
@@ -2925,17 +3721,20 @@ function updatePickups(dt) {
           showHint('CACHE SALVAGED \u2014 AMMO', 1400);
         }
       } else if (p.kind === 'attachment') {
-        const missing = missingAttachmentGuns();
-        if (missing.length) {
-          const pick = missing[Math.floor(Math.random() * missing.length)];
+        const drop = getValidAttachmentDrop(ATTACHMENTS, ammo.attachment);
+        if (drop.attachment) {
+          const pick = drop.attachment;
           ammo.attachment[pick.gun] = pick.id;
           showBanner('ATTACHMENT FOUND', pick.name,
             `${WEAPONS[pick.gun].name} \u00b7 ${pick.desc}`, 3200);
           updateAmmoHud();
         } else {
-          game.credits += 75;
-          game.creditsEarned = (game.creditsEarned || 0) + 75;
-          showHint('SPARE PARTS SALVAGED +75 CR', 1400);
+          game.credits += 100;
+          game.creditsEarned = (game.creditsEarned || 0) + 100;
+          player.salvage = (player.salvage || 0) + 50;
+          game.salvageParts = (game.salvageParts || 0) + 50;
+          showHint('ALL ATTACHMENTS MOUNTED \u2014 +50 SALVAGE \u00b7 +100 CR', 1800);
+          updateEconomyHud();
         }
       }
       audio.pickup();
@@ -2957,6 +3756,21 @@ function updatePickups(dt) {
 
 // ---------------------------------------------------------------- player
 function damagePlayer(amount, from) {
+  if (k === 'Tab' && tutorialStep >= 0) {
+    e.preventDefault();
+    skipTutorial();
+    return;
+  }
+  if (game.shopOpen) {
+    if (k === 'KeyR') { quickRestockDepot(); return; }
+    return;
+  }
+  if (game.perkShrineOpen) {
+    if (k === 'Digit1') { pickPerkChoice(0); return; }
+    if (k === 'Digit2') { pickPerkChoice(1); return; }
+    if (k === 'Digit3') { pickPerkChoice(2); return; }
+    return;
+  }
   if (!game.running || game.paused || game.over) return;
   if (amount <= 0) return;
   // Short grace window so a ring of zombies cannot delete you in one frame.
@@ -2964,8 +3778,13 @@ function damagePlayer(amount, from) {
   player.iframes = 0.32;
   // Armour eats most of the hit before vitals see it, then breaks away.
   let incoming = amount;
+  if (game.mods && game.mods.oneHitKill) {
+    player.armor = 0;
+    incoming = player.maxHealth + 999;
+  }
   if (player.armor > 0) {
-    const absorbed = Math.min(player.armor, incoming * ARMOR_ABSORB);
+    const absorbRate = ARMOR_ABSORB + (game.perks && game.perks.has('ironclad') ? 0.15 : 0);
+    const absorbed = Math.min(player.armor, incoming * absorbRate);
     player.armor = Math.max(0, player.armor - absorbed);
     incoming -= absorbed;
   }
@@ -2996,7 +3815,7 @@ function damagePlayer(amount, from) {
   setTimeout(() => { hud.hurt.style.opacity = '0'; }, 140);
   updateVitalsHud();
 
-  if (from) {
+  if (from && !player.knockbackImmune) {
     // Shove the player away from the attacker.
     const dx = player.pos.x - from.group.position.x;
     const dz = player.pos.z - from.group.position.z;
@@ -3005,7 +3824,36 @@ function damagePlayer(amount, from) {
     player.vel.z += (dz / len) * (from.type === 'brute' ? 5.2 : 2.2);
   }
 
+  if (player.health > 0 && player.health < player.maxHealth * 0.35 && player.medkits > 0) {
+    player.medkits -= 1;
+    player.health = Math.min(player.maxHealth, player.health + Math.round(player.maxHealth * 0.45));
+    updateVitalsHud();
+    showHint('FIELD DRESSING AUTO-INJECTED', 2.2);
+  }
+
   if (player.health <= 0) {
+    if (player.extraLives > 0) {
+      player.extraLives -= 1;
+      player.health = 1;
+      player.iframes = 1.6;
+      updateVitalsHud();
+      showBanner("DEAD MAN'S SWITCH", '1 HP REMAINING', 'Emergency shockwave staggered nearby infected.', 2500);
+      for (const z of zombies) {
+        if (!z.alive) continue;
+        const dx = z.group.position.x - player.pos.x;
+        const dz = z.group.position.z - player.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 6.5) {
+          const nx = dist > 0.01 ? dx / dist : 1;
+          const nz = dist > 0.01 ? dz / dist : 0;
+          z.group.position.x += nx * 2.5;
+          z.group.position.z += nz * 2.5;
+          if (typeof z.stagger === 'function') z.stagger(1.8);
+          else if (z.flinch !== undefined) z.flinch = 1.0;
+        }
+      }
+      return;
+    }
     player.health = 0;
     endRun();
   }
@@ -3042,6 +3890,24 @@ function makeContext(forZombiePos = null) {
     game,
     throwRock: (boss, targetPos) => bossThrowRock(boss, targetPos),
     spawnRunnerEscort: (boss, count) => bossSpawnRunnerEscort(boss, count),
+    castMeatHook: (boss, targetPos) => bossCastMeatHook(boss, targetPos),
+    disorientPlayer: (dur, intensity) => {
+      player.distort = intensity;
+      player.shake = Math.min(1.8, player.shake + 1.2);
+      player.disorientTimer = dur;
+      showHint('EAR-SPLITTING SCREAM! HORDE ENRAGED!', 1600);
+    },
+    onEnvironmentalStun: (boss, collider, dur) => {
+      player.shake = Math.min(1.8, player.shake + 0.9);
+      spawnParticles(boss.group.position, 24, 'concrete', 1.5);
+      showHint('ENVIRONMENTAL IMPACT! BOSS STUNNED!', 1800);
+    },
+    onSonicScream: (boss, info) => {
+      spawnParticles(boss.group.position, 32, 'spark', 1.8);
+    },
+    findBarricadeBlocking: (posA, posB) => barricadeManager.findBarricadeBlocking(posA, posB),
+    barricades: barricadeManager,
+    spawnParticles: (pos, count, kind, speed) => spawnParticles(pos, count, kind, speed),
     clearBoss: (boss) => {
       game.boss = null;
       if (hud.boss) {
@@ -3052,10 +3918,19 @@ function makeContext(forZombiePos = null) {
   };
 }
 
+const tmpMoveFwd = new THREE.Vector3();
+const tmpMoveRight = new THREE.Vector3();
+
 function updatePlayer(dt) {
   player.iframes = Math.max(0, player.iframes - dt);
-  const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  if (player.disorientTimer > 0) {
+    player.disorientTimer = Math.max(0, player.disorientTimer - dt);
+    player.yaw += (Math.random() - 0.5) * 0.008 * (player.distort || 1);
+  }
+  tmpMoveFwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  tmpMoveRight.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+  const forward = tmpMoveFwd;
+  const right = tmpMoveRight;
 
   let ix = 0, iz = 0;
   if (keys['KeyW'] || keys['ArrowUp']) iz += 1;
@@ -3072,9 +3947,19 @@ function updatePlayer(dt) {
   player.sprinting = wantsSprint;
   if (wantsSprint && interruptReloadState(ammo)) updateAmmoHud();
 
-  const baseSpeed = player.ads ? 2.6 : 4.6;
-  let speed = wantsSprint ? 7.3 : baseSpeed;
+  const activeGun = WEAPONS[ammo.weapon];
+  const baseSpeed = player.ads ? 2.6 * ((game.tech && game.tech.adsSpeedMul) || 1) * (activeGun && activeGun.id === 'rifle' && game.survivorClass ? game.survivorClass.sniperAdsMul : 1) : 4.6;
+  const sprinting = wantsSprint && player.grounded;
+  let speed = computeMovementSpeed(baseSpeed, {
+    sprinting,
+    sprintMul: 1.58,
+    classSpeedMul: game.survivorClass ? game.survivorClass.moveSpeedMul : 1,
+    perkSpeedMul: (game.perks && game.perks.has('ghoststep')) ? 1.1 : 1,
+  });
   if (player.hazardSpeedMul) speed *= player.hazardSpeedMul;
+  if (game.survivorClass && game.survivorClass.lowHpRegen > 0 && player.health > 0 && player.health < player.maxHealth * 0.25) {
+    player.health = Math.min(player.maxHealth * 0.25, player.health + game.survivorClass.lowHpRegen * dt);
+  }
 
   const targetVX = (forward.x * iz + right.x * ix) * speed;
   const targetVZ = (forward.z * iz + right.z * ix) * speed;
@@ -3086,21 +3971,28 @@ function updatePlayer(dt) {
   if (wantsSprint) {
     player.stamina = Math.max(0, player.stamina - 20 * dt);
   } else {
-    player.stamina = Math.min(player.maxStamina, player.stamina + 16 * (1 + upgrades.stamina * 0.15) * dt);
+    const marathonMul = (game.perks && game.perks.has('marathon')) ? 1.35 : 1;
+    player.stamina = Math.min(player.maxStamina, player.stamina + 16 * (1 + upgrades.stamina * 0.15) * marathonMul * dt);
   }
 
   // Gravity + jumping.
-  player.vel.y -= 19 * dt;
-  player.pos.y += player.vel.y * dt;
-  if (player.pos.y <= 0) {
-    player.pos.y = 0;
-    player.vel.y = 0;
-    player.grounded = true;
+  // Day 20: When climbing ladder or riding zipline, verticality physics controls displacement
+  if (!player.climbing && !player.onZipline) {
+    player.vel.y -= 19 * dt;
+    player.pos.y += player.vel.y * dt;
+    const floorY = getWalkableFloorHeight(player.pos, verticalityManager.platforms, 0);
+    if (player.pos.y <= floorY) {
+      player.pos.y = floorY;
+      player.vel.y = 0;
+      player.grounded = true;
+    }
   }
 
-  player.pos.x += player.vel.x * dt;
-  player.pos.z += player.vel.z * dt;
-  resolveCircle(world.colliders, player.pos, player.radius);
+  if (!player.onZipline) {
+    player.pos.x += player.vel.x * dt;
+    player.pos.z += player.vel.z * dt;
+    resolveCircle(world.colliders, player.pos, player.radius);
+  }
 
   // BODIES ARE SOLID. Without this you can walk straight through a zombie,
   // which reads as a ghost hitbox the moment the horde closes in.
@@ -3209,9 +4101,15 @@ function updateVitalsHud() {
 
 function updateAmmoHud() {
   const def = weaponDef();
-  hud.weaponName.textContent = def.name;
-  hud.ammoMag.textContent = String(totalLoaded(ammo, ammo.weapon));
-  hud.ammoReserve.textContent = def.reserveMax === Infinity ? '\u221e' : String(ammo.reserve[ammo.weapon]);
+  if (game.meleeOnly) {
+    hud.weaponName.textContent = 'BALL BAT (MELEE)';
+    hud.ammoMag.textContent = '\u2014';
+    hud.ammoReserve.textContent = `NEXT: ${Math.max(0, 5 - game.kills)}K`;
+  } else {
+    hud.weaponName.textContent = def.name;
+    hud.ammoMag.textContent = String(totalLoaded(ammo, ammo.weapon));
+    hud.ammoReserve.textContent = def.reserveMax === Infinity ? '\u221e' : String(ammo.reserve[ammo.weapon]);
+  }
   hud.ammoPanel.classList.toggle('reloading', ammo.reloading);
   const activeTh = player.activeThrowable || 'frag';
   const thCount = player.throwables ? (player.throwables[activeTh] || 0) : player.grenades;
@@ -3220,6 +4118,15 @@ function updateAmmoHud() {
   if (hud.throwableLabel) {
     const tDef = THROWABLE_TYPES[activeTh];
     hud.throwableLabel.textContent = tDef ? tDef.shortName : 'FRAG';
+  }
+  if (hud.trapCount && player.traps) {
+    const activeTr = player.activeTrap || 'claymore';
+    const trCount = player.traps[activeTr] || 0;
+    hud.trapCount.textContent = String(trCount);
+    if (hud.trapLabel) {
+      const trCfg = TRAP_CONFIG[activeTr];
+      hud.trapLabel.textContent = trCfg && trCfg.name ? trCfg.name.toUpperCase() : (activeTr ? String(activeTr).toUpperCase() : 'TRAP');
+    }
   }
   if (player.cookingState && player.cookingState.isCooking) {
     if (hud.cookBar) hud.cookBar.style.display = 'block';
@@ -3230,10 +4137,17 @@ function updateAmmoHud() {
   }
   const alt = ALT_FIRE[def.id];
   if (hud.altName) hud.altName.textContent = alt ? alt.name : '';
+  const mobileUi = isTouch || document.body.classList.contains('touch-mode');
+  if (hud.flashBtn) hud.flashBtn.textContent = mobileUi ? (flashlight.visible ? 'FLASH ON' : 'FLASH OFF') : (flashlight.visible ? 'FLASHLIGHT [F] ON' : 'FLASHLIGHT [F] OFF');
+  if (el('depotBtn')) el('depotBtn').textContent = mobileUi ? 'DEPOT' : 'DEPOT [B]';
+  if (el('tutSkipBtn')) el('tutSkipBtn').textContent = mobileUi ? 'SKIP' : 'SKIP [TAB]';
   if (hud.altState) {
+    const nextUnlock = KILL_WEAPON_UNLOCKS.find((u) => !ammo.unlocked[u.index]);
     hud.altState.textContent = ammo.altCooldown > 0
       ? `${ammo.altCooldown.toFixed(1)}S`
-      : alt ? `[${keyLabel(bindFor('altFire'))}]` : '';
+      : nextUnlock && !game.meleeOnly
+        ? `${alt && !mobileUi ? `[${keyLabel(bindFor('altFire'))}] · ` : ''}NEXT: ${game.kills}/${nextUnlock.kills}K`
+        : alt ? (mobileUi ? 'READY' : `[${keyLabel(bindFor('altFire'))}]`) : '';
     hud.altState.classList.toggle('cooling', ammo.altCooldown > 0);
   }
 
@@ -3300,6 +4214,16 @@ function updateHudTick(dt) {
     updateWaveHud();
     updateAmmoHud();
     updateBossHud();
+    // Day 21: rain, shelter and blackout drive the ambient beds. Sampled with
+    // the rest of the HUD so the roof lookup never runs every frame.
+    audio.setWeatherAmbience({
+      rain: weatherManager.rain && weatherManager.rain.active ? 1 : 0,
+      // Below street level is a ceiling of concrete too: the concourse hears the
+      // rain hammering the road above it rather than falling on the player.
+      underRoof: !!isPositionUnderRoof(player.pos.x, player.pos.z, world.colliders).underRoof
+        || player.pos.y < -1.0,
+      blackout: weatherManager.blackoutActive,
+    });
     if (ammo.reloading) {
       const def = weaponDef();
       const total = reloadTimeFor(def);
@@ -3310,7 +4234,11 @@ function updateHudTick(dt) {
 }
 
 // ---------------------------------------------------------------- flow
-function startRun(atWave = 0, mods = null, challenge = null) {
+function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false) {
+  if (isTouch && screen.orientation && typeof screen.orientation.lock === 'function') {
+    screen.orientation.lock('landscape').catch(() => {});
+  }
+  game.endlessMode = !!endlessMode;
   const jumpTo = Number.isFinite(atWave) ? Math.max(0, Math.min(99, Math.round(atWave))) : 0;
   audio.init();
   audio.resume();
@@ -3319,9 +4247,12 @@ function startRun(atWave = 0, mods = null, challenge = null) {
   audio.startMusic();
   audio.setMusicIntensity(0.34);
 
-  for (const z of zombies) scene.remove(z.group);
+  for (const z of zombies) {
+    zombiePool.release(z);
+    scene.remove(z.group);
+  }
   zombies.length = 0;
-  for (const p of pickups) { scene.remove(p.mesh); scene.remove(p.light); }
+  for (const p of pickups) { disposeObject3D(p.mesh); scene.remove(p.light); }
   pickups.length = 0;
   for (const p of particles) { p.life = 0; p.mesh.visible = false; }
   for (const d of decals) { d.life = 0; d.mesh.visible = false; }
@@ -3335,27 +4266,53 @@ function startRun(atWave = 0, mods = null, challenge = null) {
   for (const g of grenadePool) { g.live = false; g.mesh.visible = false; }
   burstLightTimer = 0;
   burstLight.intensity = 0;
+  game.tech = techModifiers(techLevels());
+  player.medkits = game.tech.medkits;
+  player.extraLives = game.tech.extraLives;
+  setPlankHpScale(game.tech.plankHpMul);
+  barricadeManager.reset();
+  trapManager.reset();
+  weatherManager.reset();
+  cacheManager.reset();
+  initDefaultInteractiveCaches();
   hitMeshesDirty = true;
 
   player.pos.set(0, 0, 20);
   player.vel.set(0, 0, 0);
+  player.climbing = false;
+  player.climbingLadderId = null;
+  player.onZipline = false;
+  player.ziplineId = null;
+  player.ziplineProgress = 0;
   player.yaw = Math.PI;
   player.pitch = -0.02;
   // Progression is per-run: the depot resets alongside the wallet.
   for (const key of Object.keys(upgrades)) upgrades[key] = 0;
+  const cls = SURVIVOR_CLASSES[game.selectedClass || 'enforcer'] || SURVIVOR_CLASSES.enforcer;
+  game.survivorClass = cls;
+  game.perks = new Set();
+  player.knockbackImmune = !!cls.knockbackImmune;
   player.maxHealth = Math.round(100 * ((mods && mods.healthMul) || 1));
   player.health = player.maxHealth;
-  player.armor = 0;
+  player.armor = cls.startArmor || 0;
   player.maxArmor = ARMOR_MAX;
   player.maxStamina = 100;
   player.stamina = 100;
-  player.grenades = GRENADE.startCount;
-  player.throwables = { frag: 2, molotov: 1, pipeBomb: 1 };
+  player.grenades = GRENADE.startCount * (cls.throwableCapMul || 1);
+  const tCap = cls.throwableCapMul || 1;
+  player.throwables = { frag: 2 * tCap, molotov: 1 * tCap, pipeBomb: 1 * tCap, flare: 2 * tCap };
   player.activeThrowable = 'frag';
+  player.traps = { claymore: 1, sentry: 0, barbedwire: 2 };
+  player.activeTrap = 'claymore';
+  player.salvage = game.tech ? game.tech.startSalvage : 0;
+  game.salvageParts = game.tech ? game.tech.startSalvage : 0;
+  game.salvageEarned = 0;
+  game.airdropScheduled = false;
+  game.airdropTriggerTimer = 0;
   player.cookingState = null;
   pipeBombLures = [];
   for (const entry of firePools) {
-    scene.remove(entry.mesh);
+    disposeObject3D(entry.mesh);
     scene.remove(entry.light);
   }
   firePools.length = 0;
@@ -3375,11 +4332,19 @@ function startRun(atWave = 0, mods = null, challenge = null) {
   ammo.mag = WEAPONS.map((w) => Math.max(0, magSizeFor(w) - 1));
   ammo.chambered = WEAPONS.map(() => true);
   ammo.reloadStage = WEAPONS.map(() => RELOAD_STAGE.READY);
-  ammo.reserve = WEAPONS.map((w) => (w.reserveMax === Infinity ? Infinity : Math.round(w.reserveMax * 0.7)));
-  ammo.unlocked = WEAPONS.map((w) => !w.locked);
-  // A contract that pins a weapon also puts it in your hands to begin with.
-  if (mods && (mods.weaponLock !== undefined || mods.startWeapon !== undefined)) {
+  const reserveMul = game.tech ? game.tech.reserveAmmoMul : 1;
+  ammo.reserve = WEAPONS.map((w) => (w.reserveMax === Infinity ? Infinity : Math.round(w.reserveMax * 0.7 * reserveMul)));
+  const pinnedGun = !!(mods && (mods.weaponLock !== undefined || mods.startWeapon !== undefined));
+  if (pinnedGun) {
+    ammo.unlocked = WEAPONS.map((w) => !w.locked);
     ammo.unlocked[mods.weaponLock !== undefined ? mods.weaponLock : mods.startWeapon] = true;
+    game.meleeOnly = false;
+    game.meleeTier = 0;
+  } else {
+    // Scavenger progression: start with Baseball Bat only; earn firearms via zombie kills or Depot.
+    ammo.unlocked = WEAPONS.map(() => false);
+    game.meleeOnly = true;
+    game.meleeTier = 2;
   }
   ammo.weapon = mods && mods.startWeapon !== undefined
     ? mods.startWeapon
@@ -3389,8 +4354,7 @@ function startRun(atWave = 0, mods = null, challenge = null) {
   ammo.comboStep = 0;
   ammo.lastSwingAt = -99;
   ammo.shoveCooldown = 0;
-  game.meleeTier = 0;
-  viewModel.setMelee(0);
+  viewModel.setMelee(game.meleeTier);
   viewModel.setMeleeWear(0);
   ammo.reloading = false;
   ammo.reloadTimer = 0;
@@ -3407,11 +4371,24 @@ function startRun(atWave = 0, mods = null, challenge = null) {
   ammo.steadyTimer = 0;
   ammo.bipodTimer = 0;
   viewModel.select(ammo.weapon, true);
+  if (game.meleeOnly && viewModel.models[ammo.weapon]) {
+    viewModel.models[ammo.weapon].visible = false;
+  }
+  applyWeaponMastery(ammo.weapon);
 
   game.running = true;
   game.paused = false;
   game.over = false;
+  game.opLevel = 1;
+  game.opXp = 0;
+  game.opDamageMul = 1;
+  updateXpHud();
+  initTutorial();
   game.wave = 0;
+  game.coresEarned = 0;
+  game.perkShrineOpen = false;
+  if (el('perkScreen')) el('perkScreen').classList.add('hidden');
+  renderBuildBadges();
   game.kills = 0;
   game.headshots = 0;
   game.score = 0;
@@ -3493,10 +4470,16 @@ function resumeGame() {
   requestLock();
 }
 
-function endRun() {
+function endRun(victory = false) {
   if (game.over) return;
   game.over = true;
   game.running = false;
+  const overTitle = el('overTitle');
+  if (overTitle) {
+    overTitle.textContent = victory ? 'SIGNAL RESTORED' : 'SIGNAL LOST';
+    overTitle.classList.toggle('win', !!victory);
+    overTitle.classList.toggle('lose', !victory);
+  }
   player.ads = false;
   audio.setAmbientLevel(0.25);
   audio.setMusicIntensity(0.14);
@@ -3523,7 +4506,8 @@ function endRun() {
   }
 
   const best = loadBest();
-  const score = game.score + (game.challenge && game.wave >= game.challenge.targetWave ? 5000 : 0);
+  const rawScore = game.score + (game.challenge && game.wave >= game.challenge.targetWave ? 5000 : 0);
+  const score = finalizeContractScore(rawScore, scoreMulFor(), true);
   const isBest = score > best.score;
   if (isBest) saveBest({ wave: game.wave, kills: game.kills, score });
   refreshBestLine();
@@ -3537,6 +4521,8 @@ function endRun() {
   const accuracy = game.shots > 0 ? Math.min(100, Math.round((game.hits / game.shots) * 100)) : 0;
   el('overAcc').textContent = game.shots > 0 ? `${accuracy}%` : '\u2014';
   el('overBest').textContent = best.score > 0 ? `w${best.wave} ${best.score}` : '\u2014';
+  const overCores = el('overCores');
+  if (overCores) overCores.textContent = `+${game.coresEarned || 0}`;
 
   // Career profile: this run joins the record whether it was survived or not.
   const mode = game.challenge ? game.challenge.kind : 'survival';
@@ -3557,12 +4543,14 @@ function endRun() {
   // The weekly ladder is local: best five runs on this contract, with the run
   // seed kept so an entry can be compared like for like.
   let ladderLine = '';
-  if (game.challenge && game.challenge.kind === 'weekly') {
+  if (game.challenge && (game.challenge.kind === 'weekly' || game.challenge.kind === 'daily')) {
     const ladder = recordLadder(game.challenge.id, {
       score, wave: game.wave, kills: game.kills, seed: game.seed,
     });
+    const label = game.challenge.kind === 'daily' ? 'Daily' : 'Weekly';
+    const badgeText = ladder.badge ? ` [${ladder.badge}]` : '';
     ladderLine = ladder.rank
-      ? ` Weekly ladder #${ladder.rank} \u00b7 seed ${game.seed.toString(16).toUpperCase()}.`
+      ? ` ${label} ladder #${ladder.rank}${badgeText} \u00b7 seed ${game.seed.toString(16).toUpperCase()}.`
       : '';
     renderChallenges();
   }
@@ -3666,6 +4654,234 @@ function renderWeeklyLadder() {
 // ---------------------------------------------------------------- career
 // The persistent layer: totals, best wave per mode, the last ten runs and the
 // daily contract streak. It is written at the end of every run, never mid-run.
+function grantRunPerk(perkId) {
+  if (!game.perks) game.perks = new Set();
+  if (game.perks.has(perkId)) return false;
+  game.perks.add(perkId);
+  if (perkId === 'juggernaut') {
+    player.maxHealth += 35;
+    player.health = Math.min(player.maxHealth, player.health + 35);
+    player.armor = Math.min(player.maxArmor, player.armor + 25);
+    updateVitalsHud();
+  }
+  renderBuildBadges();
+  return true;
+}
+
+function updateXpHud() {
+  const lv = game.opLevel || 1;
+  const xp = game.opXp || 0;
+  const need = xpNeededForLevel(lv);
+  const lvEl = el('opLevelLabel');
+  const xpEl = el('opXpLabel');
+  const fillEl = el('opXpFill');
+  if (lvEl) lvEl.textContent = `OPERATOR LVL ${lv}`;
+  if (xpEl) xpEl.textContent = `${xp} / ${need} XP`;
+  if (fillEl) fillEl.style.width = `${Math.min(100, (xp / Math.max(1, need)) * 100).toFixed(1)}%`;
+}
+
+function grantOperatorXp(amount) {
+  if (!game.running || game.over) return;
+  const res = applyOperatorXp({ level: game.opLevel || 1, xp: game.opXp || 0 }, amount);
+  game.opLevel = res.level;
+  game.opXp = res.xp;
+  game.opDamageMul = res.damageMul;
+  if (res.levelsGained > 0) {
+    player.maxHealth += 10 * res.levelsGained;
+    player.health = Math.min(player.maxHealth, player.health + 15 * res.levelsGained);
+    const crBonus = 40 * res.levelsGained;
+    game.credits += crBonus;
+    game.creditsEarned = (game.creditsEarned || 0) + crBonus;
+    updateVitalsHud();
+    updateEconomyHud();
+    audio.pickup();
+    showBanner('LEVEL UP', `OPERATOR LVL ${res.level}`, `+${10 * res.levelsGained} MAX HP · +${crBonus} CR · +${5 * res.levelsGained}% DMG`, 2200);
+  }
+  updateXpHud();
+}
+
+const TUTORIAL_STEPS_TOUCH = [
+  { id: 'move', title: 'MOVE', desc: 'Drag the left joystick to move around.' },
+  { id: 'melee', title: 'SCAVENGE WITH BAT', desc: 'Tap FIRE or MELEE to swing your Bat. Get 5 kills for the M9!' },
+  { id: 'gun', title: 'SHOOT & RELOAD', desc: 'Tap FIRE to shoot, drag screen to aim, tap RELOAD.' },
+  { id: 'depot', title: 'DEPOT & GRENADES', desc: 'Tap DEPOT to buy upgrades or NADE to throw grenades.' },
+];
+const TUTORIAL_STEPS_DESK = [
+  { id: 'move', title: 'MOVE & SPRINT', desc: 'Use WASD to move and hold SHIFT to sprint.' },
+  { id: 'melee', title: 'SCAVENGE WITH BAT', desc: 'Left-click to swing your Ball Bat. Get 5 kills to unlock the M9 Sidearm.' },
+  { id: 'gun', title: 'GUNPLAY & RELOAD', desc: 'Fire your M9 Sidearm, press [RMB] to aim, and press [R] to reload.' },
+  { id: 'depot', title: 'SUPPLY DEPOT & TRAPS', desc: 'Press [B] for the Supply Depot ([R] Quick Restock) or [Z] to deploy traps.' },
+];
+const TUTORIAL_STEPS = TUTORIAL_STEPS_DESK;
+let tutorialStep = -1;
+const tutorialCardEl = el('tutorialCard');
+
+function renderTutorial() {
+  if (!tutorialCardEl) return;
+  if (tutorialStep < 0 || tutorialStep >= TUTORIAL_STEPS.length || !game.running || game.over) {
+    tutorialCardEl.classList.add('hidden');
+    return;
+  }
+  const mobile = isTouch || document.body.classList.contains('touch-mode');
+  const steps = mobile ? TUTORIAL_STEPS_TOUCH : TUTORIAL_STEPS_DESK;
+  const s = steps[tutorialStep];
+  tutorialCardEl.classList.remove('hidden');
+  if (el('tutStepLabel')) el('tutStepLabel').textContent = `TRAINING ${tutorialStep + 1}/${steps.length}`;
+  if (el('tutTitle')) el('tutTitle').textContent = s.title;
+  if (el('tutDesc')) el('tutDesc').textContent = s.desc;
+  if (el('tutSkipBtn')) el('tutSkipBtn').textContent = mobile ? 'SKIP' : 'SKIP [TAB]';
+}
+
+function skipTutorial() {
+  tutorialStep = -1;
+  try { localStorage.setItem('deadSignalTutorialDone', '1'); } catch (e) {}
+  renderTutorial();
+}
+
+function initTutorial() {
+  let done = false;
+  try { done = localStorage.getItem('deadSignalTutorialDone') === '1'; } catch (e) {}
+  tutorialStep = done ? -1 : 0;
+  renderTutorial();
+}
+
+function updateTutorial() {
+  if (tutorialStep < 0 || tutorialStep >= TUTORIAL_STEPS.length) return;
+  const cur = TUTORIAL_STEPS[tutorialStep].id;
+  if (cur === 'move' && Math.hypot(player.vel.x, player.vel.z) > 1.2) {
+    tutorialStep = 1;
+    renderTutorial();
+  } else if (cur === 'melee' && !game.meleeOnly) {
+    tutorialStep = 2;
+    renderTutorial();
+  } else if (cur === 'gun' && (ammo.reloading || game.shots > 0)) {
+    tutorialStep = 3;
+    renderTutorial();
+  } else if (cur === 'depot' && (game.shopOpen || game.wave >= 2)) {
+    skipTutorial();
+  }
+}
+
+function renderBuildBadges() {
+  const container = el('buildBadges');
+  if (!container) return;
+  container.textContent = '';
+  if (game.survivorClass) {
+    const b = document.createElement('span');
+    b.className = 'build-badge cls';
+    b.textContent = game.survivorClass.name.replace('THE ', '');
+    container.appendChild(b);
+  }
+  if (game.perks) {
+    for (const id of game.perks) {
+      const def = RUN_PERKS.find((p) => p.id === id);
+      const b = document.createElement('span');
+      b.className = 'build-badge';
+      b.textContent = def ? def.name : id.toUpperCase();
+      container.appendChild(b);
+    }
+  }
+}
+
+let activePerkChoices = [];
+function openPerkShrine() {
+  const choices = rollPerkChoices(Array.from(game.perks || []));
+  if (!choices.length) return;
+  activePerkChoices = choices;
+  const screen = el('perkScreen');
+  const grid = el('perkChoices');
+  if (!screen || !grid) {
+    grantRunPerk(choices[0].id);
+    return;
+  }
+  grid.textContent = '';
+  choices.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'perk-choice';
+    const key = document.createElement('em');
+    key.textContent = `PRESS [${idx + 1}]`;
+    const title = document.createElement('b');
+    title.textContent = p.name;
+    const desc = document.createElement('span');
+    desc.textContent = p.desc;
+    btn.append(key, title, desc);
+    btn.addEventListener('click', () => pickPerkChoice(idx));
+    grid.appendChild(btn);
+  });
+  game.perkShrineOpen = true;
+  game.paused = true;
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  screen.classList.remove('hidden');
+}
+
+function pickPerkChoice(index) {
+  const picked = activePerkChoices[index];
+  if (!picked) return;
+  grantRunPerk(picked.id);
+  game.perkShrineOpen = false;
+  game.paused = false;
+  const screen = el('perkScreen');
+  if (screen) screen.classList.add('hidden');
+  showHint(`PERK ACQUIRED: ${picked.name}`, 2400);
+}
+
+function renderTechTree() {
+  const cores = coreBalance();
+  const levels = techLevels();
+  const badge = el('bunkerCores');
+  if (badge) {
+    badge.textContent = `${cores} CORE${cores === 1 ? '' : 'S'}`;
+    badge.classList.toggle('live', cores > 0);
+  }
+  const grid = el('techGrid');
+  if (!grid) return;
+  grid.textContent = '';
+  for (const tech of TECH_TREE) {
+    const lvl = techLevel(levels, tech.id);
+    const maxed = lvl >= tech.max;
+    const cost = techCost(tech, lvl);
+    const card = document.createElement('div');
+    card.className = maxed ? 'tech-card maxed' : 'tech-card';
+
+    const info = document.createElement('div');
+    info.className = 'tech-info';
+    const branch = document.createElement('div');
+    branch.className = 'tech-branch';
+    branch.textContent = `${tech.branch} · LVL ${lvl}/${tech.max}`;
+    const name = document.createElement('div');
+    name.className = 'tech-name';
+    name.textContent = tech.name;
+    const desc = document.createElement('div');
+    desc.className = 'tech-desc';
+    desc.textContent = tech.desc;
+    info.append(branch, name, desc);
+
+    const btn = document.createElement('button');
+    btn.className = 'tech-buy';
+    btn.type = 'button';
+    btn.textContent = maxed ? 'MAXED' : `${cost} CORES`;
+    btn.disabled = maxed || cores < cost;
+    btn.addEventListener('click', () => {
+      const res = buyTech(tech.id);
+      if (res.ok) renderTechTree();
+    });
+
+    card.append(info, btn);
+    grid.appendChild(card);
+  }
+  document.querySelectorAll('.gun-mastery[data-weapon]').forEach((node) => {
+    const id = node.dataset.weapon;
+    const kills = weaponKillsFor(id);
+    const nextTier = MASTERY_MILESTONES.find((m) => kills < m.kills);
+    if (nextTier) {
+      node.textContent = `${kills} / ${nextTier.kills} KILLS \u2192 ${nextTier.name.split(' / ')[0].toUpperCase()}`;
+    } else {
+      node.textContent = `${kills} KILLS \u00b7 HAZMAT GOLD UNLOCKED`;
+    }
+  });
+}
+
 function renderCareer() {
   const career = loadCareer();
   const set = (id, text) => { const node = el(id); if (node) node.textContent = text; };
@@ -3675,6 +4891,7 @@ function renderCareer() {
   set('careerRuns', String(career.runs));
   set('careerBest', `S${career.bestWave.survival || 0} \u00b7 D${career.bestWave.daily || 0} \u00b7 W${career.bestWave.weekly || 0}`);
   renderContractCounts();
+  renderTechTree();
 
   const streak = activeStreak();
   const badge = el('careerStreak');
@@ -3738,8 +4955,39 @@ function shopState(item) {
     ? !!ammo.unlocked[item.weaponIndex]
     : item.id === 'grenade'
       ? player.grenades >= GRENADE.maxCount
-      : itemMaxed(item, level));
-  return { level, cost, maxed, contract, affordable: game.credits >= cost };
+      : item.id === 'flare'
+        ? (player.throwables && player.throwables.flare >= (WEATHER_CONFIG.flare.maxCarry || 3))
+        : (item.id === 'claymore' || item.id === 'sentry' || item.id === 'barbedwire')
+          ? (player.traps && player.traps[item.id] >= (TRAP_CONFIG[item.id] ? TRAP_CONFIG[item.id].maxCarry : (item.id === 'sentry' ? 1 : 3)))
+          : itemMaxed(item, level));
+  return { level, cost, maxed, contract, affordable: canAfford(game.credits, cost) };
+}
+
+function quickRestockDepot() {
+  if (!game.running || game.over) return false;
+  const needsAmmo = WEAPONS.some((w, i) => w.reserveMax !== Infinity && ammo.reserve[i] < w.reserveMax);
+  const needsArmor = player.armor < player.maxArmor;
+  const res = computeQuickRestock(game.credits, { needsAmmo, needsArmor });
+  if (!res.boughtAmmo && !res.boughtArmor) {
+    showHint('NOTHING TO RESTOCK OR INSUFFICIENT CREDITS', 1400);
+    return false;
+  }
+  game.credits = res.remainingCredits;
+  if (res.boughtAmmo) {
+    for (let i = 0; i < WEAPONS.length; i++) {
+      if (WEAPONS[i].reserveMax !== Infinity) ammo.reserve[i] = WEAPONS[i].reserveMax;
+    }
+  }
+  if (res.boughtArmor) {
+    player.armor = Math.min(player.maxArmor, player.armor + 60);
+  }
+  audio.pickup();
+  updateAmmoHud();
+  updateVitalsHud();
+  updateEconomyHud();
+  if (game.shopOpen) renderShop();
+  showHint(`QUICK RESTOCK COMPLETE (-${res.totalCost} CR)`, 1600);
+  return true;
 }
 
 function buyItem(item) {
@@ -3768,6 +5016,30 @@ function buyItem(item) {
         const curType = player.activeThrowable || 'frag';
         player.throwables[curType] = Math.min(GRENADE.maxCount, (player.throwables[curType] || 0) + 1);
       }
+      break;
+    case 'flare':
+      if (!player.throwables) player.throwables = { frag: 2, molotov: 1, pipeBomb: 1, flare: 0 };
+      player.throwables.flare = Math.min(WEATHER_CONFIG.flare.maxCarry || 3, (player.throwables.flare || 0) + 1);
+      showHint(`ROAD FLARES RESTOCKED [${player.throwables.flare}/${WEATHER_CONFIG.flare.maxCarry || 3}]`, 1400);
+      updateAmmoHud();
+      break;
+    case 'claymore':
+      if (!player.traps) player.traps = { claymore: 0, sentry: 0, barbedwire: 0 };
+      player.traps.claymore = Math.min(TRAP_CONFIG.claymore.maxCarry, (player.traps.claymore || 0) + 1);
+      showHint(`CLAYMORE ACQUIRED [${player.traps.claymore}/${TRAP_CONFIG.claymore.maxCarry}]`, 1400);
+      updateAmmoHud();
+      break;
+    case 'sentry':
+      if (!player.traps) player.traps = { claymore: 0, sentry: 0, barbedwire: 0 };
+      player.traps.sentry = Math.min(TRAP_CONFIG.sentry.maxCarry, (player.traps.sentry || 0) + 1);
+      showHint(`SENTRY TURRET ACQUIRED [${player.traps.sentry}/${TRAP_CONFIG.sentry.maxCarry}]`, 1400);
+      updateAmmoHud();
+      break;
+    case 'barbedwire':
+      if (!player.traps) player.traps = { claymore: 0, sentry: 0, barbedwire: 0 };
+      player.traps.barbedwire = Math.min(TRAP_CONFIG.barbedWire.maxCarry, (player.traps.barbedwire || 0) + 1);
+      showHint(`BARBED WIRE COIL ACQUIRED [${player.traps.barbedwire}/${TRAP_CONFIG.barbedWire.maxCarry}]`, 1400);
+      updateAmmoHud();
       break;
     case 'rifle':
     case 'ripper': {
@@ -3831,6 +5103,55 @@ function renderShop() {
     }
   }
 
+  // Day 27: Black Market Deals rotating per wave
+  const bmDeals = rollBlackMarketDeals(game.wave || 1);
+  if (bmDeals.length) {
+    const bmTitle = document.createElement('div');
+    bmTitle.className = 'shop-section-title';
+    bmTitle.textContent = 'BLACK MARKET DEALS (PRESS [R] TO QUICK RESTOCK)';
+    host.appendChild(bmTitle);
+
+    const bmGrid = document.createElement('div');
+    bmGrid.className = 'shop-grid';
+    host.appendChild(bmGrid);
+
+    for (const deal of bmDeals) {
+      const affordable = canAfford(game.credits, deal.cost);
+      const card = document.createElement('div');
+      card.className = 'shop-item' + (affordable ? '' : ' poor');
+
+      const name = document.createElement('div');
+      name.className = 'shop-name';
+      name.textContent = deal.name;
+
+      const desc = document.createElement('div');
+      desc.className = 'shop-desc';
+      desc.textContent = deal.desc;
+
+      const btn = document.createElement('button');
+      btn.className = 'shop-buy';
+      btn.textContent = `${deal.cost} CR`;
+      btn.disabled = !affordable;
+      btn.addEventListener('click', () => {
+        const baseItem = SHOP_ITEMS.find((i) => i.id === deal.targetId);
+        if (!baseItem || !canAfford(game.credits, deal.cost)) return;
+        const savedCost = baseItem.baseCost;
+        baseItem.baseCost = deal.cost;
+        buyItem(baseItem);
+        baseItem.baseCost = savedCost;
+      });
+
+      const foot = document.createElement('div');
+      foot.className = 'shop-foot';
+      const tag = document.createElement('div');
+      tag.className = 'shop-level';
+      tag.textContent = 'CONTRABAND';
+      foot.append(tag, btn);
+      card.append(name, desc, foot);
+      bmGrid.appendChild(card);
+    }
+  }
+
   for (const section of SHOP_SECTIONS) {
     const title = document.createElement('div');
     title.className = 'shop-section-title';
@@ -3882,6 +5203,7 @@ function renderShop() {
 
 function updateEconomyHud() {
   if (hud.credits) hud.credits.textContent = String(game.credits);
+  if (hud.salvage) hud.salvage.textContent = String(player.salvage || 0);
 }
 
 // Opening the depot from the pause menu must return there when it closes, not
@@ -3926,7 +5248,12 @@ function closeShop() {
 // ---------------------------------------------------------------- systems
 function toggleFlashlight() {
   flashlight.visible = !flashlight.visible;
-  hud.flashBtn.textContent = flashlight.visible ? 'FLASHLIGHT [F] ON' : 'FLASHLIGHT [F] OFF';
+  if (hud.flashBtn) {
+    const mobile = isTouch || document.body.classList.contains('touch-mode');
+    hud.flashBtn.textContent = mobile
+      ? (flashlight.visible ? 'FLASH ON' : 'FLASH OFF')
+      : (flashlight.visible ? 'FLASHLIGHT [F] ON' : 'FLASHLIGHT [F] OFF');
+  }
 }
 
 function toggleMute() {
@@ -3945,11 +5272,14 @@ function stepSimulation(dt) {
     return;
   }
 
+  // Throttled internally; costs a fraction of a millisecond per pass.
+  lod.update(camera, dt);
+
   game.elapsed += dt;
 
   navTimer -= dt;
   if (navTimer <= 0) {
-    navTimer = 0.35;
+    navTimer = 0.5;
     nav.rebuild(player.pos.x, player.pos.z);
   }
 
@@ -4000,6 +5330,7 @@ function stepSimulation(dt) {
     const z = zombies[i];
     z.update(dt, makeContext(z.group ? z.group.position : null));
     if (z.removed) {
+      zombiePool.release(z);
       zombies.splice(i, 1);
       hitMeshesDirty = true;
     }
@@ -4017,14 +5348,19 @@ function stepSimulation(dt) {
       if (game.hordeTimer <= 0) {
         game.hordeTimer = 12 + Math.random() * 12;
         const room = MAX_WAVE_ENEMIES - (aliveCount() + game.spawnQueue.length);
-        const pack = Math.min(Math.max(0, room), 3 + Math.floor(Math.random() * 4) + Math.floor(game.wave / 8));
+        // Density cut (Day 21 floor check): a 3-6 body pack landing inside
+        // 0.7 s pushed waves 4-6 a third over their planned body count for a
+        // few seconds, and the frame-time dip tracked that spike. The flank is
+        // now 2-4 bodies walking in over ~1.3 s, so it still pinches the player
+        // without stacking a whole second horde on top of the wave.
+        const pack = Math.min(Math.max(0, room), 2 + Math.floor(Math.random() * 3) + Math.floor(game.wave / 10));
         if (pack > 0) {
           for (let i = 0; i < pack; i++) {
-            game.spawnQueue.unshift({ type: rollType(game.plan), delay: 0.14, gap: 0.14, lead: true, boss: false });
+            game.spawnQueue.unshift({ type: rollType(game.plan), delay: HORDE_PACK_GAP, gap: HORDE_PACK_GAP, lead: true, boss: false });
           }
           // The pack is already here, so it must not wait behind the next
           // scheduled body: pull the spawn clock forward to deliver it now.
-          game.spawnTimer = Math.min(game.spawnTimer, 0.14);
+          game.spawnTimer = Math.min(game.spawnTimer, HORDE_PACK_GAP);
           showBanner('HORDE INBOUND', `${pack} MORE`, 'They are flanking the relay.', 2400);
           audio.waveAlarm(true);
         }
@@ -4050,7 +5386,30 @@ function stepSimulation(dt) {
       game.score += bonus;
       game.credits += pay;
       game.creditsEarned = (game.creditsEarned || 0) + pay;
-      showBanner('WAVE CLEARED', `+${bonus}`, `+${pay} CR \u00b7 press B for the supply depot.`, 2600);
+      awardCores(1);
+      game.coresEarned = (game.coresEarned || 0) + 1;
+      grantOperatorXp(150);
+      if (game.perks && game.perks.has('demolitionist')) {
+        player.grenades = Math.min(GRENADE.maxCount * ((game.survivorClass && game.survivorClass.throwableCapMul) || 1), player.grenades + 1);
+      }
+      if (game.wave % 5 === 0) {
+        openPerkShrine();
+      }
+      const escClear = quarantineEscalation(game.wave);
+      if (!game.challenge && !game.endlessMode && game.wave >= SURVIVAL_TARGET_WAVE) {
+        awardCores(VICTORY_CORE_BONUS);
+        game.coresEarned = (game.coresEarned || 0) + VICTORY_CORE_BONUS;
+        showBanner('SIGNAL RESTORED', 'EXTRACTION COMPLETE', `+${VICTORY_CORE_BONUS} BONUS CORES! Upgrade in Bunker Tech Tree.`, 3200);
+        endRun(true);
+      } else if (escClear.extractionReady) {
+        game.extractionAvailable = true;
+        game.extractionTimer = 15.0;
+        evacChopper.visible = true;
+        evacChopper.position.set(0, 24, -52);
+        showBanner('EXTRACTION HELICOPTER', `WAVE ${game.wave} EVAC READY (15s)`, 'Press [H] to extract with 2x score & cores, or keep fighting.', 4200);
+      } else {
+        showBanner('WAVE CLEARED', `+${bonus}`, `+${pay} CR · +1 CORE · press B for the supply depot.`, 2600);
+      }
       updateWaveHud();
     }
   }
@@ -4069,10 +5428,113 @@ function stepSimulation(dt) {
   updateAcid(dt);
   updateHazards(dt);
   updateRockProjectiles(dt);
+  updateHookProjectiles(dt);
   updateGrenades(dt);
   updatePickups(dt);
   updateDamageNumbers(dt);
   world.update(dt);
+
+  // Day 15: Barricade interaction, rebuilding & reinforcement updates
+  const barUpdate = barricadeManager.update(dt, player.pos, keys, {
+    audio,
+    panOf: panFor,
+    credits: game.creditsEarned,
+    spawnParticles,
+  });
+  if (barUpdate && barUpdate.interactionResult) {
+    const res = barUpdate.interactionResult;
+    if (res.type === 'repair') {
+      game.score = (game.score || 0) + res.score;
+      game.creditsEarned = (game.creditsEarned || 0) + res.salvage;
+      showHint(`BARRICADE FORTIFIED (${res.remainingBoards}/${res.maxBoards}) +${res.score} PTS`, 1200);
+      hitMeshesDirty = true;
+    } else if (res.type === 'upgrade') {
+      game.creditsEarned = Math.max(0, (game.creditsEarned || 0) - res.cost);
+      showHint(`REINFORCED STEEL PLATES INSTALLED (-${res.cost} CR)`, 1800);
+      hitMeshesDirty = true;
+    }
+  } else if (barUpdate && barUpdate.nearest) {
+    const near = barUpdate.nearest;
+    if (near.canRepair(player.pos) && hintTimer <= 0.2) {
+      showHint(`[${keyLabel(bindFor('interact'))}] REPAIR BARRICADE (${near.boards.length}/${near.maxBoards})`, 600);
+    } else if (near.canUpgrade(player.pos, game.creditsEarned || 0) && hintTimer <= 0.2) {
+      showHint(`[${keyLabel(bindFor('upgrade'))}] REINFORCE STEEL (100 CR)`, 600);
+    }
+  }
+
+  // Day 17: Deployable traps, Claymores, Sentries & Barbed Wire
+  trapManager.update(dt, zombies, player, world.colliders, {
+    scene,
+    audio,
+    panOf: panFor,
+    shake: (amt) => { player.shake = Math.min(1.8, player.shake + amt); },
+    spawnParticles,
+    spawnTracer,
+    damagePlayer,
+  });
+
+  // Day 18: Dynamic Weather, Lighting & Blackout Events
+  weatherManager.update(dt, player, world.colliders, zombies, {
+    scene,
+    audio,
+    panOf: panFor,
+    spawnParticles,
+    onFlash: (intensity) => {
+      if (scene.fog) {
+        const base = weatherManager.blackoutActive ? WEATHER_CONFIG.blackout.fogDensity : WEATHER_CONFIG.blackout.normalFogDensity;
+        scene.fog.density = base * 0.75;
+      }
+    },
+  });
+
+  // Day 19: Mid-wave Airdrop Trigger
+  if (game.airdropScheduled && game.airdropTriggerTimer > 0) {
+    game.airdropTriggerTimer -= dt;
+    if (game.airdropTriggerTimer <= 0) {
+      game.airdropScheduled = false;
+      const intersections = [
+        new THREE.Vector3(0, 0, -42),
+        new THREE.Vector3(0, 0, 42),
+        new THREE.Vector3(-42, 0, 0),
+        new THREE.Vector3(42, 0, 0),
+      ];
+      const targetIntersection = intersections[Math.floor(Math.random() * intersections.length)];
+      showBanner('RADIO DISPATCH', 'SUPPLY AIRDROP INBOUND', 'Touchdown at perimeter intersection. Flare beacon active.', 3800);
+      cacheManager.dispatchAirdrop(targetIntersection, world.colliders, buildAirdropCrate);
+    }
+  }
+
+  // Day 19: Interactive Search & Salvage Caches
+  const isHoldingE = !!(keys['KeyE'] || keys[settings.keybinds?.interact || 'KeyE']);
+  const activeInteraction = cacheManager.update(dt, player, isHoldingE, {
+    game,
+    player,
+    ammo,
+    WEAPONS,
+    ATTACHMENTS,
+    showBanner,
+    showHint,
+    updateAmmoHud,
+    updateEconomyHud,
+  });
+
+  if (activeInteraction && hud.searchHud && hud.searchFill) {
+    hud.searchHud.style.opacity = '1';
+    hud.searchFill.style.width = Math.round(activeInteraction.progress * 100) + '%';
+    if (hud.searchPrompt) {
+      const typeLabel = activeInteraction.cache.type === 'airdrop_cache' ? 'AIRDROP' : activeInteraction.cache.type === 'car_trunk' ? 'TRUNK' : 'LOCKER';
+      hud.searchPrompt.textContent = `HOLD [E] TO SEARCH ${typeLabel}`;
+    }
+  } else if (hud.searchHud) {
+    hud.searchHud.style.opacity = '0';
+    if (hud.searchFill) hud.searchFill.style.width = '0%';
+  }
+
+  // Day 20: Verticality Manager (Ladders, Zipline, Subway Underpass)
+  const verticalityPrompt = verticalityManager.update(dt, player, keys, game.elapsed);
+  if (verticalityPrompt && !activeInteraction) {
+    showHint(verticalityPrompt.text, 0.2);
+  }
 
   if (muzzleLightTimer > 0) {
     muzzleLightTimer -= dt;
@@ -4110,6 +5572,7 @@ function stepSimulation(dt) {
     sprinting: player.sprinting,
     ads: player.ads,
     reloading: ammo.reloading,
+    firing: isFiringNow(),
     aspect: camera.aspect,
     mouseDX: lookDx,
     mouseDY: lookDy,
@@ -4121,6 +5584,55 @@ function stepSimulation(dt) {
   lookDx = 0; lookDy = 0;
 
   updateHudTick(dt);
+  updateTutorial();
+
+  // Day 26/30: 3D Extraction Chopper descent & 15s window
+  if (game.extractionAvailable) {
+    game.extractionTimer = Math.max(0, (game.extractionTimer || 0) - dt);
+    evacChopper.visible = true;
+    chopperRotor.rotation.y += dt * 24;
+    evacChopper.position.y += (8.5 - evacChopper.position.y) * Math.min(1, dt * 1.8);
+    if (game.extractionTimer <= 0) {
+      game.extractionAvailable = false;
+      evacChopper.visible = false;
+    }
+  } else if (evacChopper.visible) {
+    evacChopper.position.y += dt * 10;
+    chopperRotor.rotation.y += dt * 24;
+    if (evacChopper.position.y > 32) evacChopper.visible = false;
+  }
+
+  // Day 26: Wave 20+ Acid Rain slowly degrades armor outdoors
+  const escTick = quarantineEscalation(game.wave);
+  if (escTick.acidRain && player.armor > 0 && !isPositionUnderRoof(player.pos, world.platforms)) {
+    const prevArmor = Math.floor(player.armor);
+    player.armor = Math.max(0, player.armor - 2.5 * dt);
+    if (Math.floor(player.armor) !== prevArmor) updateVitalsHud();
+  }
+  reconPingTimer -= dt;
+  if (reconPingTimer <= 0) {
+    reconPingTimer = 0.2;
+    if (reconPingEl) {
+      const radarAllowed = !(game.mods && game.mods.noRadar);
+      const showPing = radarAllowed && !!(game.survivorClass && game.survivorClass.revealLurkers && zombies.some((z) => z.alive && z.type === 'lurker' && z.group.position.distanceTo(player.pos) < 24));
+      if (showPing !== lastReconPingVisible) {
+        lastReconPingVisible = showPing;
+        reconPingEl.classList.toggle('hidden', !showPing);
+      }
+    }
+  }
+  const hasTrap = player.traps && (player.traps[player.activeTrap === 'barbedwire' ? 'barbedwire' : player.activeTrap] || 0) > 0;
+  if (hasTrap && game.running && !game.paused && !game.over) {
+    trapGhostMesh.visible = true;
+    trapGhostMesh.position.set(
+      player.pos.x - Math.sin(player.yaw) * 1.8,
+      player.pos.y + 0.24,
+      player.pos.z - Math.cos(player.yaw) * 1.8,
+    );
+    trapGhostMesh.rotation.y = player.yaw;
+  } else {
+    trapGhostMesh.visible = false;
+  }
 
   if (player.health < 28 && player.health > 0) {
     const beat = Math.floor(game.elapsed * 1.6);
@@ -4146,7 +5658,10 @@ function simulate(dt) {
   }
 }
 
+let shadowFrameToggle = 0;
 function render() {
+  shadowFrameToggle = (shadowFrameToggle + 1) & 1;
+  if (shadowFrameToggle === 0) renderer.shadowMap.needsUpdate = true;
   // Photo mode renders the world on its own: no viewmodel, no HUD, and an
   // optional depth-of-field pass focused with the wheel.
   if (photo.active) {
@@ -4180,7 +5695,7 @@ function render() {
   gradeMat.uniforms.uVignette.value = 1.02 + hurt * 0.4 + adsFactor * 0.32;
   gradeMat.uniforms.uAberration.value = 0.0035 + hurt * 0.006 + adsFactor * 0.002;
 
-  if (QUALITY_TIERS[qualityTier].grade) {
+  if (QUALITY_TIERS[qualityTier].grade && !isTouch) {
     renderer.setRenderTarget(gradeTarget);
     renderer.clear();
     renderer.render(scene, camera);
@@ -4211,7 +5726,7 @@ function updateOverlays(rawDt, dt) {
   if (perfTick > 0) return;
   perfTick = 0.25;
   const info = renderer.info.render;
-  hud.perf.textContent = `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls} calls \u00b7 ${(info.triangles / 1000).toFixed(0)}k tris\nbody ${aliveCount()} \u00b7 tier ${QUALITY_TIERS[qualityTier].name}`;
+  hud.perf.textContent = `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls} calls \u00b7 ${(info.triangles / 1000).toFixed(0)}k tris\nbody ${aliveCount()} \u00b7 tier ${QUALITY_TIERS[qualityTier].name}\nLOD ${lod.summary()}`;
 }
 
 function frame(now) {
@@ -4237,7 +5752,183 @@ function menuCamera(dt) {
 }
 
 // ---------------------------------------------------------------- wiring
-el('startBtn').addEventListener('click', () => startRun());
+el('startBtn').addEventListener('click', () => startRun(0, null, null, false));
+const endlessBtn = el('endlessBtn');
+if (endlessBtn) endlessBtn.addEventListener('click', () => startRun(0, null, null, true));
+const replayTutBtn = el('replayTutBtn');
+if (replayTutBtn) {
+  replayTutBtn.addEventListener('click', () => {
+    try { localStorage.removeItem('deadSignalTutorialDone'); } catch (e) {}
+    startRun(0, null, null, false);
+  });
+}
+const TOUCH_LAYOUT_KEY = 'deadSignalTouchLayout';
+const DEFAULT_TOUCH_LAYOUT = {
+  scale: 1,
+  alpha: 0.9,
+  positions: {
+    stick: { x: 11, y: 78 },
+    fireBtn: { x: 90, y: 78 },
+    meleeBtn: { x: 76, y: 79 },
+    reloadBtn: { x: 77, y: 58 },
+    swapBtn: { x: 90, y: 58 },
+    nadeBtn: { x: 65, y: 60 },
+  },
+};
+const LEFT_FIRE_TOUCH_LAYOUT = {
+  scale: 1,
+  alpha: 0.9,
+  positions: {
+    stick: { x: 14, y: 76 },
+    fireBtn: { x: 12, y: 40 },
+    meleeBtn: { x: 26, y: 44 },
+    reloadBtn: { x: 84, y: 66 },
+    swapBtn: { x: 84, y: 48 },
+    nadeBtn: { x: 70, y: 66 },
+  },
+};
+
+function loadTouchLayout() {
+  try {
+    const raw = localStorage.getItem(TOUCH_LAYOUT_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
+    const parsed = JSON.parse(raw);
+    return {
+      scale: Number.isFinite(parsed.scale) ? Math.max(0.7, Math.min(1.4, parsed.scale)) : 1,
+      alpha: Number.isFinite(parsed.alpha) ? Math.max(0.4, Math.min(1, parsed.alpha)) : 0.9,
+      positions: { ...DEFAULT_TOUCH_LAYOUT.positions, ...(parsed.positions || {}) },
+    };
+  } catch (e) {
+    return JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
+  }
+}
+
+let touchLayout = loadTouchLayout();
+function saveTouchLayout() {
+  try { localStorage.setItem(TOUCH_LAYOUT_KEY, JSON.stringify(touchLayout)); } catch (e) {}
+}
+
+function applyTouchLayout() {
+  const ids = ['stick', 'fireBtn', 'meleeBtn', 'reloadBtn', 'swapBtn', 'nadeBtn'];
+  for (const id of ids) {
+    const node = el(id);
+    const pos = touchLayout.positions[id];
+    if (!node || !pos) continue;
+    node.style.left = `${pos.x}%`;
+    node.style.top = `${pos.y}%`;
+    node.style.right = 'auto';
+    node.style.bottom = 'auto';
+    node.style.transform = `translate(-50%, -50%) scale(${touchLayout.scale})`;
+    node.style.opacity = String(touchLayout.alpha);
+  }
+}
+
+function openTouchEditor() {
+  const scr = el('touchSettingsScreen');
+  const stage = el('touchEditorStage');
+  if (!scr || !stage) return;
+  scr.classList.remove('hidden');
+  const scaleEl = el('touchScaleRange');
+  const alphaEl = el('touchAlphaRange');
+  if (scaleEl) { scaleEl.value = String(touchLayout.scale); el('touchScaleVal').textContent = `${Math.round(touchLayout.scale * 100)}%`; }
+  if (alphaEl) { alphaEl.value = String(touchLayout.alpha); el('touchAlphaVal').textContent = `${Math.round(touchLayout.alpha * 100)}%`; }
+
+  stage.textContent = '';
+  const labels = {
+    stick: { text: 'STICK', rect: false },
+    fireBtn: { text: 'FIRE', rect: false },
+    meleeBtn: { text: 'MELEE', rect: false },
+    reloadBtn: { text: 'RELOAD', rect: true },
+    swapBtn: { text: 'SWAP', rect: true },
+    nadeBtn: { text: 'NADE', rect: true },
+  };
+  for (const [id, meta] of Object.entries(labels)) {
+    const node = document.createElement('div');
+    node.className = meta.rect ? 'te-node rect' : 'te-node';
+    node.textContent = meta.text;
+    const pos = touchLayout.positions[id] || { x: 50, y: 50 };
+    node.style.left = `${pos.x}%`;
+    node.style.top = `${pos.y}%`;
+    const startDrag = (clientX, clientY) => {
+      const onMove = (mx, my) => {
+        const r = stage.getBoundingClientRect();
+        const xPct = Math.max(8, Math.min(92, ((mx - r.left) / r.width) * 100));
+        const yPct = Math.max(12, Math.min(88, ((my - r.top) / r.height) * 100));
+        touchLayout.positions[id] = { x: Math.round(xPct), y: Math.round(yPct) };
+        node.style.left = `${xPct}%`;
+        node.style.top = `${yPct}%`;
+        applyTouchLayout();
+      };
+      const onMouseMove = (ev) => onMove(ev.clientX, ev.clientY);
+      const onTouchMove = (ev) => { if (ev.touches[0]) onMove(ev.touches[0].clientX, ev.touches[0].clientY); ev.preventDefault(); };
+      const cleanup = () => {
+        saveTouchLayout();
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', cleanup);
+        window.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('touchend', cleanup);
+      };
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', cleanup);
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', cleanup);
+    };
+    node.addEventListener('mousedown', (ev) => { ev.preventDefault(); startDrag(ev.clientX, ev.clientY); });
+    node.addEventListener('touchstart', (ev) => { ev.preventDefault(); if (ev.touches[0]) startDrag(ev.touches[0].clientX, ev.touches[0].clientY); }, { passive: false });
+    stage.appendChild(node);
+  }
+}
+
+const menuTouchBtn = el('menuTouchBtn');
+if (menuTouchBtn) menuTouchBtn.addEventListener('click', openTouchEditor);
+const pauseTouchBtn = el('pauseTouchBtn');
+if (pauseTouchBtn) pauseTouchBtn.addEventListener('click', openTouchEditor);
+const touchEditorDone = el('touchEditorDone');
+if (touchEditorDone) touchEditorDone.addEventListener('click', () => {
+  saveTouchLayout();
+  applyTouchLayout();
+  el('touchSettingsScreen')?.classList.add('hidden');
+});
+const touchPresetLeft = el('touchPresetLeft');
+if (touchPresetLeft) touchPresetLeft.addEventListener('click', () => {
+  touchLayout = JSON.parse(JSON.stringify(LEFT_FIRE_TOUCH_LAYOUT));
+  saveTouchLayout(); applyTouchLayout(); openTouchEditor();
+});
+const touchPresetReset = el('touchPresetReset');
+if (touchPresetReset) touchPresetReset.addEventListener('click', () => {
+  touchLayout = JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
+  saveTouchLayout(); applyTouchLayout(); openTouchEditor();
+});
+const touchScaleRange = el('touchScaleRange');
+if (touchScaleRange) touchScaleRange.addEventListener('input', (e) => {
+  touchLayout.scale = Number(e.target.value);
+  el('touchScaleVal').textContent = `${Math.round(touchLayout.scale * 100)}%`;
+  saveTouchLayout(); applyTouchLayout();
+});
+const touchAlphaRange = el('touchAlphaRange');
+if (touchAlphaRange) touchAlphaRange.addEventListener('input', (e) => {
+  touchLayout.alpha = Number(e.target.value);
+  el('touchAlphaVal').textContent = `${Math.round(touchLayout.alpha * 100)}%`;
+  saveTouchLayout(); applyTouchLayout();
+});
+applyTouchLayout();
+
+// Pre-compile WebGL shaders during loading screen to eliminate first-frame stutter
+try {
+  renderer.compile(scene, camera);
+  renderer.compile(viewScene, viewCamera);
+} catch (e) {}
+
+// Dismiss Loading Screen smoothly once WebGL world & viewmodel are ready
+const loadingScreen = el('loadingScreen');
+if (loadingScreen) {
+  const loadFill = el('loadFill');
+  if (loadFill) loadFill.style.width = '100%';
+  setTimeout(() => loadingScreen.classList.add('done'), 260);
+}
+
+const tutSkipBtn = el('tutSkipBtn');
+if (tutSkipBtn) tutSkipBtn.addEventListener('click', skipTutorial);
 el('againBtn').addEventListener('click', () => startRun());
 el('resumeBtn').addEventListener('click', () => resumeGame());
 el('pauseBtn').addEventListener('click', () => (game.paused ? resumeGame() : pauseGame()));
@@ -4248,7 +5939,11 @@ el('quitBtn').addEventListener('click', () => {
   document.body.classList.remove('paused', 'in-run');
   document.body.classList.add('in-menu');
   hud.menu.classList.remove('hidden');
-  for (const z of zombies) scene.remove(z.group);
+  renderCareer();
+  for (const z of zombies) {
+    zombiePool.release(z);
+    scene.remove(z.group);
+  }
   zombies.length = 0;
   hitMeshesDirty = true;
   if (document.pointerLockElement === canvas) {
@@ -4259,6 +5954,7 @@ el('quitBtn').addEventListener('click', () => {
 el('menuBtn').addEventListener('click', () => {
   hud.over.classList.add('hidden');
   hud.menu.classList.remove('hidden');
+  renderCareer();
   document.body.classList.add('in-menu');
 });
 el('muteBtn').addEventListener('click', toggleMute);
@@ -4274,13 +5970,35 @@ canvas.addEventListener('click', () => {
   if (game.running && !game.paused && !game.over) requestLock();
 });
 
-window.addEventListener('resize', () => {
+function disposeObject3D(obj) {
+  if (!obj) return;
+  if (typeof obj.traverse === 'function') {
+    obj.traverse((node) => {
+      if (node.geometry && typeof node.geometry.dispose === 'function') node.geometry.dispose();
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (m.map && typeof m.map.dispose === 'function') m.map.dispose();
+        if (typeof m.dispose === 'function') m.dispose();
+      }
+    });
+  }
+  if (obj.parent) obj.parent.remove(obj);
+}
+
+function syncRendererViewport() {
+  const w = Math.max(1, window.innerWidth || 1);
+  const h = Math.max(1, window.innerHeight || 1);
   applyQuality();
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
   viewCamera.aspect = camera.aspect;
   viewCamera.updateProjectionMatrix();
-});
+}
+
+window.addEventListener('resize', syncRendererViewport);
+window.addEventListener('orientationchange', syncRendererViewport);
+document.addEventListener('fullscreenchange', syncRendererViewport);
 
 // Losing focus or hiding the tab pauses immediately: the game keeps running
 // even when pointer lock was refused, so this is the only thing stopping a
@@ -4568,5 +6286,152 @@ window.__hud = hud;
 window.__updateBossHud = updateBossHud;
 window.__bossThrowRock = bossThrowRock;
 window.__bossSpawnRunnerEscort = bossSpawnRunnerEscort;
+window.__initHowlerBoss = initHowlerBoss;
+window.__initButcherBoss = initButcherBoss;
+window.__triggerHowlerSonicScream = triggerHowlerSonicScream;
+window.__createHookProjectile = createHookProjectile;
+window.__stepHookProjectile = stepHookProjectile;
+window.__checkCleaveBladeArcHit = checkCleaveBladeArcHit;
+window.__evaluateBossChargeObstacleImpact = evaluateBossChargeObstacleImpact;
+window.__HOWLER_CONFIG = HOWLER_CONFIG;
+window.__BUTCHER_CONFIG = BUTCHER_CONFIG;
+window.__ENVIRONMENTAL_STUN = ENVIRONMENTAL_STUN;
+window.__hookProjectiles = hookProjectiles;
+window.__bossCastMeatHook = bossCastMeatHook;
+window.__zombiePool = zombiePool;
+window.__ZombiePool = ZombiePool;
+window.__runHordeStressBenchmark = runHordeStressBenchmark;
+window.__showBanner = showBanner;
+window.__barricadeManager = barricadeManager;
+window.__Barricade = Barricade;
+window.__BARRICADE_CONFIG = BARRICADE_CONFIG;
+window.__createElectrifiedPuddle = createElectrifiedPuddle;
+window.__electrifyPuddle = electrifyPuddle;
+window.__updateElectrifiedPuddle = updateElectrifiedPuddle;
+window.__createTransformerBox = createTransformerBox;
+window.__damageTransformerBox = damageTransformerBox;
+window.__getTransformerSparkOrigin = getTransformerSparkOrigin;
+window.__createPropaneTank = createPropaneTank;
+window.__pickupPropaneTank = pickupPropaneTank;
+window.__throwPropaneTank = throwPropaneTank;
+window.__stepPropaneTankCCD = stepPropaneTankCCD;
+window.__detonatePropaneTank = detonatePropaneTank;
+window.__detonateFuelBarrel = detonateFuelBarrel;
+window.__updateBarrelDebris = updateBarrelDebris;
+window.__barrelDebrisList = barrelDebrisList;
+window.__world = world;
+window.__zombies = zombies;
+window.__barrels = world.barrels;
+window.__explodeBarrel = explodeBarrel;
+window.__trapManager = trapManager;
+window.__TRAP_CONFIG = TRAP_CONFIG;
+window.__deployCurrentTrap = deployCurrentTrap;
+window.__cycleTrap = cycleTrap;
+window.__createClaymore = createClaymore;
+window.__createSentryTurret = createSentryTurret;
+window.__createBarbedWire = createBarbedWire;
+window.__weatherManager = weatherManager;
+window.__WEATHER_CONFIG = WEATHER_CONFIG;
+window.__calculateFlashlightAttenuation = calculateFlashlightAttenuation;
+window.__isPositionUnderRoof = isPositionUnderRoof;
+window.__createRoadFlare = createRoadFlare;
+window.__updateRoadFlare = updateRoadFlare;
+window.__RainSystem = RainSystem;
+window.__LightningSystem = LightningSystem;
+window.__cacheManager = cacheManager;
+window.__CACHE_CONFIG = CACHE_CONFIG;
+window.__isPositionBlockedByWall = isPositionBlockedByWall;
+window.__findSafeSpawnPosition = findSafeSpawnPosition;
+window.__getValidAttachmentDrop = getValidAttachmentDrop;
+window.__createCache = createCache;
+window.__updateCacheSearch = updateCacheSearch;
+window.__buildMilitaryLocker = buildMilitaryLocker;
+window.__buildCarTrunk = buildCarTrunk;
+window.__buildAirdropCrate = buildAirdropCrate;
+window.__lod = lod;
+window.__FRAME_BUDGET = FRAME_BUDGET;
+window.__verticalityManager = verticalityManager;
+window.__VERTICALITY_CONFIG = VERTICALITY_CONFIG;
+window.__getWalkableFloorHeight = getWalkableFloorHeight;
+window.__isRooftopEdge = isRooftopEdge;
+window.__createLadder = createLadder;
+window.__updateLadderClimbing = updateLadderClimbing;
+window.__createZipline = createZipline;
+window.__updateZiplineRider = updateZiplineRider;
+window.__grantRunPerk = grantRunPerk;
+window.__applyWeaponMastery = applyWeaponMastery;
+window.__awardCores = awardCores;
+window.__recordWeaponKill = recordWeaponKill;
+window.__coreBalance = coreBalance;
+window.__weaponKillsFor = weaponKillsFor;
+window.__SURVIVOR_CLASSES = SURVIVOR_CLASSES;
+window.__RUN_PERKS = RUN_PERKS;
+
+const trapGhostMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.9, 0.45, 0.6),
+  new THREE.MeshBasicMaterial({ color: 0x3dff9a, wireframe: true, transparent: true, opacity: 0.42 })
+);
+trapGhostMesh.visible = false;
+scene.add(trapGhostMesh);
+
+// Day 26/30: 3D Extraction Helicopter with spinning rotor & spotlight
+const evacChopper = new THREE.Group();
+const chopperBody = new THREE.Mesh(
+  new THREE.BoxGeometry(2.6, 1.4, 5.2),
+  new THREE.MeshStandardMaterial({ color: 0x2a332d, roughness: 0.65, metalness: 0.4 })
+);
+const chopperRotor = new THREE.Mesh(
+  new THREE.BoxGeometry(7.2, 0.08, 0.28),
+  new THREE.MeshBasicMaterial({ color: 0x111512 })
+);
+chopperRotor.position.y = 0.9;
+const chopperBeacon = new THREE.PointLight(0x3dff9a, 18, 26);
+chopperBeacon.position.set(0, -1.2, 0);
+evacChopper.add(chopperBody, chopperRotor, chopperBeacon);
+evacChopper.position.set(0, 22, -52);
+evacChopper.visible = false;
+scene.add(evacChopper);
+window.__evacChopper = evacChopper;
+
+const reconPingEl = el('reconPing');
+let reconPingTimer = 0;
+let lastReconPingVisible = false;
+
+const bunkerPanel = el('bunkerPanel');
+if (bunkerPanel) {
+  bunkerPanel.addEventListener('toggle', () => {
+    if (bunkerPanel.open) renderTechTree();
+  });
+}
+
+const overBunkerBtn = el('overBunkerBtn');
+if (overBunkerBtn) {
+  overBunkerBtn.addEventListener('click', () => {
+    if (hud.over) hud.over.classList.add('hidden');
+    document.body.classList.remove('in-run', 'paused');
+    document.body.classList.add('in-menu');
+    if (hud.menu) hud.menu.classList.remove('hidden');
+    renderCareer();
+    if (bunkerPanel) {
+      bunkerPanel.open = true;
+      bunkerPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+}
+
+window.__openPerkShrine = openPerkShrine;
+window.__pickPerkChoice = pickPerkChoice;
+window.__grantOperatorXp = grantOperatorXp;
+window.__skipTutorial = skipTutorial;
+
+const classPicker = el('classPicker');
+if (classPicker) {
+  classPicker.querySelectorAll('.class-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      game.selectedClass = btn.dataset.class || 'enforcer';
+      classPicker.querySelectorAll('.class-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+}
 
 requestAnimationFrame(frame);

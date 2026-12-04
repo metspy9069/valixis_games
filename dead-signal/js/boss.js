@@ -357,3 +357,436 @@ export function ruptureGatekeeperWeakpoint(boss, ctx = {}) {
     stunDuration: 2.0,
   };
 }
+
+// ============================================================================
+// DAY 13: BOSS OVERHAUL II — THE HOWLER & THE BUTCHER REWORK
+// ============================================================================
+
+export const HOWLER_CONFIG = {
+  screamRadius: 22.0,       // 22m sonic pulse radius
+  disorientDuration: 2.8,   // 2.8s player disorientation distortion
+  frenzyDuration: 8.0,      // 8.0s horde rally frenzy sprint
+  frenzySpeedMul: 1.60,     // +60% movement speed for rallied walkers
+  screamCooldown: 8.5,      // 8.5s cooldown between sonic screams
+  chargeSpeedMax: 18.0,     // Clamped maximum charge speed (prevents infinite speed bug)
+};
+
+export const BUTCHER_CONFIG = {
+  bladeArcDeg: 160,         // 160-degree forward lethal blade arc (+/- 80 degrees)
+  bladeArcHalfAngleRad: (160 * Math.PI) / 360, // ~1.396 rad (cos ≈ 0.1736)
+  hookRange: 18.0,          // 18m meat hook cast distance
+  hookSpeed: 28.0,          // 28 m/s chain projectile flight speed
+  hookPullSpeed: 22.0,      // 22 m/s player yank speed
+  hookRadius: 0.65,         // 0.65m hook grab radius
+  hookDamage: 25,           // 25 damage on hook snag
+  hookCooldown: 7.5,        // 7.5s meat hook cooldown
+};
+
+export const ENVIRONMENTAL_STUN = {
+  duration: 3.0,            // 3.0s stun when boss charges into barricade or car wreck
+};
+
+/**
+ * Check whether a target position lies inside The Butcher's lethal 160-degree blade arc.
+ * Prevents The Butcher cleave from hitting players standing behind or flanking outside the arc.
+ */
+export function checkCleaveBladeArcHit(boss, targetPos, reachMul = 1.85, maxAngleDeg = 160) {
+  if (!boss || !boss.group || !boss.group.position) {
+    return { hit: false, reason: 'invalid_boss' };
+  }
+  const bPos = boss.group.position;
+  const dx = targetPos.x - bPos.x;
+  const dz = targetPos.z - bPos.z;
+  const dist = Math.hypot(dx, dz);
+  const maxReach = (boss.def && boss.def.reach ? boss.def.reach : 2.3) * reachMul;
+
+  if (dist > maxReach) {
+    return { hit: false, reason: 'out_of_reach', dist, maxReach };
+  }
+
+  // Forward facing vector from boss rotation
+  const rotY = boss.group.rotation ? boss.group.rotation.y : 0;
+  const fx = Math.sin(rotY);
+  const fz = Math.cos(rotY);
+
+  // Direction vector towards target
+  const dirX = dx / Math.max(1e-4, dist);
+  const dirZ = dz / Math.max(1e-4, dist);
+
+  // Dot product between facing and to-target vector
+  const dot = fx * dirX + fz * dirZ;
+  const halfAngleRad = (maxAngleDeg * Math.PI) / 360;
+  const threshold = Math.cos(halfAngleRad);
+
+  if (dot < threshold) {
+    const angleDeg = Math.acos(Math.max(-1, Math.min(1, dot))) * (180 / Math.PI);
+    return { hit: false, reason: 'outside_blade_arc', dist, dot, angleDeg, threshold };
+  }
+
+  return { hit: true, dist, dot, threshold };
+}
+
+/**
+ * Evaluates whether a charging boss has impacted a solid environmental obstacle
+ * (concrete barrier, vehicle wreck, or building wall).
+ * Stuns the boss for 3.0s and terminates the charge immediately.
+ */
+export function evaluateBossChargeObstacleImpact(boss, colliders = [], dt = 0.016, ctx = {}) {
+  if (!boss || boss.abilityState !== 'active') return null;
+  const pos = boss.group.position;
+  const radius = boss.radius || 1.1;
+
+  for (const c of colliders) {
+    if (c.height !== undefined && c.height < 0.4) continue;
+    // Check if boss bounding circle overlaps collider AABB
+    const nearestX = Math.max(c.minX, Math.min(pos.x, c.maxX));
+    const nearestZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+    const dx = pos.x - nearestX;
+    const dz = pos.z - nearestZ;
+    const distSq = dx * dx + dz * dz;
+
+    if (distSq < radius * radius) {
+      // Impact detected! Terminate charge and apply 3.0s environmental crash stun
+      if (typeof boss.finishAbility === 'function') {
+        boss.finishAbility();
+      } else {
+        boss.abilityState = 'idle';
+        boss.abilityWindup = 0;
+        boss.abilityHits = false;
+      }
+      boss.staggerTimer = ENVIRONMENTAL_STUN.duration;
+      boss.flinch = ENVIRONMENTAL_STUN.duration;
+      boss.stunTimer = ENVIRONMENTAL_STUN.duration;
+      boss.chargeSpeed = 0;
+
+      // Nudge boss slightly out of obstacle so they don't remain clipped
+      const dist = Math.sqrt(distSq);
+      if (dist > 1e-4) {
+        const overlap = radius - dist;
+        pos.x += (dx / dist) * overlap;
+        pos.z += (dz / dist) * overlap;
+      }
+
+      if (ctx.audio && typeof ctx.audio.bossCrashStun === 'function') {
+        ctx.audio.bossCrashStun();
+      } else if (ctx.audio && typeof ctx.audio.bossSlam === 'function') {
+        ctx.audio.bossSlam();
+      }
+
+      if (ctx.onEnvironmentalStun && typeof ctx.onEnvironmentalStun === 'function') {
+        ctx.onEnvironmentalStun(boss, c, ENVIRONMENTAL_STUN.duration);
+      }
+
+      return {
+        impacted: true,
+        stunDuration: ENVIRONMENTAL_STUN.duration,
+        collider: c,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Triggers The Howler's sonic scream:
+ * - Emits a 22m shockwave pulse
+ * - Disorients player with screen distortion / camera wobble
+ * - Rallies all living walkers into frenzy sprint mode (+60% speed for 8.0s)
+ */
+export function triggerHowlerSonicScream(boss, ctx = {}) {
+  if (!boss) return { screamed: false };
+  const bossPos = boss.group.position;
+  let disorientedPlayer = false;
+
+  // 1. Check player proximity for disorientation
+  const playerPos = ctx.playerPos || (ctx.player ? ctx.player.pos : null);
+  if (playerPos) {
+    const pDist = Math.hypot(playerPos.x - bossPos.x, playerPos.z - bossPos.z);
+    if (pDist <= HOWLER_CONFIG.screamRadius) {
+      disorientedPlayer = true;
+      if (ctx.disorientPlayer && typeof ctx.disorientPlayer === 'function') {
+        ctx.disorientPlayer(HOWLER_CONFIG.disorientDuration, 2.4);
+      } else if (ctx.player) {
+        ctx.player.distort = Math.max(ctx.player.distort || 0, 2.4);
+        ctx.player.shake = Math.min(1.8, (ctx.player.shake || 0) + 1.2);
+        ctx.player.disorientTimer = HOWLER_CONFIG.disorientDuration;
+      }
+    }
+  }
+
+  // 2. Rally all living walkers in the wave into frenzy sprint mode
+  let ralliedCount = 0;
+  const zombies = ctx.zombies || (ctx.game ? ctx.game.zombies : []);
+  if (Array.isArray(zombies)) {
+    for (const z of zombies) {
+      if (z.alive && (z.type === 'walker' || (!z.isBoss && z !== boss))) {
+        z.frenzyTimer = HOWLER_CONFIG.frenzyDuration;
+        z.isFrenzy = true;
+        ralliedCount++;
+      }
+    }
+  }
+
+  // 3. Audio & visual effects
+  if (ctx.audio && typeof ctx.audio.bossSonicScream === 'function') {
+    ctx.audio.bossSonicScream();
+  }
+
+  if (ctx.onSonicScream && typeof ctx.onSonicScream === 'function') {
+    ctx.onSonicScream(boss, { disorientedPlayer, ralliedCount });
+  }
+
+  return {
+    screamed: true,
+    disorientedPlayer,
+    ralliedCount,
+    screamRadius: HOWLER_CONFIG.screamRadius,
+    frenzyDuration: HOWLER_CONFIG.frenzyDuration,
+  };
+}
+
+/**
+ * Factory for The Butcher's meat hook chain projectile.
+ */
+export function createHookProjectile({
+  id = Math.random().toString(36).slice(2),
+  from,
+  target,
+  damage = BUTCHER_CONFIG.hookDamage,
+  speed = BUTCHER_CONFIG.hookSpeed,
+  maxRange = BUTCHER_CONFIG.hookRange,
+  radius = BUTCHER_CONFIG.hookRadius,
+  boss = null,
+  mesh = null,
+}) {
+  const dx = target.x - from.x;
+  const dy = (target.y !== undefined ? target.y : 1.0) - (from.y !== undefined ? from.y : 1.4);
+  const dz = target.z - from.z;
+  const distXZ = Math.hypot(dx, dz);
+  const totalDist = Math.hypot(distXZ, dy) || 1;
+
+  const vel = {
+    x: (dx / totalDist) * speed,
+    y: (dy / totalDist) * speed,
+    z: (dz / totalDist) * speed,
+  };
+
+  const pos = {
+    x: from.x,
+    y: from.y !== undefined ? from.y : 1.4,
+    z: from.z,
+    set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; },
+  };
+
+  return {
+    id,
+    pos,
+    startPos: { x: from.x, y: from.y !== undefined ? from.y : 1.4, z: from.z },
+    vel,
+    speed,
+    maxRange,
+    radius,
+    damage,
+    traveled: 0,
+    state: 'flying', // 'flying' | 'hooked' | 'retracting' | 'done'
+    active: true,
+    boss,
+    mesh,
+  };
+}
+
+/**
+ * Step The Butcher meat hook projectile physics, player collision, and pull.
+ */
+export function stepHookProjectile(hook, dt, ctx = {}) {
+  if (!hook.active || hook.state === 'done') return { active: false, state: 'done' };
+
+  const playerPos = ctx.playerPos || (ctx.player ? ctx.player.pos : { x: 0, y: 0, z: 0 });
+  const bossPos = hook.boss && hook.boss.group ? hook.boss.group.position : hook.startPos;
+
+  if (hook.state === 'flying') {
+    const stepDist = hook.speed * dt;
+    hook.pos.x += hook.vel.x * dt;
+    hook.pos.y += hook.vel.y * dt;
+    hook.pos.z += hook.vel.z * dt;
+    hook.traveled += stepDist;
+
+    if (hook.mesh) {
+      hook.mesh.position.set(hook.pos.x, hook.pos.y, hook.pos.z);
+    }
+
+    // Check collision with player
+    const distToPlayer = Math.hypot(
+      hook.pos.x - playerPos.x,
+      (hook.pos.y || 1) - (playerPos.y || 1),
+      hook.pos.z - playerPos.z
+    );
+
+    if (distToPlayer <= hook.radius + 0.5) {
+      // Connect! Hook latches on
+      hook.state = 'hooked';
+      if (ctx.damagePlayer && typeof ctx.damagePlayer === 'function') {
+        ctx.damagePlayer(hook.damage, { type: 'meat_hook', boss: true });
+      }
+      if (ctx.onHookConnected && typeof ctx.onHookConnected === 'function') {
+        ctx.onHookConnected(hook);
+      }
+      return { active: true, state: 'hooked', hitPlayer: true };
+    }
+
+    // Check collision with world obstacles
+    if (ctx.colliders && Array.isArray(ctx.colliders)) {
+      for (const c of ctx.colliders) {
+        if (
+          hook.pos.x >= c.minX && hook.pos.x <= c.maxX &&
+          hook.pos.z >= c.minZ && hook.pos.z <= c.maxZ &&
+          hook.pos.y < (c.height || 4)
+        ) {
+          hook.state = 'retracting';
+          return { active: true, state: 'retracting', hitObstacle: true };
+        }
+      }
+    }
+
+    // Max range reached without contact -> retract
+    if (hook.traveled >= hook.maxRange) {
+      hook.state = 'retracting';
+    }
+
+    return { active: true, state: 'flying', pos: { ...hook.pos } };
+  }
+
+  if (hook.state === 'hooked') {
+    // Pull player rapidly toward The Butcher
+    const pullSpeed = BUTCHER_CONFIG.hookPullSpeed;
+    const toBossX = bossPos.x - playerPos.x;
+    const toBossZ = bossPos.z - playerPos.z;
+    const distToBoss = Math.hypot(toBossX, toBossZ);
+
+    if (distToBoss > 1.8) {
+      const step = Math.min(distToBoss - 1.8, pullSpeed * dt);
+      const dirX = toBossX / distToBoss;
+      const dirZ = toBossZ / distToBoss;
+
+      if (ctx.pullPlayer && typeof ctx.pullPlayer === 'function') {
+        ctx.pullPlayer(dirX * step, dirZ * step);
+      } else if (ctx.player && ctx.player.pos) {
+        ctx.player.pos.x += dirX * step;
+        ctx.player.pos.z += dirZ * step;
+      }
+      hook.pos.x = playerPos.x;
+      hook.pos.z = playerPos.z;
+      if (hook.mesh) {
+        hook.mesh.position.set(hook.pos.x, hook.pos.y, hook.pos.z);
+      }
+      return { active: true, state: 'hooked', pulling: true, distToBoss };
+    } else {
+      // Arrived within melee reach of The Butcher!
+      hook.state = 'done';
+      hook.active = false;
+      return { active: false, state: 'done', completed: true };
+    }
+  }
+
+  if (hook.state === 'retracting') {
+    // Retract hook back to boss
+    const toBossX = bossPos.x - hook.pos.x;
+    const toBossZ = bossPos.z - hook.pos.z;
+    const distToBoss = Math.hypot(toBossX, toBossZ);
+
+    if (distToBoss > 1.5) {
+      const step = Math.min(distToBoss, hook.speed * 1.35 * dt);
+      hook.pos.x += (toBossX / distToBoss) * step;
+      hook.pos.z += (toBossZ / distToBoss) * step;
+      if (hook.mesh) {
+        hook.mesh.position.set(hook.pos.x, hook.pos.y, hook.pos.z);
+      }
+      return { active: true, state: 'retracting', distToBoss };
+    } else {
+      hook.state = 'done';
+      hook.active = false;
+      return { active: false, state: 'done' };
+    }
+  }
+
+  return { active: false, state: 'done' };
+}
+
+/**
+ * Initialize The Howler boss archetype with sonic scream capabilities and tell animations.
+ */
+export function initHowlerBoss(boss, THREE = null) {
+  boss.isHowler = true;
+  boss.canSonicScream = true;
+  boss.screamCd = 2.0; // Ready soon after encounter start
+  boss.screamRadius = HOWLER_CONFIG.screamRadius;
+  boss.baseSpeed = boss.speed || 3.2;
+
+  // Visual enhancements for The Howler: flared auditory crest and glowing amber eyes
+  if (THREE && boss.rig && boss.rig.neck) {
+    const crestGeo = new THREE.ConeGeometry(0.12, 0.45, 5);
+    crestGeo.rotateX(Math.PI * 0.4);
+    const crestMat = new THREE.MeshStandardMaterial({
+      color: 0x8a3a22,
+      roughness: 0.6,
+      emissive: 0x441100,
+    });
+    const crest = new THREE.Mesh(crestGeo, crestMat);
+    crest.position.set(0, 0.35, -0.15);
+    boss.rig.neck.add(crest);
+    boss.howlerCrest = crest;
+  }
+
+  return boss;
+}
+
+/**
+ * Initialize The Butcher boss archetype with cleave blade arc and meat hook chain.
+ */
+export function initButcherBoss(boss, THREE = null) {
+  boss.isButcher = true;
+  boss.canMeatHook = true;
+  boss.hookCd = 3.2;
+  boss.hookRange = BUTCHER_CONFIG.hookRange;
+  boss.baseSpeed = boss.speed || 1.8;
+
+  // Visual cleaver and chain hook attached to limbs
+  if (THREE && boss.rig) {
+    // Heavy Cleaver on right arm
+    const armR = boss.rig.armR;
+    const parentR = armR ? (armR.elbow || armR.lower || armR.shoulder) : null;
+    if (parentR) {
+      const bladeGeo = new THREE.BoxGeometry(0.18, 0.65, 0.08);
+      const bladeMat = new THREE.MeshStandardMaterial({
+        color: 0x5a5f66,
+        metalness: 0.8,
+        roughness: 0.35,
+      });
+      const blade = new THREE.Mesh(bladeGeo, bladeMat);
+      blade.position.set(0, -0.42, 0.12);
+      parentR.add(blade);
+      boss.cleaverBlade = blade;
+    }
+
+    // Barbed Meat Hook on left arm
+    const armL = boss.rig.armL;
+    const parentL = armL ? (armL.elbow || armL.lower || armL.shoulder) : null;
+    if (parentL) {
+      const hookGeo = new THREE.TorusGeometry(0.14, 0.035, 6, 12, Math.PI * 1.3);
+      const hookMat = new THREE.MeshStandardMaterial({
+        color: 0x884433,
+        metalness: 0.6,
+        roughness: 0.45,
+      });
+      const hookMesh = new THREE.Mesh(hookGeo, hookMat);
+      hookMesh.position.set(0, -0.38, 0.08);
+      hookMesh.rotation.x = Math.PI / 2;
+      parentL.add(hookMesh);
+      boss.meatHookMesh = hookMesh;
+    }
+  }
+
+  return boss;
+}
+

@@ -72,6 +72,26 @@ export const THROWABLE_TYPES = {
     shattersOnImpact: false,
     color: 0x828b8f,
   },
+  flare: {
+    id: 'flare',
+    name: 'ROAD FLARE',
+    shortName: 'FLARE',
+    desc: 'Emergency road flare. Illuminates a 15m radius in vivid crimson, exposing and blinding lurking enemies for 25s.',
+    fuse: 25.0,
+    minCookFuse: 0.1,
+    radius: 15.0,
+    damage: 0,
+    minDamage: 0,
+    lightColor: 0xff1622,
+    burnDuration: 25.0,
+    throwSpeed: 15.0,
+    upwardVel: 4.8,
+    gravity: 20.0,
+    bounciness: 0.24,
+    friction: 0.82,
+    shattersOnImpact: false,
+    color: 0xcc2626,
+  },
 };
 
 /**

@@ -46,6 +46,14 @@ export function ladderFor(contractId) {
  * @param {string} contractId
  * @param {{score:number,wave:number,kills:number,seed:number,date?:string}} run
  */
+export function rankBadgeFor(rank) {
+  if (rank === 1) return 'GOLD';
+  if (rank === 2) return 'SILVER';
+  if (rank === 3) return 'BRONZE';
+  if (rank > 0) return 'CONTENDER';
+  return null;
+}
+
 export function recordLadder(contractId, run) {
   const all = load();
   const list = Array.isArray(all[contractId]) ? all[contractId].slice() : [];
@@ -62,7 +70,7 @@ export function recordLadder(contractId, run) {
   all[contractId] = trimmed;
   save(all);
   const rank = trimmed.indexOf(entry) + 1;
-  return { rank: rank || 0, list: trimmed };
+  return { rank: rank || 0, badge: rank ? rankBadgeFor(rank) : null, list: trimmed };
 }
 
 export function clearLadder(contractId) {

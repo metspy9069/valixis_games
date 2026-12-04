@@ -108,3 +108,24 @@ test('intersectColliderRay and resolveBallisticPath handle thin wood penetration
   // Solid concrete wall blocks z3 completely
   assert(!events.some((e) => e.zombie === z3BehindWall), 'Solid concrete wall must block rounds from reaching target behind it');
 });
+
+test('intersectColliderRay strictly rejects rays passing above or beside obstacles, preventing floating decals', () => {
+  const building = { minX: 10, maxX: 20, minZ: 10, maxZ: 20, height: 4.0, material: 'concrete' };
+  const car = { minX: -5, maxX: 5, minZ: 15, maxZ: 19, height: 1.6, material: 'metal' };
+
+  // 1. Ray shooting over building into the sky (player at (15, 1.7, 0), aiming up at dir.y = 0.3)
+  // At z = 10 (building front), height is 1.7 + 10 * 0.3 = 4.7m > 4.0m building height!
+  const rayOverBuilding = intersectColliderRay({ x: 15, y: 1.7, z: 0 }, { x: 0, y: 0.3, z: 0.9539 }, building, 100);
+  assert.strictEqual(rayOverBuilding, null, 'Ray shooting over building roof must return null (no mid-air hit)');
+
+  // 2. Ray shooting past car side into the open street (x = 5.8 > car.maxX = 5)
+  const rayBesideCar = intersectColliderRay({ x: 5.8, y: 1.2, z: 0 }, { x: 0, y: 0, z: 1 }, car, 100);
+  assert.strictEqual(rayBesideCar, null, 'Ray shooting beside car must return null (no phantom side hit)');
+
+  // 3. Direct front hit on building front face (z = 10, struck face normal: (0, 0, -1))
+  const directHit = intersectColliderRay({ x: 15, y: 2.0, z: 0 }, { x: 0, y: 0, z: 1 }, building, 100);
+  assert.ok(directHit, 'Direct hit must register');
+  assert.strictEqual(directHit.distance, 10);
+  assert.strictEqual(directHit.point.z, 10, 'Hit point Z must be on the struck face');
+  assert.deepStrictEqual(directHit.normal, { x: 0, y: 0, z: -1 }, 'Struck front face normal must point along -Z');
+});

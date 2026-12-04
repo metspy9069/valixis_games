@@ -6,8 +6,10 @@
 import * as THREE from 'three';
 import {
   buildCar, buildApc, buildLamp, buildDumpster, buildBarrier, buildTree,
+  buildTransformerBox, buildPropaneTank,
   glowSprite, PROP_GEO, PROP_MAT
 } from './models.js';
+import { createTransformerBox, createPropaneTank } from './hazards.js';
 
 export function makeRng(seed) {
   let a = seed >>> 0;
@@ -212,6 +214,15 @@ export function buildWorld(scene) {
   const spawnPoints = [];
   const updaters = [];
 
+  // Day 21: props that can be distance / shadow culled, and instanced sets
+  // whose instances can be collapsed when they are out of view.
+  const lodTargets = [];
+  const lodInstanced = [];
+  function trackProp(object, x, z, opts = {}) {
+    if (object) lodTargets.push(Object.assign({ object, x, z }, opts));
+    return object;
+  }
+
   scene.background = new THREE.Color(0x060c10);
   scene.fog = new THREE.FogExp2(0x081218, 0.016);
 
@@ -314,7 +325,7 @@ export function buildWorld(scene) {
 
   // ---------- colliders ----------
   function addCollider(x, z, w, d, h, opts = {}) {
-    colliders.push({
+    const col = {
       minX: x - w / 2,
       maxX: x + w / 2,
       minZ: z - d / 2,
@@ -323,7 +334,10 @@ export function buildWorld(scene) {
       material: opts.material || 'concrete',
       penetrable: !!opts.penetrable,
       penCost: opts.penCost !== undefined ? opts.penCost : (opts.penetrable ? 0.35 : 99),
-    });
+      active: opts.active !== undefined ? opts.active : true,
+    };
+    colliders.push(col);
+    return col;
   }
 
   // ---------- building facades by district ----------
@@ -358,12 +372,14 @@ export function buildWorld(scene) {
     b.position.set(x, h / 2, z);
     scene.add(b);
     addCollider(x, z, w, d, h);
+    trackProp(b, x, z, { radius: Math.max(w, d) * 0.5 });
 
     // Parapet roof rim
     const lipMat = new THREE.MeshStandardMaterial({ color: 0x161817, roughness: 0.95 });
     const lip = box(w + 0.6, 0.45, d + 0.6, lipMat);
     lip.position.set(x, h + 0.18, z);
     scene.add(lip);
+    trackProp(lip, x, z, { radius: Math.max(w + 0.6, d + 0.6) * 0.5 });
 
     // Setback top floor for highrises
     if (h > 18) {
@@ -607,6 +623,19 @@ export function buildWorld(scene) {
   beaconGlow.position.copy(beacon.position);
   scene.add(beaconGlow);
 
+  // Day 27: 3D Interactive Quartermaster Terminal with CRT scanline glow
+  const termBase = box(1.1, 1.15, 0.7, bunkerMat);
+  termBase.position.set(0, 0.58, -66.7);
+  scene.add(termBase);
+  const crtMat = new THREE.MeshStandardMaterial({
+    color: 0x0e2a1a, emissive: 0x3dff9a, emissiveIntensity: 1.6, roughness: 0.25, toneMapped: false,
+  });
+  const crtScreen = box(0.86, 0.52, 0.08, crtMat);
+  crtScreen.position.set(0, 1.38, -66.55);
+  crtScreen.rotation.x = -0.22;
+  scene.add(crtScreen);
+  addCollider(0, -66.7, 1.1, 0.7, 1.6);
+
   const beaconLight = new THREE.PointLight(0xff2b14, 20, 36, 2);
   beaconLight.position.copy(beacon.position);
   scene.add(beaconLight);
@@ -673,6 +702,7 @@ export function buildWorld(scene) {
       const lamp = buildLamp(side * -1);
       lamp.position.set(side * (ROAD_HALF_X + 1.2), 0, z);
       scene.add(lamp);
+      trackProp(lamp, lamp.position.x, z, { radius: 0.6 });
       addCollider(lamp.position.x, z, 0.4, 0.4, 6.4, { material: 'metal', penetrable: false });
       if (lampCount < 6) {
         const light = new THREE.PointLight(0xffb068, 22, 26, 2);
@@ -689,6 +719,7 @@ export function buildWorld(scene) {
       lamp.position.set(x, 0, z + 7.5);
       lamp.rotation.y = Math.PI / 2;
       scene.add(lamp);
+      trackProp(lamp, x, z + 7.5, { radius: 0.6 });
       addCollider(x, z + 7.5, 0.4, 0.4, 6.4, { material: 'metal', penetrable: false });
     }
   }
@@ -706,6 +737,7 @@ export function buildWorld(scene) {
     car.position.set(x, 0, z);
     car.rotation.y = rot;
     scene.add(car);
+    trackProp(car, x, z, { radius: 2.4 });
     const along = Math.abs(Math.sin(rot)) > 0.5;
     // Cars have thin sheet-metal panels & cabin glass that high-calibre rifles/LMGs can punch through
     addCollider(x, z, along ? 2.1 : 4.6, along ? 4.6 : 2.1, 1.6, { material: 'metal', penetrable: true, penCost: 0.62 });
@@ -721,6 +753,7 @@ export function buildWorld(scene) {
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
     const sc = new THREE.Vector3();
+    const positions = [];
 
     list.forEach(([x, y, z, sx, sy, sz, ry, w, d, h], i) => {
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry || 0);
@@ -733,22 +766,33 @@ export function buildWorld(scene) {
       sc.set(sx, sy, sz);
       m.compose(v, q, sc);
       mesh.setMatrixAt(i, m);
+      positions.push([x, z]);
       if (w && d && h) {
         addCollider(x, z, w, d, h, colliderOpts);
       }
     });
     mesh.instanceMatrix.needsUpdate = true;
     scene.add(mesh);
+    lodInstanced.push({ mesh, positions });
   }
 
-  // 1. Reflective Asphalt Puddles
+  // 1. Reflective Asphalt Puddles (Day 16: Electrifiable by downed power lines)
   const puddleSpots = [];
+  const puddles = [];
   const pRng = makeRng(1337);
   for (let i = 0; i < 48; i++) {
     const sx = STREETS_X[Math.floor(pRng() * STREETS_X.length)] + (pRng() - 0.5) * 7.5;
     const sz = (pRng() * 2 - 1) * (CITY - 12);
     const rad = 1.0 + pRng() * 1.5;
     puddleSpots.push([sx, 0.022, sz, rad, rad, 1, pRng() * Math.PI, 0, 0, 0]);
+    puddles.push({
+      id: `puddle_${i}`,
+      pos: new THREE.Vector3(sx, 0.022, sz),
+      radius: rad,
+      electrified: false,
+      electrifiedTimer: 0,
+      active: true,
+    });
   }
   makeInstanced(PROP_GEO.puddle, PROP_MAT.puddle, puddleSpots, true);
 
@@ -797,7 +841,7 @@ export function buildWorld(scene) {
   makeInstanced(PROP_GEO.crate, PROP_MAT.crate, crateSpots, false, { material: 'wood', penetrable: true, penCost: 0.32 });
   makeInstanced(PROP_GEO.milCrate, PROP_MAT.milCrate, milCrateSpots, false, { material: 'metal', penetrable: false });
 
-  // 5. Fuel & Biohazard Barrels
+  // 5. Fuel & Biohazard Barrels (Day 16: Dynamic collider reference for clean post-blast deactivation)
   const barrelSpots = [];
   const bioSpots = [];
   const barrels = [];
@@ -813,14 +857,56 @@ export function buildWorld(scene) {
     const s = 0.85 + propRng() * 0.35;
     if (propRng() > 0.35) {
       barrelSpots.push([x, 0.55 * s, z, s, s, s, propRng() * Math.PI, 0.8 * s, 0.8 * s, 1.1 * s]);
-      barrels.push({ id: `barrel_fuel_${i}`, type: 'fuel', pos: new THREE.Vector3(x, 0.55 * s, z), radius: 0.45 * s, hp: 25, active: true });
+      const col = addCollider(x, z, 0.8 * s, 0.8 * s, 1.1 * s, { material: 'metal', penetrable: false });
+      barrels.push({ id: `barrel_fuel_${i}`, type: 'fuel', pos: new THREE.Vector3(x, 0.55 * s, z), radius: 0.45 * s, hp: 25, active: true, collider: col });
     } else {
       bioSpots.push([x, 0.58 * s, z, s, s, s, propRng() * Math.PI, 0.84 * s, 0.84 * s, 1.15 * s]);
-      barrels.push({ id: `barrel_bio_${i}`, type: 'biohazard', pos: new THREE.Vector3(x, 0.58 * s, z), radius: 0.45 * s, hp: 25, active: true });
+      const col = addCollider(x, z, 0.84 * s, 0.84 * s, 1.15 * s, { material: 'metal', penetrable: false });
+      barrels.push({ id: `barrel_bio_${i}`, type: 'biohazard', pos: new THREE.Vector3(x, 0.58 * s, z), radius: 0.45 * s, hp: 25, active: true, collider: col });
     }
   }
-  makeInstanced(PROP_GEO.barrel, PROP_MAT.barrel, barrelSpots, false, { material: 'metal', penetrable: false });
-  makeInstanced(PROP_GEO.biohazardBarrel, PROP_MAT.biohazardBarrel, bioSpots, false, { material: 'metal', penetrable: false });
+  makeInstanced(PROP_GEO.barrel, PROP_MAT.barrel, barrelSpots, false);
+  makeInstanced(PROP_GEO.biohazardBarrel, PROP_MAT.biohazardBarrel, bioSpots, false);
+
+  // 6. Shootable Transformer Boxes & Downed Power Lines (Day 16)
+  const transformers = [];
+  const transformerSpots = [
+    [-14, 5.2, -40],
+    [14, 5.2, 40],
+    [-48, 5.2, 0],
+    [48, 5.2, 0],
+    [-14, 5.2, 68],
+    [14, 5.2, -68]
+  ];
+  for (const [tx, ty, tz] of transformerSpots) {
+    const tBox = createTransformerBox(new THREE.Vector3(tx, ty, tz));
+    const mesh = buildTransformerBox();
+    mesh.position.set(tx, ty, tz);
+    scene.add(mesh);
+    tBox.mesh = mesh;
+    const col = addCollider(tx, tz, 0.65, 0.65, ty + 0.8, { material: 'metal', penetrable: false });
+    tBox.collider = col;
+    transformers.push(tBox);
+  }
+
+  // 7. Throwable Propane Tanks (Day 16: Physics props pickable with [E] and shootable in midair)
+  const propaneTanks = [];
+  const propaneSpots = [
+    [-8.5, 0.32, -18],
+    [8.8, 0.32, 22],
+    [-22, 0.32, 8],
+    [24, 0.32, -32],
+    [-40, 0.32, 24],
+    [42, 0.32, -14],
+  ];
+  for (const [px, py, pz] of propaneSpots) {
+    const tank = createPropaneTank(new THREE.Vector3(px, py, pz));
+    const mesh = buildPropaneTank();
+    mesh.position.set(px, py, pz);
+    scene.add(mesh);
+    tank.mesh = mesh;
+    propaneTanks.push(tank);
+  }
 
   // 6. Dumpsters
   for (const [x, z] of [
@@ -832,6 +918,7 @@ export function buildWorld(scene) {
     d.position.set(x, CURB, z);
     d.rotation.y = rng() * 0.4;
     scene.add(d);
+    trackProp(d, x, z, { radius: 1.6 });
     addCollider(x, z, 2.4, 1.5, 1.5, { material: 'metal', penetrable: false });
   }
 
@@ -845,6 +932,7 @@ export function buildWorld(scene) {
     const tree = buildTree(rng);
     tree.position.set(x, CURB, z);
     scene.add(tree);
+    trackProp(tree, x, z, { radius: 1.4 });
     addCollider(x, z, 0.9, 0.9, 4, { material: 'wood', penetrable: true, penCost: 0.42 });
   }
 
@@ -922,10 +1010,16 @@ export function buildWorld(scene) {
 
   return {
     colliders,
+    lodTargets,
+    lodInstanced,
     barrels,
+    puddles,
+    transformers,
+    propaneTanks,
     spawnPoints,
     addDecal,
     moon,
+    lampLights,
     bounds: CITY - 3,
     navExtent: CITY + 6,
     navRadius: CITY - 1,
@@ -933,10 +1027,13 @@ export function buildWorld(scene) {
     get blackout() { return blackout; },
     setBlackout(on) {
       blackout = !!on;
-      hemi.intensity = on ? 0.4 : 1.8;
-      ambient.intensity = on ? 0.22 : 1.1;
-      if (scene.fog) scene.fog.density = on ? 0.044 : 0.016;
-      moon.intensity = on ? 1.1 : 2.5;
+      hemi.intensity = on ? 0.22 : 1.8;
+      ambient.intensity = on ? 0.14 : 1.1;
+      if (scene.fog) scene.fog.density = on ? 0.025 : 0.016;
+      moon.intensity = on ? 0.55 : 2.5;
+      for (const light of lampLights) {
+        light.intensity = on ? 0 : 22;
+      }
     },
     setShadowFocus(x, z) {
       moon.position.set(x - 36, 56, z + 28);
@@ -950,7 +1047,10 @@ export function buildWorld(scene) {
 export function resolveCircle(colliders, pos, radius) {
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
+    if (c.active !== undefined && !c.active) continue;
     if (c.height !== undefined && c.height < 0.4) continue;
+    // Day 20 Bug Fix 1: Elevated platforms/catwalks/roofs allow standing on top without horizontal push-out
+    if (pos.y !== undefined && c.height !== undefined && pos.y >= c.height - 0.15) continue;
     const nearestX = Math.max(c.minX, Math.min(pos.x, c.maxX));
     const nearestZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
     const dx = pos.x - nearestX;

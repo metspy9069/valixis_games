@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game,BIOMES} from '../src/rebuild/game.js';
 import {HEROES,MONSTERS,BOSSES,upgradeOffers,branchEffect,ASCENDED_WEAPONS,REGIONS} from '../src/rebuild/roster.js';
-import {readProgress,saveProgress,buyArmory,buyMastery,KEY,LEGACY_KEY,COLORBLIND_MODES,DEFAULT_KEYBINDS,saveProgressIndexedDB,readProgressIndexedDB} from '../src/rebuild/progress.js';
+import {readProgress,saveProgress,buyArmory,buyMastery,KEY,LEGACY_KEY,COLORBLIND_MODES,QUALITY_MODES,DEFAULT_KEYBINDS,saveProgressIndexedDB,readProgressIndexedDB} from '../src/rebuild/progress.js';
+import {Tutorial,TUTORIAL_STEPS} from '../src/rebuild/tutorial.js';
 import fs from 'node:fs';
 import {solid,clearLine,collide,Navigation,FLOORS} from '../src/rebuild/dungeon.js';
 import {DungeonView} from '../src/rebuild/dungeon-view.js';
@@ -1719,18 +1720,18 @@ test('Day 15: Bellkeeper — Doomsday Chime 8.5m Resonant Wave & Delayed Harmoni
   assert(e.recover > 0.5, 'Enemy staggered and poise ruptured by secondary shockwave');
 });
 
-test('Day 16: Mastery Rank 4 Progression & Gold Cost Scaling (1500g)', () => {
+test('Day 16: Mastery Rank 4 Progression & Gold Cost Scaling (1100g)', () => {
   const p = readProgress({getItem: () => null, setItem: () => {}});
   p.gold = 10000;
   assert.equal(MASTERY_COSTS.length, 4);
-  assert.equal(MASTERY_COSTS[3], 1500);
+  assert.equal(MASTERY_COSTS[3], 1100);
 
   // Buy rank 1 to 4
   assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 1);
   assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 2);
   assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 3);
   assert(buyMastery(p, 'cinder')); assert.equal(p.mastery.cinder, 4);
-  assert.equal(p.gold, 10000 - (250 + 500 + 900 + 1500));
+  assert.equal(p.gold, 10000 - (180 + 380 + 650 + 1100));
 
   // Rank 4 is max cap
   assert(!buyMastery(p, 'cinder'), 'Cannot exceed Rank 4 mastery');
@@ -2861,7 +2862,7 @@ test('Day 24: Milestone Gate 4 — Full Automated Playthrough from Biome 1 Ashen
 });
 
 test('Day 25: Atmospheric Weather Profiles Defined for All 4 Biomes', () => {
-  assert.equal(WEATHER_PARTICLE_COUNT, 160, 'GPU InstancedMesh uses 160 pooled particles');
+  assert.equal(WEATHER_PARTICLE_COUNT, 96, 'GPU InstancedMesh uses 96 pooled particles');
   assert.equal(WEATHER_PROFILES.length, 4, 'All 4 biomes have distinct weather profiles');
 
   assert.equal(WEATHER_PROFILES[0].name, 'Ashen Cathedral');
@@ -2956,4 +2957,51 @@ test('Day 29: Memory Leak Hardening — Bounded Events, Effects, Corpses & 10-As
   assert(g.kills >= 1000, 'Processed 1,000+ enemy kills cleanly');
   assert(g.corpses.length <= 60, 'Corpses array strictly capped at 60');
   assert(g.loot.length <= 165, 'Loot array remains bounded by compaction');
+});
+
+test('Interactive Tutorial: action-gated 4-step progression, skip, and quality persistence', () => {
+  const store = new Map();
+  const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const p = readProgress(storage);
+  assert.equal(p.tutorialDone, false);
+  assert.equal(p.quality, 'auto');
+  assert(QUALITY_MODES.performance && QUALITY_MODES.high);
+  p.tutorialDone = true;
+  p.quality = 'performance';
+  saveProgress(p, storage);
+  const reloaded = readProgress(storage);
+  assert.equal(reloaded.tutorialDone, true);
+  assert.equal(reloaded.quality, 'performance');
+
+  const tut = new Tutorial(true);
+  assert.equal(tut.current().id, TUTORIAL_STEPS[0].id);
+  const g = new Game({ seed: 77 });
+  tut.update(g);
+  g.player.x += 5;
+  const adv1 = tut.update(g);
+  assert.equal(adv1.event, 'advance');
+  assert.equal(tut.current().id, 'level');
+
+  g.player.level = 2;
+  const adv2 = tut.update(g);
+  assert.equal(adv2.event, 'advance');
+  assert.equal(tut.current().id, 'combat');
+
+  tut.recordAction('skill');
+  tut.recordAction('dash');
+  const adv3 = tut.update(g);
+  assert.equal(adv3.event, 'advance');
+  assert.equal(tut.current().id, 'mastery');
+
+  tut.recordAction('shop');
+  const done = tut.update(g);
+  assert.equal(done.event, 'complete');
+  assert.equal(done.reward, 50);
+  assert.equal(tut.current(), null);
+
+  tut.reset(true);
+  assert.equal(tut.current().index, 1);
+  tut.skip();
+  assert.equal(tut.skipped, true);
+  assert.equal(tut.current(), null);
 });

@@ -26,6 +26,14 @@ export class Input {
   constructor(action, keybinds = {}) {
     this.keybinds = { dash: ' ', skill0: 'q', skill1: 'e', ultimate: 'r', shop: 'b', ...keybinds };
     this.listeningForBind = false;
+    this.mouseAimEnabled = false;
+    window.addEventListener("pointermove", (e) => {
+      if (!this.mouseAimEnabled) return;
+      const dx = e.clientX - window.innerWidth / 2;
+      const dz = e.clientY - window.innerHeight / 2;
+      const len = Math.hypot(dx, dz);
+      if (len > 12) this.aimVector = { x: dx / len, z: dz / len };
+    });
     this.keys = new Set();
     this.touch = { x: 0, z: 0 };
     this.gamepadVector = { x: 0, z: 0 };
@@ -298,6 +306,7 @@ export class Input {
     }
   }
 
+  setMouseAim(enabled) { this.mouseAimEnabled = !!enabled; if (!enabled) this.aimVector = null; }
   setKeybinds(kb = {}) {
     this.keybinds = { dash: ' ', skill0: 'q', skill1: 'e', ultimate: 'r', shop: 'b', ...kb };
   }

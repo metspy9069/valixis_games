@@ -9,7 +9,7 @@ export const TELEGRAPH_PALETTES={
  deuteranopia:{primary:0x3b82f6,accent:0xfde047},
  tritanopia:{primary:0xf43f5e,accent:0x2dd4bf}
 };
-export const WEATHER_PARTICLE_COUNT=160;
+export const WEATHER_PARTICLE_COUNT=96;
 export const WEATHER_PROFILES=[
  {name:'Ashen Cathedral',colors:[0x9ca3af,0xff6b2b,0xfbbf24],fallSpeed:-1.1,riseFraction:0.38,sway:1.6,scale:[1.0,1.0,1.0],opacity:0.75},
  {name:'Drowned Catacombs',colors:[0x7dd3fc,0x94a3b8,0x2dd4bf],fallSpeed:6.8,riseFraction:0.15,sway:0.55,scale:[0.45,2.8,0.45],opacity:0.62},
@@ -32,7 +32,7 @@ export class Scene{
   this.slowFrameStreak=0;
   this.fastFrameStreak=0;
   this.renderer.setPixelRatio(this.currentDpr);this.renderer.shadowMap.enabled=!this.mobile;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
-  this.frameAverage=1/60;this.qualitySamples=0;this.scene=new T.Scene();this.scene.background=new T.Color(0x080b0d);this.scene.fog=new T.FogExp2(0x080b0d,.018);this.camera=new T.OrthographicCamera();
+  this.frameAverage=1/60;this.qualitySamples=0;this.qualityMode='auto';this._batchGroups=new Map();this._sparkPool=[];this.scene=new T.Scene();this.scene.background=new T.Color(0x080b0d);this.scene.fog=new T.FogExp2(0x080b0d,.018);this.camera=new T.OrthographicCamera();
   this.scene.add(new T.HemisphereLight(0xc4d2cf,0x24201e,1.85));this.sun=new T.DirectionalLight(0xd8d4c3,2);this.sun.position.set(-12,28,10);this.sun.castShadow=!this.mobile;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26});this.scene.add(this.sun,this.sun.target);
   this.geo={
    box:new T.BoxGeometry(1,1,1),
@@ -134,7 +134,21 @@ export class Scene{
   return this.currentDpr;
  }
  getDpr(){return this.currentDpr;}
- updateDrs(frame){
+ setQuality(mode='auto'){
+  this.qualityMode=mode;
+  if(mode==='performance'){
+   this.reducedQuality=true;this.renderer.shadowMap.enabled=false;this.maxDpr=1.0;this.minDpr=0.75;
+   if(this.currentDpr>1.0){this.currentDpr=1.0;this.renderer.setPixelRatio(1.0);}
+  }else if(mode==='high'){
+   this.reducedQuality=false;this.renderer.shadowMap.enabled=!this.mobile;
+   this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.0:1.5);
+   this.minDpr=this.mobile?0.85:1.0;this.stepDpr(0.5);
+  }else{
+   this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.0:1.25);
+   this.minDpr=this.mobile?0.75:0.9;this.reducedQuality=false;this.renderer.shadowMap.enabled=!this.mobile;this.qualitySamples=0;
+  }
+ }
+ updateDrs(frame){if(this.qualityMode==='performance'||this.qualityMode==='high')return this.currentDpr;
   if(frame>0.0185){
    this.slowFrameStreak=(this.slowFrameStreak||0)+1;
    this.fastFrameStreak=0;
@@ -733,34 +747,46 @@ export class Scene{
   }
  }
  batch(){
-  const groups=new Map(),roots=[this.hero,...this.objects.values()].filter(Boolean),lodDistance=roots.length>55?5.5:11;
+  const groups=this._batchGroups;
+  for(const g of groups.values())g.matrices.length=0;
+  const roots=[this.hero,...this.objects.values()].filter(Boolean),lodDistance=roots.length>55?5.5:11;
+  const hx=this.hero?.position?.x||0,hz=this.hero?.position?.z||0;
   for(const root of roots){
    root.updateMatrixWorld(true);
-   const hx=this.hero?.position?.x||0,hz=this.hero?.position?.z||0;
    const rx=root?.position?.x||0,rz=root?.position?.z||0;
    const distance=root===this.hero?0:Math.hypot(rx-hx,rz-hz);
    const far=this.reducedQuality&&distance>lodDistance&&root.userData?.spec;
    const farMaterial=far?this.mat(root.userData.spec.boss?0x8a7559:0x62685c,'cloth'):null;
-   root.traverse(o=>{
-    if(!o.isMesh||!o.visible||(far&&o.userData.detail))return;
+   let cache=root.userData._meshCache;
+   if(!cache){
+    cache=[];
+    root.traverse(o=>{if(o.isMesh)cache.push(o);});
+    root.userData._meshCache=cache;
+   }
+   for(let idx=0;idx<cache.length;idx++){
+    const o=cache[idx];
+    if(!o.visible||(far&&o.userData.detail))continue;
     const material=farMaterial||o.material,shadow=this.reducedQuality?false:o.castShadow;
-    const key=`${o.geometry.uuid}/${material.uuid}/${shadow}`;
-    const group=groups.get(key)||{geometry:o.geometry,material,shadow,matrices:[]};
-    group.matrices.push(o.matrixWorld);groups.set(key,group);
-   });
+    const key=`${o.geometry.uuid}/${material.uuid}/${shadow?1:0}`;
+    let group=groups.get(key);
+    if(!group){group={geometry:o.geometry,material,shadow,matrices:[]};groups.set(key,group);}
+    group.matrices.push(o.matrixWorld);
+   }
   }
   for(const[key,g]of groups){
+   const len=g.matrices.length;if(!len)continue;
    let mesh=this.batches.get(key);
-   if(!mesh||mesh.instanceMatrix.count<g.matrices.length){
+   if(!mesh||mesh.instanceMatrix.count<len){
     if(mesh){this.scene.remove(mesh);mesh.dispose();}
-    mesh=new T.InstancedMesh(g.geometry,g.material,2**Math.ceil(Math.log2(Math.max(1,g.matrices.length))));
+    mesh=new T.InstancedMesh(g.geometry,g.material,2**Math.ceil(Math.log2(Math.max(1,len))));
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=g.shadow;mesh.receiveShadow=true;
     this.batches.set(key,mesh);this.scene.add(mesh);
    }
-   mesh.count=g.matrices.length;g.matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
+   mesh.count=len;
+   for(let i=0;i<len;i++)mesh.setMatrixAt(i,g.matrices[i]);
    mesh.instanceMatrix.needsUpdate=true;
   }
-  for(const[key,mesh]of this.batches)if(!groups.has(key))mesh.count=0;
+  for(const[key,mesh]of this.batches){const g=groups.get(key);if(!g||!g.matrices.length)mesh.count=0;}
  }
  projectile(kind,color,enemy=false){
   const group=new T.Group();let mesh;
@@ -799,7 +825,7 @@ export class Scene{
    const frame=Math.min(.1,clock-this.lastClock);
    this.frameAverage=this.frameAverage*.97+frame*.03;
    this.updateDrs(frame);
-   if(++this.qualitySamples>90&&this.frameAverage>.019&&!this.reducedQuality){
+   if(this.qualityMode==='auto'&&++this.qualitySamples>25&&this.frameAverage>.0175&&!this.reducedQuality){
     this.renderer.shadowMap.enabled=false;this.reducedQuality=true;
    }
   }
@@ -829,6 +855,7 @@ export class Scene{
   this.dungeon.update(p,clock,biome,low,bossActive,bossPhase);
 
   if(this.lastHero!==active){this.hero=this.character(active);this.lastHero=active;}
+  if(this.hero)this.hero.visible=!!game;
   const display=game?p:{...p,x:innerWidth<700?.25:5.1};
   this.animate(this.hero,display,clock,low,{dead:game?.state==='dead',showcase:!game,ranks:game?.player?.ranks,ascendedWeapon:game?.player?.ascendedWeapon,mastery:game?.player?.mastery});
 
@@ -1183,14 +1210,14 @@ export class Scene{
    });
    if(!low&&f.kind!=='warning')for(let i=0;i<(f.kind==='ultimate'?10:5);i++){
     const a=i*2.399+f.id;
-    sync(`spark:${f.id}:${i}`,()=>new T.Mesh(this.geo.orb,this.mat(f.color,'glass',true)),o=>{
+    sync(`spark:${f.id}:${i}`,()=>this._sparkPool.pop()||new T.Mesh(this.geo.orb,this.mat(f.color,'glass',true)),o=>{o.material=this.mat(f.color,'glass',true);
      o.position.set(f.x+Math.sin(a)*t*f.radius,.35+Math.sin(t*Math.PI)*(i%3+1)*.3,f.z+Math.cos(a)*t*f.radius);
      o.scale.setScalar(.7*(1-t));
     });
    }
   }
   for(const[id,o]of this.objects)if(!seen.has(id)){
-   this.objects.delete(id);if(o.traverse)o.traverse(c=>{if(c.material?.transparent&&!c.material.userData?.shared)c.material.dispose();});else if(o.material?.transparent&&!o.material.userData?.shared)o.material.dispose();
+   this.objects.delete(id);if(typeof id==='string'&&id.startsWith('spark:')&&this._sparkPool.length<48){this._sparkPool.push(o);continue;}if(o.traverse)o.traverse(c=>{if(c.material?.transparent&&!c.material.userData?.shared)c.material.dispose();});else if(o.material?.transparent&&!o.material.userData?.shared)o.material.dispose();
   }
   this.updateWeather(biome,clock,cameraX,cameraZ,low);
   this.batch();

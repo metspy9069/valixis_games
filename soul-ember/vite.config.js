@@ -8,6 +8,7 @@ export default defineConfig({
     assetsDir: "assets",
     sourcemap: true,
     minify: "terser",
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: (id) => (id.includes("/three/") ? "three" : undefined),

@@ -16,8 +16,8 @@ export const ARMORY={
  focus:{name:'Runic Focus',desc:'+5% active-skill recovery per rank.',max:5},
  fortune:{name:'Gilded Ember',desc:'+8% gold-drop chance per rank.',max:5},
 };
-export const ARMORY_COSTS=[75,150,300,500,800];
-export const MASTERY_COSTS=[250,500,900,1500];
+export const ARMORY_COSTS=[60,130,240,400,650];
+export const MASTERY_COSTS=[180,380,650,1100];
 
 export const MASTERY_PERKS={
  cinder:{name:'Ascended Ignition',desc:'Permanent Ignition Mote aura.'},

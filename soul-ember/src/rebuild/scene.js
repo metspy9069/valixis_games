@@ -857,6 +857,7 @@ export class Scene{
 
   if(this.lastHero!==active){this.hero=this.character(active);this.lastHero=active;}
   if(this.hero)this.hero.visible=!!game;
+  if(game&&this.hero){sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.position.set(p.x,.06,p.z);o.scale.setScalar(.82+Math.sin(clock*5)*.05);});}
   const display=game?p:{...p,x:innerWidth<700?.25:5.1};
   this.animate(this.hero,display,clock,low,{dead:game?.state==='dead',showcase:!game,ranks:game?.player?.ranks,ascendedWeapon:game?.player?.ascendedWeapon,mastery:game?.player?.mastery});
 

@@ -830,13 +830,16 @@ this.emit('damage',{amount:actual,x:e.x,z:e.z,source,crit:actual>=20||source==='
   else if(id==='abbot-censers'){for(let i=0;i<2+e.phase;i++)this.enemyZone(x+Math.sin(i*2.4)*2.4,z+Math.cos(i*2.4)*2.4,1.7,3.6,.65,'burn');}
   else if(id==='abbot-flame-wall'){for(let i=-3;i<=3;i++)this.enemyZone(p.x+Math.cos(a)*i*1.7,p.z-Math.sin(a)*i*1.7,1.05,3,.85,'flame');}
   else if(id==='abbot-summon'){for(let i=0;i<Math.min(3,e.phase);i++)if(this.enemies.length<72)this.spawn('censer',{x:e.x+(i-1)*1.4,z:e.z+2});}
+  else if(id==='abbot-cross-pyre'){const baseA=e.age*0.5;for(let arm=0;arm<4;arm++){const ang=baseA+arm*Math.PI/2;for(let s=1;s<=3;s++)this.enemyZone(e.x+Math.sin(ang)*s*2.2,e.z+Math.cos(ang)*s*2.2,1.15,2.8,.65,'flame');}this.effect(e.x,e.z,0xff6b2b,4.8,'pulse',.55);this.emit('bossSpecial',{name:MONSTERS[e.type].name,title:'Sacred Censer Pyre'});e.recover=.55;}
   else if(id==='warden-sweep'){this.enemyMelee(e,5.2,27,'anchor');}
   else if(id==='warden-tides'){for(let i=-2;i<=2;i++)this.shoot(a+i*.2,19,9,1,true,e,{kind:'tide'});}
   else if(id==='warden-chain'){this.shoot(a,22,15,1,true,e,{kind:'chain'});if(dist(e,p)<8){p.x-=Math.sin(a)*1.8;p.z-=Math.cos(a)*1.8;collide(p,.45);}}
   else if(id==='warden-whirlpool'){this.enemyZone(x,z,3.6,4,.9,'whirlpool');}
+  else if(id==='warden-anchor-slam'){this.enemyZone(x,z,4.2,2.4,.2,'collapse');if(dist({x,z},p)<4.2)this.hurt(26*(this.threat||1));for(let i=0;i<6;i++)this.shoot(i*Math.PI/3,18,10,1,true,{x,z},{kind:'tide'});this.trauma=Math.min(1.2,(this.trauma||0)+.35);this.effect(x,z,0x22eedd,4.5,'impact',.5);this.emit('bossSpecial',{name:MONSTERS[e.type].name,title:'Abyssal Anchor Slam'});e.recover=.65;}
   else if(id==='regent-root-lines'){for(let i=-2;i<=2;i++)this.shoot(a+i*.18,20,8,1,true,e,{kind:'root'});}
   else if(id==='regent-seeds'){for(let i=0;i<3+e.phase;i++)this.enemyZone(x+Math.sin(i*2)*3,z+Math.cos(i*2)*3,1.4,4,1.2,'seed');}
   else if(id==='regent-maze'){for(let i=0;i<8;i++){const angle=i*Math.PI/4;this.enemyZone(p.x+Math.sin(angle)*5,p.z+Math.cos(angle)*5,1.5,4,1,'thorn');}}
+  else if(id==='regent-briar-snare'){const gap=Math.floor(this.rng()*7);for(let i=0;i<7;i++){if(i===gap)continue;const ang=i*(Math.PI*2/7);this.enemyZone(p.x+Math.sin(ang)*4.2,p.z+Math.cos(ang)*4.2,1.35,3.5,.85,'thorn');}this.effect(p.x,p.z,0x84cc16,4.2,'wave',.5);this.emit('bossSpecial',{name:MONSTERS[e.type].name,title:'Living Briar Prison'});e.recover=.55;}
   else if(id==='regent-brood'){for(let i=0;i<e.phase;i++)if(this.enemies.length<72)this.spawn(i%2?'stalker':'thornling',{x:e.x+i-1,z:e.z+2});}
   else if(id==='regent-collapse'){for(let i=0;i<6;i++){const angle=i*Math.PI/3;this.enemyZone(p.x+Math.sin(angle)*(2+i%2*3),p.z+Math.cos(angle)*(2+i%2*3),1.8,3,.75,'collapse');}}
    else if(id==='malakor-solar-flares'){

@@ -3005,3 +3005,25 @@ test('Interactive Tutorial: action-gated 4-step progression, skip, and quality p
   assert.equal(tut.skipped, true);
   assert.equal(tut.current(), null);
 });
+
+test('Special Boss Fights: Abbot, Warden, and Regent phase-2/3 signature attacks & telegraphs', () => {
+  for (const [bossType, atkId, expectedTitle] of [
+    ['abbot', 'abbot-cross-pyre', 'Sacred Censer Pyre'],
+    ['warden', 'warden-anchor-slam', 'Abyssal Anchor Slam'],
+    ['regent', 'regent-briar-snare', 'Living Briar Prison']
+  ]) {
+    const g = new Game({ seed: 99 });
+    const boss = g.spawn(bossType, { x: 4, z: 4 });
+    boss.phase = 2;
+    boss.attackId = atkId;
+    boss.aim = 0;
+    boss.aimX = g.player.x;
+    boss.aimZ = g.player.z;
+    g.enemyAttack(boss);
+    const ev = g.events.find(e => e.type === 'bossSpecial' && e.title === expectedTitle);
+    assert(ev, `${bossType} emits bossSpecial: ${expectedTitle}`);
+    assert(g.zones.length > 0 || g.bolts.length > 0, `${atkId} spawns hazards or projectiles`);
+    const atkDef = BOSS_ATTACKS[bossType][2].find(a => a.id === atkId);
+    assert(atkDef && atkDef.windup >= 0.75, `${atkId} has accessible telegraph windup >= 0.75s`);
+  }
+});

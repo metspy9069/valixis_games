@@ -857,7 +857,6 @@ export class Scene{
 
   if(this.lastHero!==active){this.hero=this.character(active);this.lastHero=active;}
   if(this.hero)this.hero.visible=!!game;
-  if(game&&this.hero){sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.position.set(p.x,.06,p.z);o.scale.setScalar(.82+Math.sin(clock*5)*.05);o.rotation.z=clock*1.4;});sync('hero-pointer',()=>{const g=new T.Group(),tip=new T.Mesh(this.geo.cone,this.mat(0xffe277,'glass',true));tip.rotation.x=Math.PI/2;tip.scale.set(.26,.34,.26);g.add(tip);return g;},o=>{const ang=Math.atan2(p.dx||0,p.dz||1);o.position.set(p.x+Math.sin(ang)*1.08,.12,p.z+Math.cos(ang)*1.08);o.rotation.set(0,ang,clock*4.5);});}
   const display=game?p:{...p,x:innerWidth<700?.25:5.1};
   this.animate(this.hero,display,clock,low,{dead:game?.state==='dead',showcase:!game,ranks:game?.player?.ranks,ascendedWeapon:game?.player?.ascendedWeapon,mastery:game?.player?.mastery});
 
@@ -922,6 +921,7 @@ export class Scene{
 
   // Sync Entities, Corpses, Projectiles, Drops and Zones
   const seen=new Set(),sync=(id,create,update)=>{seen.add(id);let obj=this.objects.get(id);if(!obj){obj=create();this.objects.set(id,obj);}update(obj);};
+  if(game&&this.hero){sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.position.set(p.x,.06,p.z);o.scale.setScalar(.82+Math.sin(clock*5)*.05);o.rotation.z=clock*1.4;});sync('hero-pointer',()=>{const g=new T.Group(),tip=new T.Mesh(this.geo.cone,this.mat(0xffe277,'glass',true));tip.rotation.x=Math.PI/2;tip.scale.set(.26,.34,.26);g.add(tip);return g;},o=>{const ang=Math.atan2(p.dx||0,p.dz||1);o.position.set(p.x+Math.sin(ang)*1.08,.12,p.z+Math.cos(ang)*1.08);o.rotation.set(0,ang,clock*4.5);});}
   for(const e of game?.enemies||[]){
    if(Math.hypot(e.x-p.x,e.z-p.z)>36)continue;
    sync(e.id,()=>this.character(e.type),o=>this.animate(o,e,clock,low));

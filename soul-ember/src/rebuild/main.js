@@ -1,7 +1,7 @@
 import './style.css';
 import {Game,BIOMES} from './game.js';
 import {HEROES,MONSTERS,branchEffect,VERSION} from './roster.js';
-import {ACTIVE_SKILLS,ARMORY,ARMORY_COSTS,MASTERY_COSTS,MASTERY_PERKS,RELICS,RITES,ASCENSIONS,CHALLENGE_MODIFIERS,getWeeklyChallenge} from './content.js';
+import {ACTIVE_SKILLS,ARMORY,ARMORY_COSTS,MASTERY_COSTS,MASTERY_PERKS,RELICS,RELIC_SETS,RITES,ASCENSIONS,CHALLENGE_MODIFIERS,getWeeklyChallenge} from './content.js';
 import {Scene} from './scene.js';
 import {Input} from './input.js';
 import {readProgress,saveProgress,buyArmory,buyMastery,COLORBLIND_MODES,QUALITY_MODES,DEFAULT_KEYBINDS} from './progress.js';

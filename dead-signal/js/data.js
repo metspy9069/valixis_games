@@ -135,21 +135,21 @@ export const TYPES = {
 export const BOSSES = [
   {
     id: 'gatekeeper', name: 'GATEKEEPER', base: 'brute',
-    hpMul: 2.3, dmgMul: 1.2, scaleMul: 1.3, speedMul: 1, scoreMul: 8,
-    line: 'It does not flinch. Keep moving.',
+    hpMul: 4.5, dmgMul: 1.85, scaleMul: 1.35, speedMul: 1.12, scoreMul: 10,
+    line: 'It does not flinch. Upgrade and aim for its spine.',
     // Signature move: both arms overhead, then the ground answers.
     ability: 'slam',
   },
   {
     id: 'howler', name: 'THE HOWLER', base: 'runner',
-    hpMul: 13, dmgMul: 1.15, scaleMul: 1.18, speedMul: 0.6, scoreMul: 9,
+    hpMul: 38, dmgMul: 5.2, scaleMul: 1.22, speedMul: 0.72, scoreMul: 12,
     line: 'Fast. Loud. It closes before you can reload.',
     // Signature move: a committed, telegraphed straight-line charge.
     ability: 'charge',
   },
   {
     id: 'butcher', name: 'THE BUTCHER', base: 'brute',
-    hpMul: 4.4, dmgMul: 1.7, scaleMul: 1.55, speedMul: 0.9, scoreMul: 12,
+    hpMul: 9.5, dmgMul: 2.35, scaleMul: 1.6, speedMul: 1.02, scoreMul: 15,
     line: 'Every swing is a two-hit kill. Do not let it reach you.',
     // Signature move: a wide, slow cleave that covers the dodging lane.
     ability: 'cleave',
@@ -160,8 +160,8 @@ export const BOSSES = [
 export function bossFor(wave) {
   const cycle = Math.max(0, Math.floor((wave - 3) / 9));
   const boss = BOSSES[Math.floor(Math.max(0, wave - 3) / 3) % BOSSES.length];
-  const tier = 1 + cycle * 0.28;
-  return { ...boss, hpMul: boss.hpMul * tier, dmgMul: boss.dmgMul * (1 + cycle * 0.12) };
+  const tier = 1 + cycle * 0.45;
+  return { ...boss, hpMul: boss.hpMul * tier, dmgMul: boss.dmgMul * (1 + cycle * 0.2) };
 }
 
 /** Seconds between bites from a single zombie (windup + recovery). */

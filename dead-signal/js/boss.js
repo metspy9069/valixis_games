@@ -76,7 +76,7 @@ export function createRockProjectile({
   id = Math.random().toString(36).slice(2),
   from,
   target,
-  damage = 38,
+  damage = 48,
   aoeRadius = 3.2,
   speed = 22.0,
   gravity = 14.0,
@@ -378,7 +378,7 @@ export const BUTCHER_CONFIG = {
   hookSpeed: 28.0,          // 28 m/s chain projectile flight speed
   hookPullSpeed: 22.0,      // 22 m/s player yank speed
   hookRadius: 0.65,         // 0.65m hook grab radius
-  hookDamage: 25,           // 25 damage on hook snag
+  hookDamage: 35,           // 35 damage on hook snag
   hookCooldown: 7.5,        // 7.5s meat hook cooldown
 };
 

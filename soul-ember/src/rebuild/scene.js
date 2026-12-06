@@ -917,12 +917,12 @@ export class Scene{
   this.sun.target.position.set(cameraX,0,cameraZ);
   const heroColor=spec.primary;
   this.light.color.setHex(bossActive?([0xff5522,0x22ddcc,0x66ff44,0xc084fc][biome]||0xc084fc):(game?(biome===3?0xa78bfa:heroColor):0xffc98a));
-  this.light.intensity=bossActive?48:(game?32:220);
+  this.light.intensity=(bossActive?48:(game?32:220))*(low?1:1+Math.sin(clock*11)*0.05);
   this.light.position.set(display.x,game?3:4.5,display.z+(game?3:5));
 
   // Sync Entities, Corpses, Projectiles, Drops and Zones
   const seen=this._seenSet;seen.clear();const sync=(id,create,update)=>{seen.add(id);let obj=this.objects.get(id);if(!obj){obj=create();this.objects.set(id,obj);}update(obj);};
-  if(game&&this.hero){sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.position.set(p.x,.06,p.z);o.scale.setScalar(.82+Math.sin(clock*5)*.05);o.rotation.z=clock*1.4;});sync('hero-pointer',()=>{const g=new T.Group(),tip=new T.Mesh(this.geo.cone,this.mat(0xffe277,'glass',true));tip.rotation.x=Math.PI/2;tip.scale.set(.26,.34,.26);g.add(tip);return g;},o=>{const ang=Math.atan2(p.dx||0,p.dz||1);o.position.set(p.x+Math.sin(ang)*1.08,.12,p.z+Math.cos(ang)*1.08);o.rotation.set(0,ang,clock*4.5);});}
+  if(game&&this.hero){const asc=!!game?.player?.ascendedWeapon;sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(asc?0x38bdf8:0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.material=this.mat(asc?0x38bdf8:0xffd700,'glass',true);o.position.set(p.x,.06,p.z);o.scale.setScalar((asc?.96:.82)+Math.sin(clock*5)*.05);o.rotation.z=clock*(asc?2.4:1.4);});sync('hero-pointer',()=>{const g=new T.Group(),tip=new T.Mesh(this.geo.cone,this.mat(asc?0x7dd3fc:0xffe277,'glass',true));tip.rotation.x=Math.PI/2;tip.scale.set(.26,.34,.26);g.add(tip);return g;},o=>{const ang=Math.atan2(p.dx||0,p.dz||1);o.position.set(p.x+Math.sin(ang)*(asc?1.2:1.08),.12,p.z+Math.cos(ang)*(asc?1.2:1.08));o.rotation.set(0,ang,clock*4.5);});}
   for(const e of game?.enemies||[]){
    if(Math.hypot(e.x-p.x,e.z-p.z)>36)continue;
    sync(e.id,()=>this.character(e.type),o=>this.animate(o,e,clock,low));

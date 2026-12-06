@@ -147,7 +147,13 @@ import {
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  stencil: false,
+  preserveDrawingBuffer: false,
+});
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -157,11 +163,25 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.38;
 renderer.autoClear = false;
 
-// Quality tiers tuned for high FPS across desktop and mobile GPUs.
+let contextLost = false;
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  contextLost = true;
+  if (game && game.running && !game.paused) pauseGame();
+  showHint('GRAPHICS CONTEXT PAUSED — RECOVERING...', 3000);
+}, false);
+canvas.addEventListener('webglcontextrestored', () => {
+  contextLost = false;
+  applyQuality();
+  renderer.shadowMap.needsUpdate = true;
+  showHint('GRAPHICS CONTEXT RESTORED', 1800);
+}, false);
+
+// Quality tiers tuned for crisp high-DPI rendering and steady 60+ FPS.
 const QUALITY_TIERS = [
   { name: 'low', ratio: 1.0, shadow: 512, grade: false },
-  { name: 'medium', ratio: 1.0, shadow: 1024, grade: false },
-  { name: 'high', ratio: 1.25, shadow: 1024, grade: true },
+  { name: 'medium', ratio: 1.5, shadow: 1024, grade: false },
+  { name: 'high', ratio: 2.0, shadow: 2048, grade: true },
 ];
 let qualityTier = 2;
 
@@ -251,11 +271,16 @@ const photoTarget = new THREE.WebGLRenderTarget(1, 1, {
 });
 photoTarget.depthTexture = new THREE.DepthTexture(1, 1);
 
+let lastTargetW = 0;
+let lastTargetH = 0;
 function sizeGradeTarget() {
   const tier = QUALITY_TIERS[qualityTier];
-  const ratio = Math.min(window.devicePixelRatio || 1, tier.ratio);
+  const ratio = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : tier.ratio);
   const w = Math.max(1, Math.floor(window.innerWidth * ratio));
   const h = Math.max(1, Math.floor(window.innerHeight * ratio));
+  if (w === lastTargetW && h === lastTargetH) return;
+  lastTargetW = w;
+  lastTargetH = h;
   gradeTarget.setSize(w, h);
   gradeMat.uniforms.uResolution.value.set(w, h);
   photoTarget.setSize(w, h);
@@ -265,7 +290,7 @@ function sizeGradeTarget() {
 function applyQuality() {
   const tier = QUALITY_TIERS[qualityTier];
   renderer.shadowMap.enabled = !isTouch && qualityTier > 0;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.0 : tier.ratio));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : tier.ratio));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   if (world && world.moon) {
     world.moon.shadow.mapSize.set(tier.shadow, tier.shadow);
@@ -277,24 +302,36 @@ function applyQuality() {
   sizeGradeTarget();
 }
 
-// If the frame rate cannot hold, drop a tier. It never climbs back on its own,
-// so the view cannot oscillate mid-firefight.
+// Bidirectional adaptive quality using real wall-clock frame time.
 let perfAccum = 0;
 let perfFrames = 0;
 let perfCooldown = 4;
-function trackPerf(dt) {
-  perfAccum += dt;
+let highHeadroomStreak = 0;
+function trackPerf(rawDt) {
+  if (document.hidden || contextLost) return;
+  perfAccum += Math.min(0.5, Math.max(0.001, rawDt));
   perfFrames++;
-  perfCooldown -= dt;
+  perfCooldown -= rawDt;
   if (perfAccum < 2.5 || perfCooldown > 0) return;
   const fps = perfFrames / perfAccum;
   perfAccum = 0;
   perfFrames = 0;
-  if (fps < FRAME_BUDGET.fpsFloor && qualityTier > 0) {
+  if (fps < Math.max(36, FRAME_BUDGET.fpsFloor - 6) && qualityTier > 0) {
     qualityTier--;
+    highHeadroomStreak = 0;
     applyQuality();
-    perfCooldown = 6;
-    showHint(`GRAPHICS: ${QUALITY_TIERS[qualityTier].name.toUpperCase()} \u00b7 ${Math.round(fps)} FPS`);
+    perfCooldown = 5;
+    showHint(`GRAPHICS: ${QUALITY_TIERS[qualityTier].name.toUpperCase()} · ${Math.round(fps)} FPS`);
+  } else if (fps >= 57 && qualityTier < QUALITY_TIERS.length - 1) {
+    highHeadroomStreak++;
+    if (highHeadroomStreak >= 3) {
+      qualityTier++;
+      highHeadroomStreak = 0;
+      applyQuality();
+      perfCooldown = 8;
+    }
+  } else {
+    highHeadroomStreak = 0;
   }
 }
 
@@ -5696,8 +5733,9 @@ function simulate(dt) {
 
 let shadowFrameToggle = 0;
 function render() {
-  shadowFrameToggle = (shadowFrameToggle + 1) & 1;
-  if (shadowFrameToggle === 0) renderer.shadowMap.needsUpdate = true;
+  if (contextLost || document.hidden) return;
+  shadowFrameToggle = (shadowFrameToggle + 1) % 3;
+  if (shadowFrameToggle === 0 && !game.paused) renderer.shadowMap.needsUpdate = true;
   // Photo mode renders the world on its own: no viewmodel, no HUD, and an
   // optional depth-of-field pass focused with the wheel.
   if (photo.active) {
@@ -5765,17 +5803,31 @@ function updateOverlays(rawDt, dt) {
   hud.perf.textContent = `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls} calls \u00b7 ${(info.triangles / 1000).toFixed(0)}k tris\nbody ${aliveCount()} \u00b7 tier ${QUALITY_TIERS[qualityTier].name}\nLOD ${lod.summary()}`;
 }
 
+let consecutiveFrameErrors = 0;
 function frame(now) {
-  const rawDt = (now - lastFrame) / 1000;
+  const rawDt = Math.max(0.0001, (now - lastFrame) / 1000);
   const dt = Math.min(0.05, rawDt);
   lastFrame = now;
-  trackPerf(dt);
-  pollGamepad(dt);
-  simulate(dt);
-  render();
-  // After render: renderer.info.render is reset at the start of every draw, so
-  // reading it before it would always report zero calls.
-  updateOverlays(rawDt, dt);
+  try {
+    if (!document.hidden && !contextLost) {
+      trackPerf(rawDt);
+      pollGamepad(dt);
+      simulate(dt);
+      render();
+      updateOverlays(rawDt, dt);
+    }
+    consecutiveFrameErrors = 0;
+  } catch (err) {
+    consecutiveFrameErrors++;
+    if (consecutiveFrameErrors <= 3) {
+      console.error('[Dead Signal Frame Guard]', err);
+    }
+    if (consecutiveFrameErrors >= 10 && qualityTier > 0) {
+      qualityTier = 0;
+      applyQuality();
+      consecutiveFrameErrors = 0;
+    }
+  }
   requestAnimationFrame(frame);
 }
 

@@ -926,6 +926,7 @@ export class Scene{
   for(const e of game?.enemies||[]){
    if(Math.hypot(e.x-p.x,e.z-p.z)>36)continue;
    sync(e.id,()=>this.character(e.type),o=>this.animate(o,e,clock,low));
+   if(e.boss){const bCol=e.phase>=3?0xc084fc:e.phase===2?0xf97316:0xd4af37;sync(`boss-halo:${e.id}`,()=>{const r=new T.Mesh(this.geo.ring,this.mat(bCol,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.material=this.mat(bCol,'glass',true);o.position.set(e.x,.08,e.z);o.scale.setScalar(1.65+Math.sin(clock*4)*.08);o.rotation.z=-clock*(1+e.phase*.45);});}
    if(e.elite&&e.affix){
     const affixCol={molten:0xff4411,vortex:0xa855f7,frostbound:0x38bdf8,shielded:0xfacc15,avenger:0xef4444}[e.affix]||0xffd700;
     sync(`affix:${e.id}`,()=>{

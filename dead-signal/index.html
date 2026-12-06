@@ -206,6 +206,8 @@
   #reloadBtn { right: 118px; bottom: 114px; width: 58px; height: 42px; border-radius: 10px; color: #e8f5ea; border: 1px solid rgba(157,255,77,0.4); background: rgba(10,16,12,0.78); }
   #swapBtn { right: 48px; bottom: 128px; width: 58px; height: 42px; border-radius: 10px; color: #e8f5ea; border: 1px solid rgba(157,255,77,0.4); background: rgba(10,16,12,0.78); }
   #nadeBtn { right: 186px; bottom: 106px; width: 58px; height: 42px; border-radius: 10px; color: #e8f5ea; border: 1px solid rgba(255,110,90,0.45); background: rgba(22,12,12,0.78); }
+  #useBtn { right: 254px; bottom: 106px; min-width: 68px; padding: 0 10px; height: 42px; border-radius: 10px; color: #0b1207; border: 1px solid rgba(157,255,77,0.85); background: rgba(157,255,77,0.92); box-shadow: 0 0 18px rgba(157,255,77,0.45); }
+  #useBtn.hidden { display: none; }
   #fireBtn:active, .touch-act:active { filter: brightness(1.15); }
 
   .nade-row { margin-top: 6px; font: 700 9px/1 var(--mono); letter-spacing: 1.6px; color: #93a08f; }
@@ -800,6 +802,7 @@
   <div id="lookZone"></div>
   <div id="stick"><div id="stickKnob"></div></div>
   <button id="nadeBtn" class="touch-act">NADE</button>
+  <button id="useBtn" class="touch-act hidden">USE</button>
   <button id="meleeBtn" class="touch-act">MELEE <span id="meleeDurTouch" class="melee-touch"></span></button>
   <button id="reloadBtn" class="touch-act">RELOAD</button>
   <button id="swapBtn" class="touch-act">SWAP</button>

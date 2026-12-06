@@ -1047,6 +1047,64 @@ function showHint(text, ms = 2200) {
 // ---------------------------------------------------------------- input
 const keys = Object.create(null);
 const input = { touchMove: { x: 0, y: 0 }, touchFire: false, touchLook: { x: 0, y: 0 } };
+let touchUseHeld = false;
+
+function performExtraction() {
+  if (!game.extractionAvailable) return false;
+  game.extractionAvailable = false;
+  const bonus = extractionRewards(game.score, game.coresEarned || 0, true);
+  game.score = bonus.score;
+  const extraCores = Math.max(0, bonus.cores - (game.coresEarned || 0));
+  if (extraCores > 0) {
+    awardCores(extraCores);
+    game.coresEarned = bonus.cores;
+  }
+  showBanner('EXTRACTION COMPLETE', '2X REWARDS SECURED', `Score ${game.score} · +${game.coresEarned || 0} CORES`, 3000);
+  endRun();
+  return true;
+}
+
+function performInteract() {
+  if (performExtraction()) return true;
+  if (Math.hypot(player.pos.x - 0, player.pos.z - (-66.7)) < 3.2) {
+    openShop();
+    return true;
+  }
+  if (player.carryingPropaneTank) {
+    const tank = player.carryingPropaneTank;
+    player.carryingPropaneTank = null;
+    tank.carried = false;
+    tank.inFlight = false;
+    tank.landed = true;
+    const camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    tank.pos.copy(player.pos).addScaledVector(camDir, 1.0);
+    tank.pos.y = 0.32;
+    if (tank.mesh) {
+      tank.mesh.position.copy(tank.pos);
+      tank.mesh.visible = true;
+    }
+    showHint("PROPANE TANK DROPPED", 600);
+    return true;
+  } else if (world.propaneTanks && world.propaneTanks.length) {
+    let nearestTank = null;
+    let nearestDist = 2.4;
+    for (const t of world.propaneTanks) {
+      if (!t.active || t.carried) continue;
+      const d = t.pos.distanceTo(player.pos);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearestTank = t;
+      }
+    }
+    if (nearestTank) {
+      pickupPropaneTank(nearestTank, player);
+      showHint(isTouch ? "FIRE TO THROW / USE TO DROP" : "[LMB] THROW PROPANE TANK / [E] DROP", 1200);
+      return true;
+    }
+  }
+  return false;
+}
 // Touch controls only when the primary pointer is coarse. A Windows machine
 // with a touch digitizer still reports maxTouchPoints > 0, and switching to
 // touch mode there lays the look-zone over the canvas, which swallows every
@@ -1171,16 +1229,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (!game.running || game.paused || game.over) return;
   if (k === 'KeyH' && game.extractionAvailable) {
-    game.extractionAvailable = false;
-    const bonus = extractionRewards(game.score, game.coresEarned || 0, true);
-    game.score = bonus.score;
-    const extraCores = Math.max(0, bonus.cores - (game.coresEarned || 0));
-    if (extraCores > 0) {
-      awardCores(extraCores);
-      game.coresEarned = bonus.cores;
-    }
-    showBanner('EXTRACTION COMPLETE', '2X REWARDS SECURED', `Score ${game.score} · +${game.coresEarned || 0} CORES`, 3000);
-    endRun();
+    performExtraction();
     return;
   }
   if (k === 'KeyY') {
@@ -1196,43 +1245,7 @@ window.addEventListener('keydown', (e) => {
   if (action === 'flashlight') toggleFlashlight();
   if (action === 'mute') toggleMute();
   if (action === 'interact') {
-    if (Math.hypot(player.pos.x - 0, player.pos.z - (-66.7)) < 3.2) {
-      openShop();
-      return;
-    }
-    if (player.carryingPropaneTank) {
-      const tank = player.carryingPropaneTank;
-      player.carryingPropaneTank = null;
-      tank.carried = false;
-      tank.inFlight = false;
-      tank.landed = true;
-      const camDir = new THREE.Vector3();
-      camera.getWorldDirection(camDir);
-      tank.pos.copy(player.pos).addScaledVector(camDir, 1.0);
-      tank.pos.y = 0.32;
-      if (tank.mesh) {
-        tank.mesh.position.copy(tank.pos);
-        tank.mesh.visible = true;
-      }
-      showHint("PROPANE TANK DROPPED", 600);
-      return;
-    } else if (world.propaneTanks && world.propaneTanks.length) {
-      let nearestTank = null;
-      let nearestDist = 2.4;
-      for (const t of world.propaneTanks) {
-        if (!t.active || t.carried) continue;
-        const d = t.pos.distanceTo(player.pos);
-        if (d < nearestDist) {
-          nearestDist = d;
-          nearestTank = t;
-        }
-      }
-      if (nearestTank) {
-        pickupPropaneTank(nearestTank, player);
-        showHint("[LMB] THROW PROPANE TANK / [E] DROP", 1200);
-        return;
-      }
-    }
+    if (performInteract()) return;
   }
   if (k === 'Digit1' || k === 'Numpad1') selectWeapon(0, true);
   if (k === 'Digit2' || k === 'Numpad2') selectWeapon(1, true);
@@ -1485,6 +1498,24 @@ if (isTouch) {
     }
   }, { passive: false });
   el('nadeBtn').addEventListener('click', () => throwGrenade());
+  const useBtn = el('useBtn');
+  if (useBtn) {
+    const interactKey = () => (settings.keybinds && settings.keybinds.interact) || 'KeyE';
+    useBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      touchUseHeld = true;
+      keys[interactKey()] = true;
+      performInteract();
+    }, { passive: false });
+    const releaseUse = (e) => {
+      if (e) e.preventDefault();
+      touchUseHeld = false;
+      keys[interactKey()] = false;
+    };
+    useBtn.addEventListener('touchend', releaseUse, { passive: false });
+    useBtn.addEventListener('touchcancel', releaseUse, { passive: false });
+    useBtn.addEventListener('click', () => performInteract());
+  }
   const nadeRow = el('nadeRow');
   if (nadeRow) {
     nadeRow.addEventListener('click', () => cycleThrowable());
@@ -4226,6 +4257,7 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
     game.meleeTier = 0;
   }
   game.bmBought = new Set();
+  touchUseHeld = false;
   ammo.weapon = mods && mods.startWeapon !== undefined
     ? mods.startWeapon
     : mods && mods.weaponLock !== undefined ? mods.weaponLock : 0;
@@ -4703,6 +4735,7 @@ function pickPerkChoice(index) {
   grantRunPerk(picked.id);
   game.perkShrineOpen = false;
   game.paused = false;
+  player.iframes = Math.max(player.iframes || 0, 0.55);
   const screen = el('perkScreen');
   if (screen) screen.classList.add('hidden');
   showHint(`PERK ACQUIRED: ${picked.name}`, 2400);
@@ -5401,7 +5434,7 @@ function stepSimulation(dt) {
   }
 
   // Day 19: Interactive Search & Salvage Caches
-  const isHoldingE = !!(keys['KeyE'] || keys[settings.keybinds?.interact || 'KeyE']);
+  const isHoldingE = !!(keys['KeyE'] || keys[settings.keybinds?.interact || 'KeyE'] || touchUseHeld);
   const activeInteraction = cacheManager.update(dt, player, isHoldingE, {
     game,
     player,
@@ -5419,7 +5452,7 @@ function stepSimulation(dt) {
     hud.searchFill.style.width = Math.round(activeInteraction.progress * 100) + '%';
     if (hud.searchPrompt) {
       const typeLabel = activeInteraction.cache.type === 'airdrop_cache' ? 'AIRDROP' : activeInteraction.cache.type === 'car_trunk' ? 'TRUNK' : 'LOCKER';
-      hud.searchPrompt.textContent = `HOLD [E] TO SEARCH ${typeLabel}`;
+      hud.searchPrompt.textContent = isTouch ? `HOLD USE TO SEARCH ${typeLabel}` : `HOLD [E] TO SEARCH ${typeLabel}`;
     }
   } else if (hud.searchHud) {
     hud.searchHud.style.opacity = '0';
@@ -5430,6 +5463,30 @@ function stepSimulation(dt) {
   const verticalityPrompt = verticalityManager.update(dt, player, keys, game.elapsed);
   if (verticalityPrompt && !activeInteraction) {
     showHint(verticalityPrompt.text, 0.2);
+  }
+
+  // Contextual mobile USE button for caches, ziplines, propane, terminal, and extraction
+  const touchUseBtn = el('useBtn');
+  if (touchUseBtn && isTouch) {
+    const nearTerminal = Math.hypot(player.pos.x - 0, player.pos.z - (-66.7)) < 3.2;
+    if (game.extractionAvailable) {
+      touchUseBtn.textContent = 'EXTRACT';
+      touchUseBtn.classList.remove('hidden');
+    } else if (activeInteraction) {
+      touchUseBtn.textContent = 'SEARCH';
+      touchUseBtn.classList.remove('hidden');
+    } else if (verticalityPrompt) {
+      touchUseBtn.textContent = 'USE';
+      touchUseBtn.classList.remove('hidden');
+    } else if (player.carryingPropaneTank) {
+      touchUseBtn.textContent = 'DROP';
+      touchUseBtn.classList.remove('hidden');
+    } else if (nearTerminal) {
+      touchUseBtn.textContent = 'DEPOT';
+      touchUseBtn.classList.remove('hidden');
+    } else {
+      touchUseBtn.classList.add('hidden');
+    }
   }
 
   if (muzzleLightTimer > 0) {

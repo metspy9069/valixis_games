@@ -125,6 +125,24 @@ export const TYPES = {
     skin: 0x3a3532, shirt: 0x221f1c, pants: 0x161412, eye: 0xffb04d,
     nightSpeed: 6.5,
   },
+  stalker: {
+    // Weaves laterally and bursts forward at close-mid range to break crosshair tracking.
+    hp: 95, speed: 4.1, damage: 16, reach: 1.9, scale: 0.96, score: 240,
+    skin: 0x5c6878, shirt: 0x1a1e2a, pants: 0x11141c, eye: 0x44f2ff,
+    zigZag: true,
+  },
+  screamer: {
+    // Holds mid-range and unleashes a sonic shriek that rallies nearby infected into a sprint.
+    hp: 115, speed: 2.35, damage: 12, reach: 1.9, scale: 1.0, score: 340,
+    ranged: true, spitRange: 18, spitCooldown: 5.5,
+    skin: 0x7e5478, shirt: 0x3b1838, pants: 0x221024, eye: 0xff33aa,
+  },
+  juggernaut: {
+    // Riot-armored tank: takes 50% reduced body damage (aim for head/explosives) and bull-charges.
+    hp: 420, speed: 1.65, damage: 34, reach: 2.35, scale: 1.52, score: 520,
+    armoredFront: true,
+    skin: 0x565a5e, shirt: 0x1c2026, pants: 0x14171c, eye: 0xffaa22,
+  },
 };
 
 /**
@@ -165,7 +183,7 @@ export function bossFor(wave) {
 }
 
 /** Seconds between bites from a single zombie (windup + recovery). */
-export const ATTACK_CYCLE = { walker: 1.47, runner: 1.47, brute: 2.12, spitter: 2.7, lurker: 1.28 };
+export const ATTACK_CYCLE = { walker: 1.47, runner: 1.47, brute: 2.12, spitter: 2.7, lurker: 1.28, stalker: 1.25, screamer: 2.1, juggernaut: 1.95 };
 
 /**
  * Left-hand melee, in tiers. Free, always available, and the reason to close

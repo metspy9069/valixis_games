@@ -286,6 +286,10 @@ export class Zombie {
   takeDamage(amount, part, ctx, limbId = null, hitPoint = null, shotDir = null) {
     if (!this.alive) return false;
     let effAmount = amount;
+    if (this.def && this.def.armoredFront && part !== 'head' && part !== 'weakpoint') {
+      effAmount *= 0.5;
+      if (ctx && ctx.spawnParticles && hitPoint) ctx.spawnParticles(hitPoint, 4, 'spark', 0.9);
+    }
 
     // Glowing Spine Pustule Weak Point Targeting (Day 12)
     // 2.5x critical damage, poise break, and 2.0s vulnerable stun
@@ -564,6 +568,36 @@ export class Zombie {
           move.copy(steer.move);
         }
 
+        // Stalker: erratic lateral zig-zag + sudden close-range blink dash
+        if (this.type === 'stalker' && dist > 1.8) {
+          this.dashTimer = (this.dashTimer || 0) - dt;
+          if (this.dashBurstTimer > 0) {
+            this.dashBurstTimer -= dt;
+            targetSpeed *= 1.85;
+          } else if (dist > 3.5 && dist < 10.5 && this.dashTimer <= 0) {
+            this.dashBurstTimer = 0.45;
+            this.dashTimer = 3.2;
+            targetSpeed *= 1.85;
+          }
+          const sideSign = Math.sin((this.animPhase || 0) * 1.45);
+          move.x += -toPlayer.z * sideSign * 0.72;
+          move.z += toPlayer.x * sideSign * 0.72;
+        }
+
+        // Juggernaut: periodic bull-charge surge at mid range
+        if (this.type === 'juggernaut' && !this.isBoss) {
+          this.chargeCd = (this.chargeCd || 0) - dt;
+          if (this.chargeBurst > 0) {
+            this.chargeBurst -= dt;
+            targetSpeed *= 2.25;
+            move.copy(toPlayer);
+          } else if (dist > 4.5 && dist < 13 && this.chargeCd <= 0) {
+            this.chargeBurst = 0.95;
+            this.chargeCd = 6.5;
+            if (audio) audio.snarl(dist, ctx.panOf ? ctx.panOf(pos) : 0);
+          }
+        }
+
         // A boss signature move owns the approach while it commits.
         if (this.isBoss && this.bossAbility) {
           const act = this.stepAbility(dt, ctx, dist, toPlayer, pos);
@@ -652,7 +686,21 @@ export class Zombie {
       targetSpeed = 0;
       if (this.windup > 0.62 && !this.struck) {
         this.struck = true;
-        if (ctx.spit && dist < (this.def.spitRange || 24) + 4) ctx.spit(this);
+        if (this.type === 'screamer') {
+          if (audio) audio.snarl(dist, ctx.panOf ? ctx.panOf(pos) : 0);
+          if (ctx.spawnParticles) ctx.spawnParticles(pos, 16, 'spark', 1.4);
+          for (const ally of zombies) {
+            if (!ally.alive || ally === this) continue;
+            if (ally.group.position.distanceTo(pos) <= 14) {
+              ally.frenzyTimer = Math.max(ally.frenzyTimer || 0, 3.5);
+            }
+          }
+          if (dist < 12 && ctx.disorientPlayer) {
+            ctx.disorientPlayer(1.2, 0.35);
+          }
+        } else if (ctx.spit && dist < (this.def.spitRange || 24) + 4) {
+          ctx.spit(this);
+        }
         this.attackCooldown = this.def.spitCooldown || 2.7;
       }
       if (this.windup > 1.1) {
@@ -906,8 +954,8 @@ export class Zombie {
 
     const walking = speed > 0.05;
     const isLurker = this.type === 'lurker';
-    const isRunner = this.type === 'runner';
-    const isBrute = this.type === 'brute';
+    const isRunner = this.type === 'runner' || this.type === 'stalker';
+    const isBrute = this.type === 'brute' || this.type === 'juggernaut';
     const isBloater = this.type === 'bloater';
     const isSpitter = this.type === 'spitter';
 

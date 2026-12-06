@@ -30,7 +30,7 @@ assert(MELEE_TIERS.length === 3, 'Must have 3 melee weapon tiers (knife, machete
 
 // 2. Enemy and Boss Roster
 console.log(' -> Validating zombie types and boss tiers...');
-const requiredTypes = ['walker', 'runner', 'brute', 'spitter', 'bloater', 'lurker'];
+const requiredTypes = ['walker', 'runner', 'brute', 'spitter', 'bloater', 'lurker', 'stalker', 'screamer', 'juggernaut'];
 for (const t of requiredTypes) {
   const def = TYPES[t];
   assert(def, `Missing zombie type: ${t}`);
@@ -50,7 +50,7 @@ let prevCount = 0;
 for (let w = 1; w <= 30; w++) {
   const plan = wavePlan(w);
   assert(plan.count >= 5, `Wave ${w} count too low`);
-  assert(plan.count <= 52, `Wave ${w} exceeded 52-enemy cap`);
+  assert(plan.count <= 68, `Wave ${w} exceeded 68-enemy cap`);
   if (!plan.boss && w <= 13) {
     assert(plan.count >= prevCount, `Wave ${w} non-boss count decreased`);
   }
@@ -61,7 +61,7 @@ for (let w = 1; w <= 30; w++) {
   assert(TYPES[rolled], `Rolled invalid enemy type: ${rolled}`);
 
   const mix = expectedMix(plan);
-  const total = mix.walkers + mix.runners + mix.brutes + mix.spitters + mix.bloaters + mix.lurkers;
+  const total = mix.walkers + mix.runners + mix.brutes + mix.spitters + mix.bloaters + mix.lurkers + (mix.stalkers || 0) + (mix.screamers || 0) + (mix.juggernauts || 0);
   assert(total === plan.count, `Expected mix count ${total} does not match plan count ${plan.count}`);
 }
 

@@ -16,7 +16,7 @@
 //  - A boss closes every third wave.
 
 /** Absolute ceiling on a single wave, surge included. */
-export const MAX_WAVE_ENEMIES = 52;
+export const MAX_WAVE_ENEMIES = 68;
 
 /** Fraction of a surge wave that arrives in the opening burst. */
 export const SURGE_LEAD = 0.45;
@@ -55,10 +55,10 @@ export function wavePlan(n) {
   // wave 14 and holds it. Late waves now feel heavier instead of asymptoting at
   // a hard wall at wave 12.
   let count;
-  if (wave === 1) count = 8;
-  else if (wave === 2) count = 13;
-  else if (wave === 3) count = 16;
-  else count = Math.max(1, Math.min(MAX_WAVE_ENEMIES, Math.round(12 + 2.7 * (wave - 3) + 0.085 * (wave - 3) * (wave - 3))));
+  if (wave === 1) count = 12;
+  else if (wave === 2) count = 18;
+  else if (wave === 3) count = 22;
+  else count = Math.max(1, Math.min(MAX_WAVE_ENEMIES, Math.round(16 + 3.2 * (wave - 3) + 0.095 * (wave - 3) * (wave - 3))));
 
   // Boss waves trade escort bodies for one very large one.
   if (boss) count = Math.max(5, Math.round(count * 0.62));
@@ -91,48 +91,60 @@ export function wavePlan(n) {
   let bloaterChance = wave >= 7 ? Math.min(0.1, 0.04 + (wave - 7) * 0.005) : 0;
   // Lurkers enter early and climb hard: they are the new close-range pressure,
   // and their speed is what makes a denser wave feel tense rather than just busy.
-  let lurkerChance = wave >= 2 ? Math.min(0.22, 0.06 + (wave - 2) * 0.012) : 0;
+  let lurkerChance = wave >= 2 ? Math.min(0.2, 0.06 + (wave - 2) * 0.01) : 0;
+  let stalkerChance = wave >= 2 ? Math.min(0.18, 0.07 + (wave - 2) * 0.01) : 0;
+  let screamerChance = wave >= 4 ? Math.min(0.12, 0.04 + (wave - 4) * 0.008) : 0;
+  let juggernautChance = wave >= 5 ? Math.min(0.12, 0.04 + (wave - 5) * 0.008) : 0;
 
   const modifier = modifierFor(wave);
   if (modifier === 'sprinters') {
-    bruteChance = 0.06;
-    runnerChance = 0.82;
+    bruteChance = 0.04;
+    runnerChance = 0.64;
     spitterChance = 0.04;
     bloaterChance = 0.02;
     lurkerChance = 0.06;
+    stalkerChance = 0.14;
+    screamerChance = 0.02;
+    juggernautChance = 0.02;
   } else if (modifier === 'elites') {
-    // 30%, not 45%: at the 40-body cap, 45% brules doubled the wave's health.
-    bruteChance = 0.26;
-    runnerChance = 0.3;
+    bruteChance = 0.22;
+    runnerChance = 0.22;
     spitterChance = 0.08;
-    bloaterChance = 0.1;
+    bloaterChance = 0.08;
     lurkerChance = 0.06;
+    stalkerChance = 0.08;
+    screamerChance = 0.06;
+    juggernautChance = 0.14;
   } else if (modifier === 'stalkers') {
-    bruteChance = 0.08;
-    runnerChance = 0.34;
-    spitterChance = 0.22;
+    bruteChance = 0.06;
+    runnerChance = 0.26;
+    spitterChance = 0.18;
     bloaterChance = 0.04;
-    lurkerChance = 0.12;
+    lurkerChance = 0.14;
+    stalkerChance = 0.18;
+    screamerChance = 0.08;
+    juggernautChance = 0.02;
   }
 
   // Boss waves keep the escort lean but nasty.
   if (boss) {
-    bruteChance = Math.max(bruteChance, 0.18);
+    bruteChance = Math.max(bruteChance, 0.16);
     spitterChance = Math.max(spitterChance, 0.1);
   }
 
-  // Keep the mix a real distribution. Modifiers and the boss bumps stack, and
-  // on a sprinter boss wave the specials alone used to total 119%: rollType is
-  // checked in order, so the excess silently starved walkers and spitters.
-  const specials = bruteChance + runnerChance + spitterChance + bloaterChance;
-  if (specials > 0.95) {
-    const k = 0.95 / specials;
+  const specials = bruteChance + runnerChance + spitterChance + bloaterChance + lurkerChance + stalkerChance + screamerChance + juggernautChance;
+  if (specials > 0.94) {
+    const k = 0.94 / specials;
     bruteChance *= k;
     runnerChance *= k;
     spitterChance *= k;
     bloaterChance *= k;
+    lurkerChance *= k;
+    stalkerChance *= k;
+    screamerChance *= k;
+    juggernautChance *= k;
   }
-  const walkerChance = Math.max(0.05, 1 - bruteChance - runnerChance - spitterChance - bloaterChance);
+  const walkerChance = Math.max(0.06, 1 - bruteChance - runnerChance - spitterChance - bloaterChance - lurkerChance - stalkerChance - screamerChance - juggernautChance);
 
   // A horde wave is a mid-fight flanking pack; which direction it comes from
   // is rolled live in the game, not here.
@@ -154,6 +166,10 @@ export function wavePlan(n) {
     runnerChance,
     spitterChance,
     bloaterChance,
+    lurkerChance,
+    stalkerChance,
+    screamerChance,
+    juggernautChance,
     walkerChance,
   };
 }
@@ -171,19 +187,33 @@ export function rollType(plan, rng = Math.random) {
   if (r < edge) return 'bloater';
   edge += plan.lurkerChance || 0;
   if (r < edge) return 'lurker';
+  edge += plan.stalkerChance || 0;
+  if (r < edge) return 'stalker';
+  edge += plan.screamerChance || 0;
+  if (r < edge) return 'screamer';
+  edge += plan.juggernautChance || 0;
+  if (r < edge) return 'juggernaut';
   return 'walker';
 }
 
 /** Rounded expected mix, for tuning read-outs and the wave banner. */
 export function expectedMix(plan) {
   const brutes = Math.round(plan.count * plan.bruteChance);
-  const runners = Math.round(plan.count * plan.runnerChance);
+  let runners = Math.round(plan.count * plan.runnerChance);
   const spitters = Math.round(plan.count * (plan.spitterChance || 0));
   const bloaters = Math.round(plan.count * (plan.bloaterChance || 0));
   const lurkers = Math.round(plan.count * (plan.lurkerChance || 0));
+  const stalkers = Math.round(plan.count * (plan.stalkerChance || 0));
+  const screamers = Math.round(plan.count * (plan.screamerChance || 0));
+  const juggernauts = Math.round(plan.count * (plan.juggernautChance || 0));
+  const specialSum = brutes + runners + spitters + bloaters + lurkers + stalkers + screamers + juggernauts;
+  if (specialSum > plan.count) {
+    runners = Math.max(0, runners - (specialSum - plan.count));
+  }
+  const walkers = Math.max(0, plan.count - brutes - runners - spitters - bloaters - lurkers - stalkers - screamers - juggernauts);
   return {
-    walkers: Math.max(0, plan.count - brutes - runners - spitters - bloaters - lurkers),
-    runners, brutes, spitters, bloaters, lurkers,
+    walkers,
+    runners, brutes, spitters, bloaters, lurkers, stalkers, screamers, juggernauts,
   };
 }
 

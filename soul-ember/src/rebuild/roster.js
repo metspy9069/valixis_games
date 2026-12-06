@@ -33,7 +33,7 @@ const rows=[
  ['husk','Drowned Husk','chase',78,2.5,3,1],['archer','Bone Archer','ranged',62,2.7,4,1],['leech','Leech Swarm','swarm',30,4.7,2,1],['mimic','Coffin Mimic','ambush',135,4.05,6,1],['spitter','Mire Spitter','pool',90,2.2,5,1],['wraith','Lantern Wraith','ranged',70,3.3,5,1],['siren','Abyssal Siren','ranged',135,2.6,8,1],['hulk','Barnacle Hulk','chase',420,1.7,14,1],
  ['thornling','Thornling','swarm',62,4.15,3,2],['root','Root Brute','pulse',210,1.95,9,2],['stalker','Carrion Stalker','charge',95,4.4,5,2],['brood','Brood Mother','summon',165,1.95,7,2],['hex','Hex Weaver','pool',105,2.55,6,2],['sentinel','Ossuary Sentinel','guard',240,2.15,12,2],['shifter','Bramble Shifter','ambush',150,3.8,7,2],['weaver','Spore Weaver','ranged',95,2.4,7,2],
  ['void_stalker','Void Stalker','ambush',165,4.2,8,3],['siphon','Null Siphon','guard',280,2.1,10,3],['chrono','Chrono Warden','ranged',220,2.4,10,3],['devourer','Astral Devourer','charge',480,3.2,16,3],
- ['abbot','Cinder Abbot','boss',2200,1.8,40,0],['warden','Drowned Warden','boss',3400,1.7,55,1],['regent','Thorn Regent','boss',4800,1.6,70,2],['malakor','Malakor, The Eclipse Sovereign','boss',6800,1.9,100,3]
+ ['abbot','Cinder Abbot','boss',4200,2.35,40,0],['warden','Drowned Warden','boss',6800,2.25,55,1],['regent','Thorn Regent','boss',9600,2.15,70,2],['malakor','Malakor, The Eclipse Sovereign','boss',6800,2.55,100,3]
 ];
 export const MONSTERS=Object.fromEntries(rows.map(([id,name,behavior,hp,speed,xp,region])=>[id,{id,name,behavior,hp,speed,xp,region,boss:behavior==='boss'}]));
 export const BOSSES=['abbot','warden','regent','malakor'];

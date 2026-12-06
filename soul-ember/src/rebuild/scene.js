@@ -700,8 +700,8 @@ export class Scene{
 
   const hulkGrowth=entity.type==='hulk'?Math.min(1.8,1.0+(entity.growth||0)*0.1):1.0;
   const burrowScale=entity.type==='shifter'&&entity.burrowed?0.5:1.0;
-  model.scale.setScalar((spec.scale||1)*(showcase?(innerWidth<700?1.6:2.65):1)*deathScale*hulkGrowth*burrowScale);
-  model.position.set(Number.isFinite(entity.x)?entity.x:0,Number.isFinite(y)?y:0,Number.isFinite(entity.z)?entity.z:0);
+  const baseScale=(spec.scale||1)*(showcase?(innerWidth<700?1.6:2.65):1)*deathScale*hulkGrowth*burrowScale*(entity.boss&&windup>0?1+windup*0.07:1);if(entity.dash>0&&!dead&&!showcase)model.scale.set(baseScale*0.92,baseScale*0.95,baseScale*1.16);else model.scale.setScalar(baseScale);
+  const wShake=entity.boss&&windup>0&&!reduced?Math.sin(clock*42)*0.04*windup:0;model.position.set((Number.isFinite(entity.x)?entity.x:0)+wShake,Number.isFinite(y)?y:0,Number.isFinite(entity.z)?entity.z:0);
   model.rotation.set(
    (dead?deathPitch:death*1.25)+forwardLean,
    showcase?Math.sin(clock*.45)*.28+.25:Math.atan2(entity.dx||0,entity.dz||1),

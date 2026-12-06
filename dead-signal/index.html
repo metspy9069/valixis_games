@@ -667,7 +667,7 @@
     #banner.show { padding: 7px 14px; }
     #banner .t { font-size: 20px; margin-top: 4px; }
     #banner .s { font-size: 10px; margin-top: 4px; }
-    body.touch-mode #throwableHint, body.touch-mode #trapHint { display: none; }
+    body.touch-mode #throwableHint, body.touch-mode #trapHint, body.touch-mode .kb-hint { display: none; }
     .hud-bottom { position: fixed; inset: 46px 10px auto 10px; padding: 0; align-items: flex-start; pointer-events: none; }
     .vitals { width: 176px; padding: 6px 9px; gap: 3px; }
     .vitals .bar { height: 4px; }
@@ -946,7 +946,7 @@
     </div>
     <div class="row">
       <button class="btn" id="resumeBtn">RESUME</button>
-      <button class="btn ghost" id="shopBtn">SUPPLY DEPOT [B]</button>
+      <button class="btn ghost" id="shopBtn">SUPPLY DEPOT<span class="kb-hint"> [B]</span></button>
       <button class="btn ghost" id="pauseTouchBtn">TOUCH LAYOUT</button>
       <button class="btn ghost" id="quitBtn">ABANDON RUN</button>
     </div>

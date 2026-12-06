@@ -10,7 +10,7 @@ import { wavePlan, rollType, MAX_WAVE_ENEMIES, expectedMix, SURVIVAL_TARGET_WAVE
 import { bossFor, MELEE_TIERS, MELEE_KNOCKBACK, ARMOR_MAX, ARMOR_ABSORB, GRENADE, ALT_FIRE, ATTACHMENTS, SURVIVOR_CLASSES, RUN_PERKS, rollPerkChoices, computeMovementSpeed, applyVampireHeal, KILL_WEAPON_UNLOCKS, xpNeededForLevel, applyOperatorXp } from './data.js';
 import { SHOP_ITEMS, SHOP_SECTIONS, itemCost, itemMaxed, TECH_TREE, TECH_BRANCHES, techCost, techLevel, techModifiers, MASTERY_MILESTONES, masteryForKills, canAfford, rollBlackMarketDeals, computeQuickRestock } from './shop.js';
 import { challengeFor, markChallengeDone, clearedCount, utcDayKey, EXTREME_MUTATIONS, finalizeContractScore } from './challenges.js';
-import { recordRun, noteContractClear, loadCareer, activeStreak, techLevels, awardCores, buyTech, coreBalance, recordWeaponKill, weaponKillsFor } from './career.js';
+import { recordRun, noteContractClear, loadCareer, activeStreak, techLevels, awardCores, buyTech, coreBalance, recordWeaponKill, weaponKillsFor, normaliseBest, careerStorageBlocked } from './career.js';
 import { ladderFor, recordLadder, seedForKey, rankBadgeFor } from './ladder.js';
 import { endlessEffects, quarantineEscalation, clampZombieHp, extractionRewards } from './endless.js';
 import { AudioEngine } from './audio.js';
@@ -1773,12 +1773,6 @@ function fireRound(opts = {}) {
             audio.reloadStep();
             showHint('HEADHUNTER +3 ROUNDS', 900);
           }
-          if (game.perks && game.perks.has('vampire')) {
-            player.health = applyVampireHeal(player.health, player.maxHealth, { isSelfDamage: false, source: 'kill', amount: 4 });
-            updateVitalsHud();
-            audio.pickup();
-            showHint('VAMPIRE +4 HP', 800);
-          }
         }
         // Fix blood spurting from feet: ensure headshot blood fountain spawns at true head height
         const bloodSpawnPoint = hitPoint.clone();
@@ -1930,7 +1924,7 @@ function swingMelee() {
     if (wall && !wall.penetrable && wall.distance < arc.dist - 0.1) continue;
 
     // Blades scale gently with the wave, plus 3-hit combo multiplier (1.0x -> 1.15x -> 1.75x cleave).
-    const dmg = melee.damage * combo.damageMul * (1 + Math.min(1.2, game.wave * 0.03));
+    const dmg = melee.damage * combo.damageMul * (1 + Math.min(0.6, game.wave * 0.025));
     const at = z.group.position.clone();
     at.y = z.isCrawler ? 0.35 : (combo.step === 2 ? 1.68 : 1.15);
     const swingDir = new THREE.Vector3(arc.dirX, 0, arc.dirZ);
@@ -3460,6 +3454,14 @@ function onZombieKilled(zombie, head) {
     }
   }
   if (game.meleeOnly) updateAmmoHud();
+  if (game.perks && game.perks.has('vampire')) {
+    const before = player.health;
+    player.health = applyVampireHeal(player.health, player.maxHealth, { isSelfDamage: false, source: 'kill', amount: 4 });
+    if (player.health > before) {
+      updateVitalsHud();
+      showHint('VAMPIRE +4 HP', 800);
+    }
+  }
   grantOperatorXp(25 + (head ? 15 : 0) + (zombie.isBoss ? 250 : 0));
   // Day 12 Bug 2 Fix: immediately clear game.boss reference and hide boss bar
   if (zombie.isBoss || zombie === game.boss) {
@@ -3490,14 +3492,14 @@ function onZombieKilled(zombie, head) {
     addPickup('grenade', at.clone().add(new THREE.Vector3(0, 0, -1.2)));
     // A boss is also the reliable place to find a missing attachment.
     if (missingAttachmentGuns().length) addPickup('attachment', at.clone().add(new THREE.Vector3(0, 0, 1.9)));
-  } else if (zombie.type === 'spitter' && roll < 0.4) {
+  } else if (zombie.type === 'spitter' && roll < 0.25) {
     addPickup('ammo', at);
-  } else if (roll < 0.2) addPickup('ammo', at);
-  else if (roll < 0.3) addPickup('health', at);
-  else if (roll < 0.38 && !mods.noArmor) addPickup('armor', at);
-  else if (roll < 0.4 && game.meleeTier < MELEE_TIERS.length - 1) addPickup('blade', at);
-  else if (roll < 0.42 && !ammo.unlocked[WEAPONS.length - 1]) addPickup('weapon', at);
-  else if (roll < 0.47 && missingAttachmentGuns().length) addPickup('attachment', at);
+  } else if (roll < 0.12) addPickup('ammo', at);
+  else if (roll < 0.18) addPickup('health', at);
+  else if (roll < 0.23 && !mods.noArmor) addPickup('armor', at);
+  else if (roll < 0.25 && game.meleeTier < MELEE_TIERS.length - 1) addPickup('blade', at);
+  else if (roll < 0.265 && !ammo.unlocked[WEAPONS.length - 1]) addPickup('weapon', at);
+  else if (roll < 0.29 && missingAttachmentGuns().length) addPickup('attachment', at);
 
   updateWaveHud();
 }
@@ -3561,20 +3563,22 @@ function updatePickups(dt) {
       if (p.kind === 'ammo') {
         const def = weaponDef();
         if (def.reserveMax === Infinity) {
-          // Pistol is already infinite: top up the other guns instead.
-          ammo.reserve[1] = Math.min(WEAPONS[1].reserveMax, ammo.reserve[1] + 32);
-          ammo.reserve[2] = Math.min(WEAPONS[2].reserveMax, ammo.reserve[2] + 8);
-          ammo.reserve[3] = Math.min(WEAPONS[3].reserveMax, ammo.reserve[3] + 20);
+          // Pistol is already infinite: top up unlocked secondary/heavy guns instead.
+          if (ammo.unlocked[1]) ammo.reserve[1] = Math.min(WEAPONS[1].reserveMax, ammo.reserve[1] + 32);
+          if (ammo.unlocked[2]) ammo.reserve[2] = Math.min(WEAPONS[2].reserveMax, ammo.reserve[2] + 8);
+          if (ammo.unlocked[3]) ammo.reserve[3] = Math.min(WEAPONS[3].reserveMax, ammo.reserve[3] + 20);
+          if (ammo.unlocked[4]) ammo.reserve[4] = Math.min(WEAPONS[4].reserveMax, ammo.reserve[4] + 45);
         } else {
           ammo.reserve[ammo.weapon] = Math.min(def.reserveMax, ammo.reserve[ammo.weapon] + Math.ceil(magSizeFor(def) * 1.5));
         }
         showHint('AMMO RECOVERED', 1200);
       } else if (p.kind === 'health') {
-        player.health = Math.min(player.maxHealth, player.health + 35);
-        showHint('FIELD DRESSING +35', 1200);
+        const healAmt = Math.round(25 * ((game.survivorClass && game.survivorClass.healMul) || 1));
+        player.health = Math.min(player.maxHealth, player.health + healAmt);
+        showHint(`FIELD DRESSING +${healAmt}`, 1200);
       } else if (p.kind === 'armor') {
-        player.armor = Math.min(player.maxArmor, player.armor + 55);
-        showHint('PLATE CARRIER +55', 1200);
+        player.armor = Math.min(player.maxArmor, player.armor + 30);
+        showHint('PLATE CARRIER +30', 1200);
       } else if (p.kind === 'grenade') {
         player.grenades = Math.min(player.grenadeMax, player.grenades + 1);
         showHint('FRAG +1', 1200);
@@ -4216,11 +4220,12 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
     game.meleeOnly = false;
     game.meleeTier = 0;
   } else {
-    // Scavenger progression: start with Baseball Bat only; earn firearms via zombie kills or Depot.
+    // Scavenger progression: start with Combat Knife only; earn upgraded blades via zombie drops and guns via kills/Depot.
     ammo.unlocked = WEAPONS.map(() => false);
     game.meleeOnly = true;
-    game.meleeTier = 2;
+    game.meleeTier = 0;
   }
+  game.bmBought = new Set();
   ammo.weapon = mods && mods.startWeapon !== undefined
     ? mods.startWeapon
     : mods && mods.weaponLock !== undefined ? mods.weaponLock : 0;
@@ -4440,14 +4445,16 @@ function loadBest() {
     const raw = localStorage.getItem('deadSignalBest');
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (typeof parsed.score === 'number') return parsed;
+      // Day 22 bug fix: a legacy save could hold a negative wave, and the
+      // game-over line printed it. Clamp every field on the way in.
+      if (parsed && typeof parsed.score === 'number') return normaliseBest(parsed);
     }
   } catch (err) { /* storage can be blocked */ }
   return { wave: 0, kills: 0, score: 0 };
 }
 
 function saveBest(best) {
-  try { localStorage.setItem('deadSignalBest', JSON.stringify(best)); } catch (err) { /* ignore */ }
+  try { localStorage.setItem('deadSignalBest', JSON.stringify(normaliseBest(best))); } catch (err) { /* ignore */ }
 }
 
 function refreshBestLine() {
@@ -4771,8 +4778,15 @@ function renderCareer() {
   const streak = activeStreak();
   const badge = el('careerStreak');
   if (badge) {
-    badge.textContent = streak > 0 ? `${streak} DAY STREAK` : 'NO STREAK';
-    badge.classList.toggle('live', streak > 0);
+    if (careerStorageBlocked()) {
+      // Private browsing: the profile still works, it just will not outlive
+      // the tab. Say so instead of showing zeroes that look like data loss.
+      badge.textContent = 'STORAGE BLOCKED';
+      badge.classList.add('live');
+    } else {
+      badge.textContent = streak > 0 ? `${streak} DAY STREAK` : 'NO STREAK';
+      badge.classList.toggle('live', streak > 0);
+    }
   }
 
   const list = el('careerHistory');
@@ -4885,13 +4899,15 @@ function buyItem(item) {
     case 'armor':
       player.armor = Math.min(player.maxArmor, player.armor + 60);
       break;
-    case 'grenade':
-      player.grenades = Math.min(GRENADE.maxCount, player.grenades + 1);
+    case 'grenade': {
+      const cap = player.grenadeMax || GRENADE.maxCount;
+      player.grenades = Math.min(cap, player.grenades + 1);
       if (player.throwables) {
         const curType = player.activeThrowable || 'frag';
-        player.throwables[curType] = Math.min(GRENADE.maxCount, (player.throwables[curType] || 0) + 1);
+        player.throwables[curType] = Math.min(cap, (player.throwables[curType] || 0) + 1);
       }
       break;
+    }
     case 'flare':
       if (!player.throwables) player.throwables = { frag: 2, molotov: 1, pipeBomb: 1, flare: 0 };
       player.throwables.flare = Math.min(WEATHER_CONFIG.flare.maxCarry || 3, (player.throwables.flare || 0) + 1);
@@ -4991,9 +5007,11 @@ function renderShop() {
     host.appendChild(bmGrid);
 
     for (const deal of bmDeals) {
-      const affordable = canAfford(game.credits, deal.cost);
+      const dealKey = `${game.wave || 1}:${deal.id}`;
+      const alreadyBought = game.bmBought && game.bmBought.has(dealKey);
+      const affordable = !alreadyBought && canAfford(game.credits, deal.cost);
       const card = document.createElement('div');
-      card.className = 'shop-item' + (affordable ? '' : ' poor');
+      card.className = 'shop-item' + (alreadyBought ? ' maxed' : affordable ? '' : ' poor');
 
       const name = document.createElement('div');
       name.className = 'shop-name';
@@ -5005,11 +5023,14 @@ function renderShop() {
 
       const btn = document.createElement('button');
       btn.className = 'shop-buy';
-      btn.textContent = `${deal.cost} CR`;
+      btn.textContent = alreadyBought ? 'CLAIMED' : `${deal.cost} CR`;
       btn.disabled = !affordable;
       btn.addEventListener('click', () => {
+        if (alreadyBought) return;
         const baseItem = SHOP_ITEMS.find((i) => i.id === deal.targetId);
         if (!baseItem || !canAfford(game.credits, deal.cost)) return;
+        if (!game.bmBought) game.bmBought = new Set();
+        game.bmBought.add(dealKey);
         const savedCost = baseItem.baseCost;
         baseItem.baseCost = deal.cost;
         buyItem(baseItem);

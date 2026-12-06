@@ -174,9 +174,9 @@ export const ATTACK_CYCLE = { walker: 1.47, runner: 1.47, brute: 2.12, spitter: 
  * wear out mid-fight and be replaced with a fresh one of the same tier.
  */
 export const MELEE_TIERS = [
-  { id: 'knife', name: 'COMBAT KNIFE', damage: 150, range: 2.4, halfAngle: 0.58, cooldown: 0.36, maxUses: 90 },
-  { id: 'machete', name: 'MACHETE', damage: 215, range: 2.9, halfAngle: 0.72, cooldown: 0.5, maxUses: 130 },
-  { id: 'bat', name: 'BALL BAT', damage: 275, range: 3.15, halfAngle: 0.86, cooldown: 0.48, maxUses: 170 },
+  { id: 'knife', name: 'COMBAT KNIFE', damage: 75, range: 2.35, halfAngle: 0.58, cooldown: 0.36, maxUses: 90 },
+  { id: 'machete', name: 'MACHETE', damage: 120, range: 2.8, halfAngle: 0.72, cooldown: 0.46, maxUses: 130 },
+  { id: 'bat', name: 'BALL BAT', damage: 165, range: 3.0, halfAngle: 0.82, cooldown: 0.48, maxUses: 170 },
 ];
 export const MELEE_KNOCKBACK = 0.6;
 
@@ -325,6 +325,6 @@ export function applyOperatorXp(state, amount) {
     xp,
     xpToNext: xpNeededForLevel(level),
     levelsGained,
-    damageMul: 1 + (level - 1) * 0.05,
+    damageMul: Math.min(1.5, 1 + (level - 1) * 0.05),
   };
 }

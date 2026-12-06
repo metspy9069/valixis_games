@@ -372,6 +372,7 @@ export class CacheManager {
 
       if (result.completed) {
         this.payoutCache(c, player, ctx);
+        if (ctx && typeof ctx.onCacheOpened === 'function') ctx.onCacheOpened(c);
       }
     }
 

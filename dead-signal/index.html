@@ -177,6 +177,20 @@
   .ammo.reloading #reloadBar { opacity: 1; }
 
   /* wave banner + toast */
+  /* story & wave mission tracker */
+  .mission-hud { position: fixed; top: 64px; right: 26px; width: 252px; z-index: 22; pointer-events: none;
+    background: rgba(6, 12, 8, 0.78); border: 1px solid rgba(157, 255, 77, 0.28); border-radius: 10px;
+    padding: 8px 11px; backdrop-filter: blur(8px); transition: opacity .25s ease, border-color .25s ease; }
+  .mission-hud.hidden { display: none; }
+  .mission-hud.done { border-color: rgba(157, 255, 77, 0.85); box-shadow: 0 0 18px rgba(157, 255, 77, 0.22); }
+  .mission-act { font: 700 8px/1 var(--mono); letter-spacing: 1.6px; color: var(--toxic); opacity: 0.9; }
+  .mission-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 4px; }
+  .mission-title { font: 800 10px/1.2 var(--mono); letter-spacing: 0.8px; color: #f0f5ef; }
+  .mission-prog { font: 700 10px/1 var(--mono); color: var(--amber); white-space: nowrap; }
+  .mission-hud.done .mission-prog { color: var(--toxic); }
+  .mission-track { width: 100%; height: 3px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; margin-top: 5px; }
+  .mission-track i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #ffb84d, #9dff4d); transition: width .2s ease; }
+
   #banner { position: fixed; left: 50%; top: 21%; transform: translate(-50%, -10px); z-index: 24; text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s ease, transform .35s ease; }
   #banner.show { opacity: 1; transform: translate(-50%, 0); }
   #banner .k { display: block; font: 700 10px/1 var(--mono); letter-spacing: 6px; color: var(--toxic); }
@@ -665,8 +679,11 @@
     .stat-cell { min-width: 30px; }
     .stat-cell span { font-size: 7px; }
     .stat-cell b { font-size: 11px; }
-    #banner { top: 68px; }
+    #banner { top: 88px; }
     #banner.show { padding: 7px 14px; }
+    .mission-hud { top: 44px; left: 50%; right: auto; transform: translateX(-50%); width: min(260px, 34vw); padding: 4px 9px; }
+    .mission-act { font-size: 7px; letter-spacing: 1px; }
+    .mission-title, .mission-prog { font-size: 9px; }
     #banner .t { font-size: 20px; margin-top: 4px; }
     #banner .s { font-size: 10px; margin-top: 4px; }
     body.touch-mode #throwableHint, body.touch-mode #trapHint, body.touch-mode .kb-hint { display: none; }
@@ -711,6 +728,11 @@
   <div class="tutorial-head"><span id="tutStepLabel">TRAINING 1/4</span><button type="button" id="tutSkipBtn" class="tutorial-skip">SKIP [TAB]</button></div>
   <div id="tutTitle" class="tutorial-title">MOVE &amp; SPRINT</div>
   <div id="tutDesc" class="tutorial-desc">Use WASD to move and hold SHIFT to sprint.</div>
+</div>
+<div id="missionHud" class="mission-hud hidden">
+  <div class="mission-act" id="missionAct">ACT I · BLACKOUT AT RELAY 09</div>
+  <div class="mission-row"><span class="mission-title" id="missionTitle">BLADE INITIATE (0/4)</span><span class="mission-prog" id="missionProg">+60 CR</span></div>
+  <div class="mission-track"><i id="missionFill"></i></div>
 </div>
 <div id="perf"></div>
 

@@ -13,6 +13,7 @@ import { challengeFor, markChallengeDone, clearedCount, utcDayKey, EXTREME_MUTAT
 import { recordRun, noteContractClear, loadCareer, activeStreak, techLevels, awardCores, buyTech, coreBalance, recordWeaponKill, weaponKillsFor, normaliseBest, careerStorageBlocked } from './career.js';
 import { ladderFor, recordLadder, seedForKey, rankBadgeFor } from './ladder.js';
 import { endlessEffects, quarantineEscalation, clampZombieHp, extractionRewards } from './endless.js';
+import { storyBeatForWave, rollWaveMission, advanceMission } from './missions.js';
 import { AudioEngine } from './audio.js';
 import { computeSpatialAudio } from './audio-dsp.js';
 import {
@@ -1023,6 +1024,7 @@ const hud = {
   altName: el('altName'), altState: el('altState'), attachStrip: el('attachStrip'),
   weeklyLadder: el('weeklyLadder'),
   banner: el('banner'), bannerK: el('bannerK'), bannerT: el('bannerT'), bannerS: el('bannerS'),
+  missionHud: el('missionHud'), missionAct: el('missionAct'), missionTitle: el('missionTitle'), missionProg: el('missionProg'), missionFill: el('missionFill'),
   hint: el('hint'), flashBtn: el('flashBtn'), muteBtn: el('muteBtn'),
   menu: el('menuScreen'), pause: el('pauseScreen'), over: el('overScreen'),
   loading: el('loading'), best: el('bestValue'),
@@ -1042,6 +1044,65 @@ function showHint(text, ms = 2200) {
   hud.hint.textContent = text;
   hud.hint.classList.add('show');
   hintTimer = ms / 1000;
+}
+
+function updateMissionHud() {
+  if (!hud.missionHud) return;
+  const m = game.mission;
+  if (!game.running || !m) {
+    hud.missionHud.classList.add('hidden');
+    return;
+  }
+  hud.missionHud.classList.remove('hidden');
+  hud.missionHud.classList.toggle('done', !!m.completed);
+  const story = game.storyBeat || storyBeatForWave(game.wave || 1);
+  if (hud.missionAct) hud.missionAct.textContent = story.actTitle;
+  if (hud.missionTitle) {
+    hud.missionTitle.textContent = m.completed ? `${m.title} · COMPLETE` : `${m.desc.toUpperCase()} (${m.progress}/${m.target})`;
+  }
+  if (hud.missionProg) {
+    if (m.completed) {
+      hud.missionProg.textContent = 'CLAIMED';
+    } else {
+      const r = m.reward || {};
+      const parts = [];
+      if (r.credits) parts.push(`+${r.credits} CR`);
+      if (r.cores) parts.push(`+${r.cores} CORE`);
+      if (r.salvage) parts.push(`+${r.salvage} SLV`);
+      hud.missionProg.textContent = parts.join(' ');
+    }
+  }
+  if (hud.missionFill) {
+    const pct = m.target > 0 ? Math.min(100, Math.round((m.progress / m.target) * 100)) : 0;
+    hud.missionFill.style.width = `${pct}%`;
+  }
+}
+
+function recordMissionEvent(event) {
+  if (!game.mission || game.mission.completed) return;
+  const res = advanceMission(game.mission, event);
+  game.mission = res.mission;
+  if (res.justCompleted && res.reward) {
+    const r = res.reward;
+    if (r.credits) {
+      game.credits += r.credits;
+      game.creditsEarned = (game.creditsEarned || 0) + r.credits;
+      updateEconomyHud();
+    }
+    if (r.salvage) {
+      player.salvage = (player.salvage || 0) + r.salvage;
+      game.salvageParts = (game.salvageParts || 0) + r.salvage;
+      updateEconomyHud();
+    }
+    if (r.cores) {
+      awardCores(r.cores);
+      game.coresEarned = (game.coresEarned || 0) + r.cores;
+    }
+    if (r.xp) grantOperatorXp(r.xp);
+    audio.pickup();
+    showHint(`MISSION COMPLETE: ${game.mission.title} (+${r.credits || 0} CR)`, 2200);
+  }
+  updateMissionHud();
 }
 
 // ---------------------------------------------------------------- input
@@ -1959,7 +2020,9 @@ function swingMelee() {
     const at = z.group.position.clone();
     at.y = z.isCrawler ? 0.35 : (combo.step === 2 ? 1.68 : 1.15);
     const swingDir = new THREE.Vector3(arc.dirX, 0, arc.dirZ);
+    game._killSource = 'melee';
     z.takeDamage(dmg, combo.step === 2 ? 'head' : 'body', makeContext(), combo.step === 2 ? 'head' : null, at, swingDir);
+    game._killSource = null;
     z.group.position.x += arc.dirX * MELEE_KNOCKBACK * combo.knockbackMul;
     z.group.position.z += arc.dirZ * MELEE_KNOCKBACK * combo.knockbackMul;
     resolveCircle(world.colliders, z.group.position, z.radius);
@@ -2805,7 +2868,9 @@ function explodeGrenade(at, type = 'frag', def = null) {
     const dmg = blast.damage;
     const point = zPos.clone();
     point.y = 1.0;
+    game._killSource = 'explosive';
     z.takeDamage(dmg, 'body', makeContext());
+    game._killSource = null;
     spawnDamageNumber(point, dmg, false);
 
     const push = new THREE.Vector3(zPos.x - at.x, 0, zPos.z - at.z);
@@ -3091,8 +3156,14 @@ function startWave(n) {
           : plan.surge
             ? `${plan.count} inbound \u00b7 ${plan.burstLead} at once. ${ramp}`
             : `${plan.count} inbound. ${mixLine ? mixLine + '. ' : ''}${ramp}`;
-  const kicker = plan.surge ? 'SURGE WAVE' : plan.boss ? 'BOSS WAVE' : 'WAVE';
-  showBanner(kicker, String(plan.wave), head, plan.surge || plan.boss ? 3400 : 3000);
+  const story = storyBeatForWave(plan.wave);
+  game.storyBeat = story;
+  game.waveTookDamage = false;
+  game.mission = rollWaveMission(plan.wave, { hasGun: !game.meleeOnly, hasBoss: plan.boss });
+  updateMissionHud();
+  const kicker = plan.surge ? 'SURGE WAVE' : plan.boss ? 'BOSS WAVE' : story.actTitle;
+  const subText = story.radio || head;
+  showBanner(kicker, `WAVE ${plan.wave}`, subText, plan.surge || plan.boss ? 3400 : 3000);
   updateWaveHud();
 
   // Day 19: Schedule mid-wave supply airdrop at intersection
@@ -3494,6 +3565,13 @@ function onZombieKilled(zombie, head) {
     }
   }
   grantOperatorXp(25 + (head ? 15 : 0) + (zombie.isBoss ? 250 : 0));
+  recordMissionEvent({
+    type: 'kill',
+    melee: game._killSource === 'melee',
+    head: !!head,
+    explosive: game._killSource === 'explosive',
+    boss: !!(zombie.isBoss || zombie === game.boss),
+  });
   // Day 12 Bug 2 Fix: immediately clear game.boss reference and hide boss bar
   if (zombie.isBoss || zombie === game.boss) {
     game.bossesKilled = (game.bossesKilled || 0) + 1;
@@ -3699,6 +3777,7 @@ function damagePlayer(amount, from) {
     incoming -= absorbed;
   }
   player.health -= incoming;
+  if (incoming > 0) game.waveTookDamage = true;
   player.lastDamage = game.elapsed;
   shakeSystem.addDamageShake(Math.min(0.55, 0.38 + incoming * 0.005));
   player.shake = shakeSystem.trauma;
@@ -4387,6 +4466,7 @@ function endRun(victory = false) {
   if (game.over) return;
   game.over = true;
   game.running = false;
+  updateMissionHud();
   const overTitle = el('overTitle');
   if (overTitle) {
     overTitle.textContent = victory ? 'SIGNAL RESTORED' : 'SIGNAL LOST';
@@ -5319,6 +5399,7 @@ function stepSimulation(dt) {
       awardCores(1);
       game.coresEarned = (game.coresEarned || 0) + 1;
       grantOperatorXp(150);
+      recordMissionEvent({ type: 'waveClear', tookDamage: !!game.waveTookDamage });
       if (game.perks && game.perks.has('demolitionist')) {
         player.grenades = Math.min(GRENADE.maxCount * ((game.survivorClass && game.survivorClass.throwableCapMul) || 1), player.grenades + 1);
       }
@@ -5446,6 +5527,7 @@ function stepSimulation(dt) {
     showHint,
     updateAmmoHud,
     updateEconomyHud,
+    onCacheOpened: () => recordMissionEvent({ type: 'cache' }),
   });
 
   if (activeInteraction && hud.searchHud && hud.searchFill) {

@@ -1,7 +1,7 @@
 export const VERSION = 4;
 const heroRows = [
  ['cinder','Cinder Witch','#cb704b','Ember staff','Scorching bolts ignite enemies.','Pyre Crown','bolt',42,.56,115,7.3,['Kindling','Forked Flame','Ash Mantle']],
- ['grave','Grave Knight','#aaa68d','Graveblade','Heavy sweeping strikes stagger nearby foes.','Last Oath','cleave',68,.80,160,6.6,['Gravestone','Execution','Iron Oath']],
+ ['grave','Grave Knight','#aaa68d','Graveblade','Heavy sweeping strikes stagger nearby foes.','Last Oath','cleave',68,.80,180,6.9,['Gravestone','Execution','Iron Oath']],
  ['thorn','Thorn Ranger','#8da66b','Thornbow','Fast arrows pierce a line of enemies.','Wild Hunt','arrow',36,.38,120,7.8,['Barbed Arrow','Briar Volley','Fleetwood']],
  ['frost','Frost Oracle','#94bcc7','Frost prism','Crystal shards slow advancing enemies.','Winter Veil','shard',44,.44,130,7.5,['Permafrost','Shatterglass','Ice Ward']],
  ['bone','Bone Shepherd','#c4bc98','Soul lantern','Orbiting spirits seek nearby enemies.','Pale Procession','spirit',36,.56,125,7.1,['Soul Tether','Restless Choir','Grave Shelter']],

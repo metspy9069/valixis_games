@@ -982,7 +982,7 @@ this.emit('damage',{amount:actual,x:e.x,z:e.z,source,crit:actual>=20||source==='
     }
    }
   }
-  p.fire-=dt;p.pilgrimCadence=Math.max(0,(p.pilgrimCadence||0)-dt);p.midasRush=Math.max(0,(p.midasRush||0)-dt);const rushRate=p.bountyRush>0?.72:1.0;const pilgrimRate=p.pilgrimCadence>0?.75:1.0;const dilationMult=p.inTimeDilation?1.5:1.0;const cadenceMult=rushRate*pilgrimRate*dilationMult;const range=h.pattern==='cleave'?3.8:h.pattern==='wave'?(p.ranks[1]===3?8:6.0):15,target=this.smartTarget(range);
+  p.fire-=dt;p.pilgrimCadence=Math.max(0,(p.pilgrimCadence||0)-dt);p.midasRush=Math.max(0,(p.midasRush||0)-dt);const rushRate=p.bountyRush>0?.72:1.0;const pilgrimRate=p.pilgrimCadence>0?.75:1.0;const dilationMult=p.inTimeDilation?1.5:1.0;const cadenceMult=rushRate*pilgrimRate*dilationMult;const range=h.pattern==='cleave'?4.2:h.pattern==='wave'?(p.ranks[1]===3?8:6.0):15,target=this.smartTarget(range);
   if(target&&p.fire<=0){this.attack(target);p.fire=h.cooldown*(p.relics.quickwick?.85:1)*p.attackRate*cadenceMult;}
   else if(!target&&p.fire<=0&&this.enemies.some(e=>e.hp>0)&&['bolt','arrow','shard','spirit','flask'].includes(h.pattern)){
    this.attack({x:p.x+p.dx*10,z:p.z+p.dz*10});

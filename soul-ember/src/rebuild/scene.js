@@ -25,14 +25,14 @@ function surfaceTexture(){
 
 export class Scene{
  constructor(canvas){
-  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.mobile=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||false;
-  this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.25:1.5);
+  this.renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.mobile=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||false;this.contextLost=false;canvas?.addEventListener?.('webglcontextlost',e=>{e.preventDefault();this.contextLost=true;});canvas?.addEventListener?.('webglcontextrestored',()=>{this.contextLost=false;this.lastBiome=-1;this.lastHero=null;this.batches.clear();});
+  this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.5:2.0);
   this.minDpr=this.mobile?0.85:1.0;
   this.currentDpr=this.maxDpr;
   this.slowFrameStreak=0;
   this.fastFrameStreak=0;
   this.renderer.setPixelRatio(this.currentDpr);this.renderer.shadowMap.enabled=!this.mobile;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
-  this.frameAverage=1/60;this.qualitySamples=0;this.qualityMode='auto';this._batchGroups=new Map();this._sparkPool=[];this.scene=new T.Scene();this.scene.background=new T.Color(0x080b0d);this.scene.fog=new T.FogExp2(0x080b0d,.018);this.camera=new T.OrthographicCamera();
+  this.frameAverage=1/60;this.qualitySamples=0;this.qualityMode='auto';this._batchGroups=new Map();this._sparkPool=[];this._seenSet=new Set();this.scene=new T.Scene();this.scene.background=new T.Color(0x080b0d);this.scene.fog=new T.FogExp2(0x080b0d,.018);this.camera=new T.OrthographicCamera();
   this.scene.add(new T.HemisphereLight(0xc4d2cf,0x24201e,1.85));this.sun=new T.DirectionalLight(0xd8d4c3,2);this.sun.position.set(-12,28,10);this.sun.castShadow=!this.mobile;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26});this.scene.add(this.sun,this.sun.target);
   this.geo={
    box:new T.BoxGeometry(1,1,1),
@@ -141,11 +141,11 @@ export class Scene{
    if(this.currentDpr>1.0){this.currentDpr=1.0;this.renderer.setPixelRatio(1.0);}
   }else if(mode==='high'){
    this.reducedQuality=false;this.renderer.shadowMap.enabled=!this.mobile;
-   this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.0:1.5);
-   this.minDpr=this.mobile?0.85:1.0;this.stepDpr(0.5);
+   this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.5:2.0);
+   this.minDpr=this.mobile?1.0:1.25;this.stepDpr(0.5);
   }else{
-   this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.0:1.25);
-   this.minDpr=this.mobile?0.75:0.9;this.reducedQuality=false;this.renderer.shadowMap.enabled=!this.mobile;this.qualitySamples=0;
+   this.maxDpr=Math.min(typeof window!=='undefined'?(window.devicePixelRatio||1):1,this.mobile?1.5:2.0);
+   this.minDpr=this.mobile?0.85:1.0;this.reducedQuality=false;this.renderer.shadowMap.enabled=!this.mobile;this.qualitySamples=0;
   }
  }
  updateDrs(frame){if(this.qualityMode==='performance'||this.qualityMode==='high')return this.currentDpr;
@@ -822,6 +822,7 @@ export class Scene{
   return group;
  }
  draw(game,clock,hero='cinder',reduced=false){
+  if(this.contextLost)return;
   if(game?.state==='playing'&&this.lastClock){
    const frame=Math.min(.1,clock-this.lastClock);
    this.frameAverage=this.frameAverage*.97+frame*.03;
@@ -920,7 +921,7 @@ export class Scene{
   this.light.position.set(display.x,game?3:4.5,display.z+(game?3:5));
 
   // Sync Entities, Corpses, Projectiles, Drops and Zones
-  const seen=new Set(),sync=(id,create,update)=>{seen.add(id);let obj=this.objects.get(id);if(!obj){obj=create();this.objects.set(id,obj);}update(obj);};
+  const seen=this._seenSet;seen.clear();const sync=(id,create,update)=>{seen.add(id);let obj=this.objects.get(id);if(!obj){obj=create();this.objects.set(id,obj);}update(obj);};
   if(game&&this.hero){sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.position.set(p.x,.06,p.z);o.scale.setScalar(.82+Math.sin(clock*5)*.05);o.rotation.z=clock*1.4;});sync('hero-pointer',()=>{const g=new T.Group(),tip=new T.Mesh(this.geo.cone,this.mat(0xffe277,'glass',true));tip.rotation.x=Math.PI/2;tip.scale.set(.26,.34,.26);g.add(tip);return g;},o=>{const ang=Math.atan2(p.dx||0,p.dz||1);o.position.set(p.x+Math.sin(ang)*1.08,.12,p.z+Math.cos(ang)*1.08);o.rotation.set(0,ang,clock*4.5);});}
   for(const e of game?.enemies||[]){
    if(Math.hypot(e.x-p.x,e.z-p.z)>36)continue;

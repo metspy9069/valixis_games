@@ -1614,14 +1614,15 @@ if (isTouch) {
     useBtn.addEventListener('touchcancel', releaseUse, { passive: false });
     useBtn.addEventListener('click', () => performInteract());
   }
-  const nadeRow = el('nadeRow');
-  if (nadeRow) {
-    nadeRow.addEventListener('click', () => cycleThrowable());
-  }
-  const trapRow = el('trapRow');
-  if (trapRow) {
-    trapRow.addEventListener('click', () => cycleTrap());
-  }
+}
+
+const nadeRow = el('nadeRow');
+if (nadeRow) {
+  nadeRow.addEventListener('click', () => cycleThrowable());
+}
+const trapRow = el('trapRow');
+if (trapRow) {
+  trapRow.addEventListener('click', () => cycleTrap());
 }
 
 // ---------------------------------------------------------------- weapons
@@ -5150,7 +5151,7 @@ function renderShop() {
   if (bmDeals.length) {
     const bmTitle = document.createElement('div');
     bmTitle.className = 'shop-section-title';
-    bmTitle.textContent = 'BLACK MARKET DEALS (PRESS [R] TO QUICK RESTOCK)';
+    bmTitle.textContent = isTouch ? 'BLACK MARKET DEALS' : 'BLACK MARKET DEALS (PRESS [R] TO QUICK RESTOCK)';
     host.appendChild(bmTitle);
 
     const bmGrid = document.createElement('div');

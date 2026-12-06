@@ -619,7 +619,7 @@ this.emit('damage',{amount:actual,x:e.x,z:e.z,source,crit:actual>=20||source==='
    }
   }else{
    this.emit('shoot',{kind:h.pattern,step});
-   if(h.pattern==='cleave'||h.pattern==='wave'){const range=h.pattern==='cleave'?3.6:p.ranks[1]===3?8:5.8;this.effect(p.x,p.z,parseInt(h.color.slice(1),16),range,h.pattern==='cleave'?'slash':'wave',.35,{angle:a});for(const e of this.enemies){if(dist(p,e)<range&&clearLine(p,e)){const angle=Math.atan2(e.x-p.x,e.z-p.z);if(h.pattern==='wave'||p.ranks[1]===3||Math.cos(angle-a)>.15-p.ranks[1]*.2){this.damage(e,power*(1+p.ranks[1]*.18),source);e.freeze=p.ranks[0]===3?1:.3;if(p.ranks[0]===3){e.x+=Math.sin(angle)*.2;e.z+=Math.cos(angle)*.2;collide(e,e.radius);}}}}}
+   if(h.pattern==='cleave'||h.pattern==='wave'){const range=h.pattern==='cleave'?4.2:p.ranks[1]===3?8:5.8;let hits=0;this.effect(p.x,p.z,parseInt(h.color.slice(1),16),range,h.pattern==='cleave'?'slash':'wave',.35,{angle:a});for(const e of this.enemies){if(dist(p,e)<range&&clearLine(p,e)){const angle=Math.atan2(e.x-p.x,e.z-p.z);if(h.pattern==='wave'||p.ranks[1]===3||Math.cos(angle-a)>.15-p.ranks[1]*.2){hits++;this.damage(e,power*(1+p.ranks[1]*.18),source);e.freeze=p.ranks[0]===3?1:.3;if(p.ranks[0]===3){e.x+=Math.sin(angle)*.2;e.z+=Math.cos(angle)*.2;collide(e,e.radius);}}}}if(h.pattern==='cleave'&&hits>0)p.shield=Math.min(p.maxHp,p.shield+2);}
    else if(h.pattern==='chain')this.chain(target,power,3+p.ranks[1]+(p.ranks[0]===3?2:0),source);
    else for(let i=0;i<count;i++)this.shoot(a+(i-(count-1)/2)*.16,power,h.pattern==='flask'?22:28,h.pattern==='arrow'?2+(p.ranks[0]===3?2:0):['bolt','shard'].includes(h.pattern)?2:1,false,p,{source,explode:h.pattern==='flask'?2.2:0});
   }

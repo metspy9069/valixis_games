@@ -4012,7 +4012,8 @@ function updateVitalsHud() {
 function updateAmmoHud() {
   const def = weaponDef();
   if (game.meleeOnly) {
-    hud.weaponName.textContent = 'BALL BAT (MELEE)';
+    const activeMelee = MELEE_TIERS[game.meleeTier] || MELEE_TIERS[0];
+    hud.weaponName.textContent = `${activeMelee.name} (MELEE)`;
     hud.ammoMag.textContent = '\u2014';
     hud.ammoReserve.textContent = `NEXT: ${Math.max(0, 5 - game.kills)}K`;
   } else {

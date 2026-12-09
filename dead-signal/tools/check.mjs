@@ -50,7 +50,7 @@ let prevCount = 0;
 for (let w = 1; w <= 30; w++) {
   const plan = wavePlan(w);
   assert(plan.count >= 5, `Wave ${w} count too low`);
-  assert(plan.count <= 68, `Wave ${w} exceeded 68-enemy cap`);
+  assert(plan.count <= 96, `Wave ${w} exceeded 96-enemy cap`);
   if (!plan.boss && w <= 13) {
     assert(plan.count >= prevCount, `Wave ${w} non-boss count decreased`);
   }

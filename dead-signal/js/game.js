@@ -5394,14 +5394,10 @@ function stepSimulation(dt) {
     if (game.plan && game.plan.wave >= 4 && !game.plan.boss) {
       game.hordeTimer -= dt;
       if (game.hordeTimer <= 0) {
-        game.hordeTimer = 12 + Math.random() * 12;
+        game.hordeTimer = game.wave >= 13 ? 6 + Math.random() * 6 : 11 + Math.random() * 10;
         const room = MAX_WAVE_ENEMIES - (aliveCount() + game.spawnQueue.length);
-        // Density cut (Day 21 floor check): a 3-6 body pack landing inside
-        // 0.7 s pushed waves 4-6 a third over their planned body count for a
-        // few seconds, and the frame-time dip tracked that spike. The flank is
-        // now 2-4 bodies walking in over ~1.3 s, so it still pinches the player
-        // without stacking a whole second horde on top of the wave.
-        const pack = Math.min(Math.max(0, room), 2 + Math.floor(Math.random() * 3) + Math.floor(game.wave / 10));
+        const packBase = game.wave >= 13 ? 3 : 2;
+        const pack = Math.min(Math.max(0, room), packBase + Math.floor(Math.random() * 3) + Math.floor(game.wave / 8));
         if (pack > 0) {
           for (let i = 0; i < pack; i++) {
             game.spawnQueue.unshift({ type: rollType(game.plan), delay: HORDE_PACK_GAP, gap: HORDE_PACK_GAP, lead: true, boss: false });
@@ -6493,6 +6489,24 @@ if (bunkerPanel) {
   });
 }
 
+function selectMenuTab(tabId) {
+  document.querySelectorAll('[data-menu-tab]').forEach((b) => b.classList.toggle('active', b.dataset.menuTab === tabId));
+  document.querySelectorAll('[data-menu-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.menuPane !== tabId));
+  if (tabId === 'armory') renderTechTree();
+  if (tabId === 'career') renderCareer();
+}
+document.querySelectorAll('[data-menu-tab]').forEach((b) => {
+  b.addEventListener('click', () => selectMenuTab(b.dataset.menuTab));
+});
+
+function selectPauseTab(tabId) {
+  document.querySelectorAll('[data-pause-tab]').forEach((b) => b.classList.toggle('active', b.dataset.pauseTab === tabId));
+  document.querySelectorAll('[data-pause-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.pausePane !== tabId));
+}
+document.querySelectorAll('[data-pause-tab]').forEach((b) => {
+  b.addEventListener('click', () => selectPauseTab(b.dataset.pauseTab));
+});
+
 const overBunkerBtn = el('overBunkerBtn');
 if (overBunkerBtn) {
   overBunkerBtn.addEventListener('click', () => {
@@ -6500,10 +6514,9 @@ if (overBunkerBtn) {
     document.body.classList.remove('in-run', 'paused');
     document.body.classList.add('in-menu');
     if (hud.menu) hud.menu.classList.remove('hidden');
-    renderCareer();
+    selectMenuTab('armory');
     if (bunkerPanel) {
       bunkerPanel.open = true;
-      bunkerPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   });
 }

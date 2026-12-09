@@ -423,6 +423,19 @@
   .build-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
   .build-badge { font: 700 9px/1 var(--mono); letter-spacing: 1px; padding: 4px 7px; border-radius: 5px; background: rgba(10, 16, 12, 0.82); border: 1px solid rgba(61, 255, 154, 0.35); color: var(--toxic); }
   .build-badge.cls { border-color: rgba(255, 194, 71, 0.55); color: var(--amber); }
+
+  /* clean tabbed start & pause menus */
+  .menu-tabs, .pause-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 10px; }
+  .tab-pill { background: rgba(14, 20, 16, 0.85); border: 1px solid rgba(255,255,255,0.14); color: #9db09f;
+    font: 800 10px/1 var(--mono); letter-spacing: 1.4px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s; }
+  .tab-pill:hover { border-color: rgba(157, 255, 77, 0.45); color: #eef5ee; }
+  .tab-pill.active { background: rgba(157, 255, 77, 0.14); border-color: var(--toxic); color: var(--toxic); }
+  .menu-tab-pane, .pause-tab-pane { width: min(860px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .menu-tab-pane.hidden, .pause-tab-pane.hidden { display: none; }
+  body.touch-mode .pause-tab-kb { display: none; }
+  .pause-modal-clean { width: min(640px, 94vw); }
+  .pause-modal-clean .settings { max-height: min(46vh, 360px); overflow-y: auto; padding-right: 4px; }
   .recon-ping { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 24; font: 800 10px/1 var(--mono); letter-spacing: 1.8px; padding: 6px 12px; border-radius: 999px; background: rgba(28, 18, 6, 0.86); border: 1px solid rgba(255, 176, 77, 0.7); color: #ffb04d; pointer-events: none; }
   .recon-ping.hidden { display: none; }
   .gun-mastery { margin-top: 6px; font: 700 9px/1.2 var(--mono); letter-spacing: 0.8px; color: var(--amber); }
@@ -597,6 +610,19 @@
   .build-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
   .build-badge { font: 700 9px/1 var(--mono); letter-spacing: 1px; padding: 4px 7px; border-radius: 5px; background: rgba(10, 16, 12, 0.82); border: 1px solid rgba(61, 255, 154, 0.35); color: var(--toxic); }
   .build-badge.cls { border-color: rgba(255, 194, 71, 0.55); color: var(--amber); }
+
+  /* clean tabbed start & pause menus */
+  .menu-tabs, .pause-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 10px; }
+  .tab-pill { background: rgba(14, 20, 16, 0.85); border: 1px solid rgba(255,255,255,0.14); color: #9db09f;
+    font: 800 10px/1 var(--mono); letter-spacing: 1.4px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s; }
+  .tab-pill:hover { border-color: rgba(157, 255, 77, 0.45); color: #eef5ee; }
+  .tab-pill.active { background: rgba(157, 255, 77, 0.14); border-color: var(--toxic); color: var(--toxic); }
+  .menu-tab-pane, .pause-tab-pane { width: min(860px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .menu-tab-pane.hidden, .pause-tab-pane.hidden { display: none; }
+  body.touch-mode .pause-tab-kb { display: none; }
+  .pause-modal-clean { width: min(640px, 94vw); }
+  .pause-modal-clean .settings { max-height: min(46vh, 360px); overflow-y: auto; padding-right: 4px; }
   .recon-ping { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 24; font: 800 10px/1 var(--mono); letter-spacing: 1.8px; padding: 6px 12px; border-radius: 999px; background: rgba(28, 18, 6, 0.86); border: 1px solid rgba(255, 176, 77, 0.7); color: #ffb04d; pointer-events: none; }
   .recon-ping.hidden { display: none; }
   .gun-mastery { margin-top: 6px; font: 700 9px/1.2 var(--mono); letter-spacing: 0.8px; color: var(--amber); }
@@ -835,142 +861,151 @@
 <div id="menuScreen" class="screen">
   <div class="brand">
     <div class="eyebrow">VALIXIS GAMES &middot; WEBGL FIRST-PERSON</div>
-    <div class="title-logo-wrap" style="margin: 8px auto 14px; max-width: 520px;">
+    <div class="title-logo-wrap" style="margin: 6px auto 10px; max-width: 460px;">
       <img src="assets/dead-signal-title-transparent.png" alt="DEAD SIGNAL: Night Siege" style="width: 100%; height: auto; display: block; filter: drop-shadow(0 0 25px rgba(125, 250, 52, 0.45));">
     </div>
     <h1 style="display:none;">DEAD SIGNAL</h1>
-    <p>
-      The relay station is the last thing still transmitting. Hold it through the night: conserve rounds, put the flashlight
-      where it matters, and keep moving when they close the distance. There is no extraction &mdash; only the next wave.
-    </p>
-    <div class="tags">
-      <span class="tag">ENDLESS WAVES</span>
-      <span class="tag">6 WEAPONS</span>
-      <span class="tag">3 SURVIVOR CLASSES</span>
-      <span class="tag">BUNKER TECH TREE</span>
-      <span class="tag">BOSS EVERY 3 WAVES</span>
-    </div>
+    <p>Hold Relay 09. Scavenge weapons, upgrade at the Depot, and survive the escalating swarm.</p>
   </div>
 
-  <div class="class-picker" id="classPicker">
-    <button type="button" class="class-btn active" data-class="enforcer"><b>THE ENFORCER</b><span>+25% Shotgun DMG · 75 Start Armor · Knockback Immune</span></button>
-    <button type="button" class="class-btn" data-class="recon"><b>THE RECON</b><span>+40% Sniper ADS · +15% Move Speed · Reveals Lurkers</span></button>
-    <button type="button" class="class-btn" data-class="medic"><b>THE COMBAT MEDIC</b><span>+50% Stim Heal · Regen &lt;25% HP · 2x Throwables</span></button>
+  <div class="menu-tabs" id="menuTabs">
+    <button type="button" class="tab-pill active" data-menu-tab="play">PLAY</button>
+    <button type="button" class="tab-pill" data-menu-tab="contracts">CONTRACTS</button>
+    <button type="button" class="tab-pill" data-menu-tab="armory">ARMORY &amp; TECH</button>
+    <button type="button" class="tab-pill" data-menu-tab="career">CAREER &amp; CONTROLS</button>
   </div>
 
-  <div class="row" style="margin: 6px 0 12px;">
-    <button class="btn" id="startBtn">DEPLOY (12 WAVES)</button>
-    <button class="btn ghost" id="endlessBtn">ENDLESS SIEGE</button>
-    <button class="btn ghost" id="replayTutBtn">TUTORIAL</button>
-    <button class="btn ghost" id="menuTouchBtn">TOUCH LAYOUT</button>
+  <div class="menu-tab-pane" data-menu-pane="play">
+    <div class="class-picker" id="classPicker">
+      <button type="button" class="class-btn active" data-class="enforcer"><b>THE ENFORCER</b><span>+25% Shotgun DMG · 75 Start Armor · Knockback Immune</span></button>
+      <button type="button" class="class-btn" data-class="recon"><b>THE RECON</b><span>+40% Sniper ADS · +15% Move Speed · Reveals Lurkers</span></button>
+      <button type="button" class="class-btn" data-class="medic"><b>THE COMBAT MEDIC</b><span>+50% Stim Heal · Regen &lt;25% HP · 2x Throwables</span></button>
+    </div>
+
+    <div class="row" style="margin: 6px 0 8px;">
+      <button class="btn" id="startBtn">DEPLOY (12 WAVES)</button>
+      <button class="btn ghost" id="endlessBtn">ENDLESS SIEGE</button>
+      <button class="btn ghost" id="replayTutBtn">TUTORIAL</button>
+      <button class="btn ghost" id="menuTouchBtn">TOUCH LAYOUT</button>
+    </div>
+
+    <div class="record">BEST RUN &middot; <b id="bestValue">wave 0 &middot; 0 kills</b></div>
   </div>
 
-  <div class="record">BEST RUN &middot; <b id="bestValue">wave 0 &middot; 0 kills</b></div>
-
-  <div class="challenges">
-    <div class="challenge-card" id="dailyCard">
-      <div class="challenge-head"><span>DAILY CONTRACT</span><em id="dailyState">OPEN</em></div>
-      <div class="challenge-name" id="dailyName">&mdash;</div>
-      <div class="challenge-desc" id="dailyDesc"></div>
-      <div class="challenge-foot"><span id="dailyTarget"></span><button id="dailyBtn">START</button></div>
+  <div class="menu-tab-pane hidden" data-menu-pane="contracts">
+    <div class="challenges">
+      <div class="challenge-card" id="dailyCard">
+        <div class="challenge-head"><span>DAILY CONTRACT</span><em id="dailyState">OPEN</em></div>
+        <div class="challenge-name" id="dailyName">&mdash;</div>
+        <div class="challenge-desc" id="dailyDesc"></div>
+        <div class="challenge-foot"><span id="dailyTarget"></span><button id="dailyBtn">START</button></div>
+      </div>
+      <div class="challenge-card" id="weeklyCard">
+        <div class="challenge-head"><span>WEEKLY CONTRACT</span><em id="weeklyState">OPEN</em></div>
+        <div class="challenge-name" id="weeklyName">&mdash;</div>
+        <div class="challenge-desc" id="weeklyDesc"></div>
+        <div class="weekly-ladder" id="weeklyLadder"></div>
+        <div class="challenge-foot"><span id="weeklyTarget"></span><button id="weeklyBtn">START</button></div>
+      </div>
     </div>
-    <div class="challenge-card" id="weeklyCard">
-      <div class="challenge-head"><span>WEEKLY CONTRACT</span><em id="weeklyState">OPEN</em></div>
-      <div class="challenge-name" id="weeklyName">&mdash;</div>
-      <div class="challenge-desc" id="weeklyDesc"></div>
-      <div class="weekly-ladder" id="weeklyLadder"></div>
-      <div class="challenge-foot"><span id="weeklyTarget"></span><button id="weeklyBtn">START</button></div>
-    </div>
-  </div>
-  <div class="record">CONTRACTS CLEARED &middot; <b id="challengeCount">0</b></div>
-
-  <details class="career" id="careerPanel">
-    <summary><span>CAREER PROFILE</span><em id="careerStreak">NO STREAK</em></summary>
-    <div class="career-stats">
-      <div><span>KILLS</span><b id="careerKills">0</b></div>
-      <div><span>HEADSHOTS</span><b id="careerHeads">0</b></div>
-      <div><span>BOSSES</span><b id="careerBosses">0</b></div>
-      <div><span>CONTRACTS</span><b id="careerContracts">0</b></div>
-      <div><span>RUNS</span><b id="careerRuns">0</b></div>
-      <div><span>BEST WAVE S/D/W</span><b id="careerBest">S0 &middot; D0 &middot; W0</b></div>
-    </div>
-    <div class="career-history-head">LAST 10 RUNS &middot; DATE / MODE / WAVE / KILLS / ACCURACY / CREDITS</div>
-    <div class="career-history" id="careerHistory"></div>
-  </details>
-
-  <details class="career" id="bunkerPanel">
-    <summary><span>RELAY BUNKER TECH TREE</span><em id="bunkerCores">0 CORES</em></summary>
-    <div class="tech-grid" id="techGrid"></div>
-  </details>
-
-  <div class="loadout">
-    <div class="gun-card">
-      <div class="gun-key">1</div>
-      <div class="gun-name">M9 SIDEARM</div>
-      <div class="gun-stats"><span>DMG <b>40</b></span><span>MAG <b>15</b></span><span>RPM <b>300</b></span></div>
-      <div class="gun-note">Infinite reserve. Headshots drop a walker in one.</div>
-      <div class="gun-mastery" data-weapon="pistol">0 / 250 KILLS</div>
-    </div>
-    <div class="gun-card">
-      <div class="gun-key">2</div>
-      <div class="gun-name">VECTOR-9</div>
-      <div class="gun-stats"><span>DMG <b>21</b></span><span>MAG <b>32</b></span><span>RPM <b>820</b></span></div>
-      <div class="gun-note">Close-quarters spray. Burns ammo fast, saves your life faster.</div>
-      <div class="gun-mastery" data-weapon="smg">0 / 250 KILLS</div>
-    </div>
-    <div class="gun-card">
-      <div class="gun-key">3</div>
-      <div class="gun-name">BREACHER 12</div>
-      <div class="gun-stats"><span>DMG <b>12x12</b></span><span>MAG <b>6</b></span><span>RPM <b>78</b></span></div>
-      <div class="gun-note">Point-blank problem removal. Useless past ten metres.</div>
-      <div class="gun-mastery" data-weapon="shotgun">0 / 250 KILLS</div>
-    </div>
-    <div class="gun-card">
-      <div class="gun-key">4</div>
-      <div class="gun-name">LONGSHOT 7</div>
-      <div class="gun-stats"><span>DMG <b>62</b></span><span>MAG <b>10</b></span><span>RPM <b>165</b></span></div>
-      <div class="gun-note">Bought in the depot. One headshot deletes a spitter at range.</div>
-      <div class="gun-mastery" data-weapon="rifle">0 / 250 KILLS</div>
-    </div>
+    <div class="record">CONTRACTS CLEARED &middot; <b id="challengeCount">0</b></div>
   </div>
 
-  <div class="record" style="margin-top:-4px">DEPOT OR DROP &middot; <b>RIPPER LMG</b> &middot; 560 credits, boss kills or weapon caches</div>
+  <div class="menu-tab-pane hidden" data-menu-pane="armory">
+    <details class="career" id="bunkerPanel" open>
+      <summary><span>RELAY BUNKER TECH TREE</span><em id="bunkerCores">0 CORES</em></summary>
+      <div class="tech-grid" id="techGrid"></div>
+    </details>
 
-  <div class="controls-hint">
-    <b>WASD</b> move &middot; <b>SHIFT</b> sprint &middot; <b>SPACE</b> jump &middot; <b>CLICK</b> fire &middot; <b>RMB</b> aim down sights &middot;
-    <b>R</b> reload &middot; <b>V</b> melee &middot; <b>G</b> grenade &middot; <b>X</b> alt-fire &middot; <b>B</b> supply depot &middot; <b>1&ndash;5</b> weapons &middot; <b>F</b> flashlight &middot; <b>P</b> photo mode &middot; <b>ESC</b> pause &middot; <b>M</b> mute &middot; <b>F3</b> stats<br>
-    Gamepad: sticks move and aim, RT fire, LT aim, A jump, B melee, X reload, Y grenade, LB alt-fire.<br>
-    Kills pay credits: buy guns, gun upgrades, health, armour and grenades in the depot. A boss closes every third wave.<br>
-    Click the window to lock the mouse. On mobile: left stick moves, drag the right side to aim, FIRE to shoot.
+    <div class="loadout">
+      <div class="gun-card">
+        <div class="gun-key">1</div>
+        <div class="gun-name">M9 SIDEARM</div>
+        <div class="gun-stats"><span>DMG <b>40</b></span><span>MAG <b>15</b></span><span>RPM <b>300</b></span></div>
+        <div class="gun-note">Infinite reserve. Headshots drop a walker in one.</div>
+        <div class="gun-mastery" data-weapon="pistol">0 / 250 KILLS</div>
+      </div>
+      <div class="gun-card">
+        <div class="gun-key">2</div>
+        <div class="gun-name">VECTOR-9</div>
+        <div class="gun-stats"><span>DMG <b>21</b></span><span>MAG <b>32</b></span><span>RPM <b>820</b></span></div>
+        <div class="gun-note">Close-quarters spray. Burns ammo fast, saves your life faster.</div>
+        <div class="gun-mastery" data-weapon="smg">0 / 250 KILLS</div>
+      </div>
+      <div class="gun-card">
+        <div class="gun-key">3</div>
+        <div class="gun-name">BREACHER 12</div>
+        <div class="gun-stats"><span>DMG <b>12x12</b></span><span>MAG <b>6</b></span><span>RPM <b>78</b></span></div>
+        <div class="gun-note">Point-blank problem removal. Useless past ten metres.</div>
+        <div class="gun-mastery" data-weapon="shotgun">0 / 250 KILLS</div>
+      </div>
+      <div class="gun-card">
+        <div class="gun-key">4</div>
+        <div class="gun-name">LONGSHOT 7</div>
+        <div class="gun-stats"><span>DMG <b>62</b></span><span>MAG <b>10</b></span><span>RPM <b>165</b></span></div>
+        <div class="gun-note">Bought in the depot. One headshot deletes a spitter at range.</div>
+        <div class="gun-mastery" data-weapon="rifle">0 / 250 KILLS</div>
+      </div>
+    </div>
+    <div class="record" style="margin-top:-2px">DEPOT OR DROP &middot; <b>RIPPER LMG</b> &middot; 560 credits, boss kills or weapon caches</div>
+  </div>
+
+  <div class="menu-tab-pane hidden" data-menu-pane="career">
+    <details class="career" id="careerPanel" open>
+      <summary><span>CAREER PROFILE</span><em id="careerStreak">NO STREAK</em></summary>
+      <div class="career-stats">
+        <div><span>KILLS</span><b id="careerKills">0</b></div>
+        <div><span>HEADSHOTS</span><b id="careerHeads">0</b></div>
+        <div><span>BOSSES</span><b id="careerBosses">0</b></div>
+        <div><span>CONTRACTS</span><b id="careerContracts">0</b></div>
+        <div><span>RUNS</span><b id="careerRuns">0</b></div>
+        <div><span>BEST WAVE S/D/W</span><b id="careerBest">S0 &middot; D0 &middot; W0</b></div>
+      </div>
+      <div class="career-history-head">LAST 10 RUNS &middot; DATE / MODE / WAVE / KILLS / ACCURACY / CREDITS</div>
+      <div class="career-history" id="careerHistory"></div>
+    </details>
+
+    <div class="controls-hint">
+      <b>WASD</b> move &middot; <b>SHIFT</b> sprint &middot; <b>SPACE</b> jump &middot; <b>CLICK</b> fire &middot; <b>RMB</b> aim down sights &middot;
+      <b>R</b> reload &middot; <b>V</b> melee &middot; <b>G</b> grenade &middot; <b>X</b> alt-fire &middot; <b>B</b> supply depot &middot; <b>1&ndash;5</b> weapons &middot; <b>F</b> flashlight &middot; <b>P</b> photo mode &middot; <b>ESC</b> pause &middot; <b>M</b> mute &middot; <b>F3</b> stats<br>
+      Gamepad: sticks move and aim, RT fire, LT aim, A jump, B melee, X reload, Y grenade, LB alt-fire. On mobile: left stick moves, drag right side to aim.
+    </div>
   </div>
 </div>
 
 <div id="pauseScreen" class="screen hidden">
-  <div class="modal">
+  <div class="modal pause-modal-clean">
     <h2>PAUSED</h2>
     <p class="sub">THEY ARE STILL OUT THERE.</p>
-    <div class="settings">
-      <div class="set-head">CONTROLS</div>
-      <label>SENSITIVITY<input id="setSens" type="range" min="0.3" max="2.5" step="0.05"><span class="val" id="setSensVal">1.00</span></label>
-      <label>FIELD OF VIEW<input id="setFov" type="range" min="66" max="100" step="1"><span class="val" id="setFovVal">78</span></label>
-      <label class="check"><input id="setInvert" type="checkbox"> INVERT MOUSE Y</label>
-      <label class="check"><input id="setAimAssist" type="checkbox"> CONTROLLER AIM ASSIST</label>
-
-      <div class="set-head">AUDIO</div>
-      <label>MASTER<input id="setMaster" type="range" min="0" max="1" step="0.02"><span class="val" id="setMasterVal">70%</span></label>
-      <label>EFFECTS<input id="setEffects" type="range" min="0" max="1" step="0.02"><span class="val" id="setEffectsVal">85%</span></label>
-      <label>AMBIENCE<input id="setAmbience" type="range" min="0" max="1" step="0.02"><span class="val" id="setAmbienceVal">75%</span></label>
-      <label>MUSIC<input id="setMusic" type="range" min="0" max="1" step="0.02"><span class="val" id="setMusicVal">60%</span></label>
-
-      <div class="set-head">DISPLAY &amp; COMFORT</div>
-      <label>CAMERA SHAKE<input id="setShake" type="range" min="0" max="1.5" step="0.05"><span class="val" id="setShakeVal">100%</span></label>
-      <label class="check"><input id="setFlash" type="checkbox"> REDUCE FLASH</label>
-      <label class="check"><input id="setColorblind" type="checkbox"> COLOURBLIND-SAFE HUD</label>
-
-      <div class="set-head">KEY BINDINGS <button class="set-reset" id="resetBinds">RESET</button></div>
-      <div class="bind-list" id="bindList"></div>
+    <div class="pause-tabs" id="pauseTabs">
+      <button type="button" class="tab-pill active" data-pause-tab="controls">CONTROLS</button>
+      <button type="button" class="tab-pill" data-pause-tab="audio">AUDIO &amp; DISPLAY</button>
+      <button type="button" class="tab-pill pause-tab-kb" data-pause-tab="keybinds">KEYBINDS</button>
     </div>
-    <div class="row">
+    <div class="settings">
+      <div class="pause-tab-pane" data-pause-pane="controls">
+        <label>SENSITIVITY<input id="setSens" type="range" min="0.3" max="2.5" step="0.05"><span class="val" id="setSensVal">1.00</span></label>
+        <label>FIELD OF VIEW<input id="setFov" type="range" min="66" max="100" step="1"><span class="val" id="setFovVal">78</span></label>
+        <label class="check"><input id="setInvert" type="checkbox"> INVERT MOUSE Y</label>
+        <label class="check"><input id="setAimAssist" type="checkbox"> CONTROLLER AIM ASSIST</label>
+      </div>
+
+      <div class="pause-tab-pane hidden" data-pause-pane="audio">
+        <label>MASTER<input id="setMaster" type="range" min="0" max="1" step="0.02"><span class="val" id="setMasterVal">70%</span></label>
+        <label>EFFECTS<input id="setEffects" type="range" min="0" max="1" step="0.02"><span class="val" id="setEffectsVal">85%</span></label>
+        <label>AMBIENCE<input id="setAmbience" type="range" min="0" max="1" step="0.02"><span class="val" id="setAmbienceVal">75%</span></label>
+        <label>MUSIC<input id="setMusic" type="range" min="0" max="1" step="0.02"><span class="val" id="setMusicVal">60%</span></label>
+        <label>CAMERA SHAKE<input id="setShake" type="range" min="0" max="1.5" step="0.05"><span class="val" id="setShakeVal">100%</span></label>
+        <label class="check"><input id="setFlash" type="checkbox"> REDUCE FLASH</label>
+        <label class="check"><input id="setColorblind" type="checkbox"> COLOURBLIND-SAFE HUD</label>
+      </div>
+
+      <div class="pause-tab-pane hidden" data-pause-pane="keybinds">
+        <div class="set-head">KEY BINDINGS <button class="set-reset" id="resetBinds">RESET</button></div>
+        <div class="bind-list" id="bindList"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top: 12px;">
       <button class="btn" id="resumeBtn">RESUME</button>
       <button class="btn ghost" id="shopBtn">SUPPLY DEPOT<span class="kb-hint"> [B]</span></button>
       <button class="btn ghost" id="pauseTouchBtn">TOUCH LAYOUT</button>

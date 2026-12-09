@@ -25,8 +25,8 @@ export function endlessEffects(wave) {
   const n = stacks.length;
   return {
     stacks,
-    speedMul: 1 + n * 0.06,
-    spacingMul: Math.max(0.5, 1 - n * 0.07),
+    speedMul: 1 + n * 0.08,
+    spacingMul: Math.max(0.35, 1 - n * 0.09),
     count: n,
   };
 }

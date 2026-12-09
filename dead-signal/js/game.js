@@ -1208,7 +1208,9 @@ function performInteract() {
 // touch mode there lays the look-zone over the canvas, which swallows every
 // mouse click and leaves the player unable to aim or fire.
 const coarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-const isTouch = coarsePointer && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
+const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+const noHover = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+const isTouch = coarsePointer && (noHover || mobileUa) && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
 
 // A real mouse always wins over touch mode (touchscreens report both).
 window.addEventListener('pointerdown', (e) => {

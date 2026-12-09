@@ -3,6 +3,14 @@
 import * as THREE from 'three';
 import { buildWorld, resolveCircle, makeRng } from './world.js';
 import { LodSystem, FRAME_BUDGET } from './lod.js';
+import {
+  QUALITY_TIERS,
+  normalizeGraphicsSettings,
+  detectSystemConfig,
+  resolveRenderProfile,
+  createAdaptiveState,
+  stepAdaptivePerformance,
+} from './graphics.js';
 import { Zombie } from './zombie.js';
 import { WEAPONS, ViewModel } from './weapons.js';
 import { NavGrid, computeHordeSteering } from './nav.js';
@@ -177,13 +185,21 @@ canvas.addEventListener('webglcontextrestored', () => {
   showHint('GRAPHICS CONTEXT RESTORED', 1800);
 }, false);
 
-// Quality tiers tuned for crisp high-DPI rendering and steady 60+ FPS.
-const QUALITY_TIERS = [
-  { name: 'low', ratio: 1.0, shadow: 512, grade: false },
-  { name: 'medium', ratio: 1.5, shadow: 1024, grade: false },
-  { name: 'high', ratio: 2.0, shadow: 2048, grade: true },
-];
-let qualityTier = 2;
+// Auto-detected system hardware profile + adaptive graphics engine.
+let systemConfig = {
+  recommendedTier: 2,
+  recommendedResolutionScale: 1.0,
+  recommendedTargetFps: 60,
+  summary: 'DETECTING...',
+};
+const adaptiveState = createAdaptiveState(2, 1.0);
+let renderProfile = resolveRenderProfile({
+  gfx: null,
+  activeTier: adaptiveState.activeTier,
+  dynamicScale: adaptiveState.dynamicScale,
+  isTouch: false,
+  devicePixelRatio: window.devicePixelRatio || 1,
+});
 
 // Post: a single full-screen grade pass (aberration, filmic contrast,
 // split-tone, vignette, grain). No MSAA blit overhead on the offscreen target.
@@ -274,8 +290,7 @@ photoTarget.depthTexture = new THREE.DepthTexture(1, 1);
 let lastTargetW = 0;
 let lastTargetH = 0;
 function sizeGradeTarget() {
-  const tier = QUALITY_TIERS[qualityTier];
-  const ratio = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : tier.ratio);
+  const ratio = renderProfile.pixelRatio;
   const w = Math.max(1, Math.floor(window.innerWidth * ratio));
   const h = Math.max(1, Math.floor(window.innerHeight * ratio));
   if (w === lastTargetW && h === lastTargetH) return;
@@ -287,51 +302,54 @@ function sizeGradeTarget() {
   dofMat.uniforms.uTexel.value.set(1 / Math.max(1, w), 1 / Math.max(1, h));
 }
 
+function syncGraphicsReadout() {
+  if (typeof hud === 'undefined') return;
+  if (hud.gfxDetectInfo) hud.gfxDetectInfo.textContent = systemConfig.summary;
+  if (hud.setGfxActiveTier) {
+    const pct = Math.round(renderProfile.pixelRatio * 100);
+    hud.setGfxActiveTier.textContent = `${renderProfile.tier.name.toUpperCase()} · ${pct}%`;
+  }
+}
+
 function applyQuality() {
-  const tier = QUALITY_TIERS[qualityTier];
-  renderer.shadowMap.enabled = !isTouch && qualityTier > 0;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : tier.ratio));
+  const gfx = typeof settings !== 'undefined' ? settings.graphics : null;
+  const touch = typeof isTouch !== 'undefined' ? isTouch : false;
+  renderProfile = resolveRenderProfile({
+    gfx,
+    activeTier: adaptiveState.activeTier,
+    dynamicScale: adaptiveState.dynamicScale,
+    isTouch: touch,
+    devicePixelRatio: window.devicePixelRatio || 1,
+  });
+  renderer.shadowMap.enabled = renderProfile.shadowsEnabled;
+  renderer.setPixelRatio(renderProfile.pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  if (world && world.moon) {
-    world.moon.shadow.mapSize.set(tier.shadow, tier.shadow);
+  if (world && world.moon && renderProfile.shadowMapSize > 0) {
+    world.moon.shadow.mapSize.set(renderProfile.shadowMapSize, renderProfile.shadowMapSize);
     if (world.moon.shadow.map) {
       world.moon.shadow.map.dispose();
       world.moon.shadow.map = null;
     }
   }
+  if (typeof lod !== 'undefined' && lod && lod.cfg) {
+    lod.cfg.detailDistance = Math.round(118 * renderProfile.lodScale);
+    lod.cfg.shadowDistance = Math.round(58 * renderProfile.lodScale);
+    lod.cfg.instanceDistance = Math.round(104 * renderProfile.lodScale);
+  }
   sizeGradeTarget();
+  syncGraphicsReadout();
 }
 
-// Bidirectional adaptive quality using real wall-clock frame time.
-let perfAccum = 0;
-let perfFrames = 0;
-let perfCooldown = 4;
-let highHeadroomStreak = 0;
+// Bidirectional adaptive quality & dynamic resolution using real wall-clock frame time.
 function trackPerf(rawDt) {
   if (document.hidden || contextLost) return;
-  perfAccum += Math.min(0.5, Math.max(0.001, rawDt));
-  perfFrames++;
-  perfCooldown -= rawDt;
-  if (perfAccum < 2.5 || perfCooldown > 0) return;
-  const fps = perfFrames / perfAccum;
-  perfAccum = 0;
-  perfFrames = 0;
-  if (fps < Math.max(36, FRAME_BUDGET.fpsFloor - 6) && qualityTier > 0) {
-    qualityTier--;
-    highHeadroomStreak = 0;
+  const gfx = typeof settings !== 'undefined' ? settings.graphics : null;
+  const res = stepAdaptivePerformance(adaptiveState, rawDt, { gfx });
+  if (res.changed) {
     applyQuality();
-    perfCooldown = 5;
-    showHint(`GRAPHICS: ${QUALITY_TIERS[qualityTier].name.toUpperCase()} · ${Math.round(fps)} FPS`);
-  } else if (fps >= 57 && qualityTier < QUALITY_TIERS.length - 1) {
-    highHeadroomStreak++;
-    if (highHeadroomStreak >= 3) {
-      qualityTier++;
-      highHeadroomStreak = 0;
-      applyQuality();
-      perfCooldown = 8;
+    if (res.reason === 'down-scale' || res.reason === 'down-tier') {
+      showHint(`AUTO GRAPHICS: ${renderProfile.tier.name.toUpperCase()} (${Math.round(adaptiveState.dynamicScale * 100)}%) · ${Math.round(res.fps)} FPS`, 1800);
     }
-  } else {
-    highHeadroomStreak = 0;
   }
 }
 
@@ -441,6 +459,8 @@ const settings = Object.assign({
   keybinds: {}, aimAssist: true, muted: false,
 }, loadSettings());
 if (!settings.keybinds || typeof settings.keybinds !== 'object') settings.keybinds = {};
+const hadSavedGraphics = !!(settings.graphics && typeof settings.graphics === 'object');
+settings.graphics = normalizeGraphicsSettings(settings.graphics);
 
 // Action keys can be rebound; movement stays on WASD so the layout never
 // depends on a saved file.
@@ -1057,6 +1077,13 @@ const hud = {
   setMasterVal: el('setMasterVal'), setEffectsVal: el('setEffectsVal'), setAmbienceVal: el('setAmbienceVal'), setMusicVal: el('setMusicVal'),
   setShake: el('setShake'), setShakeVal: el('setShakeVal'),
   setFlash: el('setFlash'), setColorblind: el('setColorblind'), setAimAssist: el('setAimAssist'),
+  gfxDetectInfo: el('gfxDetectInfo'), gfxAutoDetectBtn: el('gfxAutoDetectBtn'),
+  setGfxPreset: el('setGfxPreset'), setGfxActiveTier: el('setGfxActiveTier'),
+  setGfxTargetFps: el('setGfxTargetFps'), setGfxFpsLive: el('setGfxFpsLive'),
+  setGfxResScale: el('setGfxResScale'), setGfxResScaleVal: el('setGfxResScaleVal'),
+  setGfxShadows: el('setGfxShadows'), setGfxPostFx: el('setGfxPostFx'),
+  setGfxLod: el('setGfxLod'), setGfxAutoOptimize: el('setGfxAutoOptimize'),
+  setGfxShowPerf: el('setGfxShowPerf'),
   binds: el('bindList'), resetBinds: el('resetBinds'),
   altName: el('altName'), altState: el('altState'), attachStrip: el('attachStrip'),
   weeklyLadder: el('weeklyLadder'),
@@ -1212,6 +1239,33 @@ const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || 
 const noHover = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
 const isTouch = coarsePointer && (noHover || mobileUa) && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
 
+function runSystemAutoDetect(applyPreset = false) {
+  let gl = null;
+  try { gl = renderer.getContext(); } catch (err) { gl = null; }
+  systemConfig = detectSystemConfig({
+    cores: navigator.hardwareConcurrency,
+    memoryGb: navigator.deviceMemory,
+    dpr: window.devicePixelRatio || 1,
+    isTouch,
+    gl,
+  });
+  adaptiveState.activeTier = systemConfig.recommendedTier;
+  adaptiveState.dynamicScale = systemConfig.recommendedResolutionScale;
+  if (applyPreset) {
+    settings.graphics.preset = 'auto';
+    settings.graphics.autoOptimize = true;
+    settings.graphics.targetFps = systemConfig.recommendedTargetFps;
+    settings.graphics.resolutionScale = systemConfig.recommendedResolutionScale;
+    settings.graphics.shadows = 'auto';
+    settings.graphics.postFx = 'auto';
+    settings.graphics.lod = 'auto';
+    saveSettings();
+  }
+  applyQuality();
+  return systemConfig;
+}
+runSystemAutoDetect(!hadSavedGraphics);
+
 // A real mouse always wins over touch mode (touchscreens report both).
 window.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') document.body.classList.remove('touch-mode');
@@ -1282,7 +1336,10 @@ window.addEventListener('keydown', (e) => {
 
   if (k === 'F3') {
     e.preventDefault();
-    hud.perf.classList.toggle('show');
+    const show = hud.perf.classList.toggle('show');
+    settings.graphics.showPerf = show;
+    if (hud.setGfxShowPerf) hud.setGfxShowPerf.checked = show;
+    saveSettings();
     return;
   }
 
@@ -1298,6 +1355,10 @@ window.addEventListener('keydown', (e) => {
   if (k === 'Escape') {
     if (photo.active) { togglePhoto(); return; }
     if (game.shopOpen) { closeShop(); return; }
+    if (!game.running && hud.pause && !hud.pause.classList.contains('hidden')) {
+      resumeGame();
+      return;
+    }
     if (game.running && !game.paused && !game.over) {
       pauseGame();
       // The pointer lock is about to be released by the browser; the unlock
@@ -4480,6 +4541,10 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
 
 function pauseGame() {
   if (!game.running || game.over || game.shopOpen) return;
+  const shopBtn = el('shopBtn');
+  const quitBtn = el('quitBtn');
+  if (shopBtn) shopBtn.classList.remove('hidden');
+  if (quitBtn) quitBtn.classList.remove('hidden');
   game.paused = true;
   document.body.classList.add('paused');
   hud.pause.classList.remove('hidden');
@@ -4493,7 +4558,18 @@ function pauseGame() {
 }
 
 function resumeGame() {
-  if (!game.running || game.shopOpen) return;
+  if (!game.running) {
+    hud.pause.classList.add('hidden');
+    document.body.classList.remove('paused');
+    document.body.classList.add('in-menu');
+    if (hud.menu) hud.menu.classList.remove('hidden');
+    const shopBtn = el('shopBtn');
+    const quitBtn = el('quitBtn');
+    if (shopBtn) shopBtn.classList.remove('hidden');
+    if (quitBtn) quitBtn.classList.remove('hidden');
+    return;
+  }
+  if (game.shopOpen) return;
   game.paused = false;
   document.body.classList.remove('paused');
   hud.pause.classList.add('hidden');
@@ -5768,7 +5844,7 @@ function render() {
   gradeMat.uniforms.uVignette.value = 1.02 + hurt * 0.4 + adsFactor * 0.32;
   gradeMat.uniforms.uAberration.value = 0.0035 + hurt * 0.006 + adsFactor * 0.002;
 
-  if (QUALITY_TIERS[qualityTier].grade && !isTouch) {
+  if (renderProfile.gradeEnabled) {
     renderer.setRenderTarget(gradeTarget);
     renderer.clear();
     renderer.render(scene, camera);
@@ -5794,16 +5870,27 @@ function updateOverlays(rawDt, dt) {
     dmgDirTimer -= dt;
     if (dmgDirTimer <= 0) hud.dmgDir.classList.remove('show');
   }
+  if (hud.setGfxFpsLive && perfTick <= 0) hud.setGfxFpsLive.textContent = `${fpsAvg.toFixed(0)} FPS`;
   if (!hud.perf.classList.contains('show')) return;
   perfTick -= dt;
   if (perfTick > 0) return;
   perfTick = 0.25;
   const info = renderer.info.render;
-  hud.perf.textContent = `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls} calls \u00b7 ${(info.triangles / 1000).toFixed(0)}k tris\nbody ${aliveCount()} \u00b7 tier ${QUALITY_TIERS[qualityTier].name}\nLOD ${lod.summary()}`;
+  hud.perf.textContent = `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls} calls \u00b7 ${(info.triangles / 1000).toFixed(0)}k tris\nbody ${aliveCount()} \u00b7 tier ${renderProfile.tier.name} (${Math.round(renderProfile.pixelRatio * 100)}%)\nLOD ${lod.summary()}`;
 }
 
 let consecutiveFrameErrors = 0;
+let lastRenderedFrame = 0;
 function frame(now) {
+  const targetFps = settings.graphics.targetFps;
+  if (targetFps > 0 && targetFps < 120 && lastRenderedFrame > 0 && !document.hidden) {
+    const minInterval = 1000 / targetFps - 1.5;
+    if (now - lastRenderedFrame < minInterval) {
+      requestAnimationFrame(frame);
+      return;
+    }
+  }
+  lastRenderedFrame = now;
   const rawDt = Math.max(0.0001, (now - lastFrame) / 1000);
   const dt = Math.min(0.05, rawDt);
   lastFrame = now;
@@ -5821,8 +5908,9 @@ function frame(now) {
     if (consecutiveFrameErrors <= 3) {
       console.error('[Dead Signal Frame Guard]', err);
     }
-    if (consecutiveFrameErrors >= 10 && qualityTier > 0) {
-      qualityTier = 0;
+    if (consecutiveFrameErrors >= 10 && adaptiveState.activeTier > 0) {
+      adaptiveState.activeTier = 0;
+      adaptiveState.dynamicScale = 0.75;
       applyQuality();
       consecutiveFrameErrors = 0;
     }
@@ -6208,6 +6296,105 @@ function bindSettings() {
       renderBinds();
     });
   }
+
+  function syncGraphicsControls() {
+    const g = settings.graphics;
+    if (hud.setGfxPreset) hud.setGfxPreset.value = g.preset;
+    if (hud.setGfxTargetFps) hud.setGfxTargetFps.value = String(g.targetFps);
+    if (hud.setGfxResScale) hud.setGfxResScale.value = String(g.resolutionScale);
+    if (hud.setGfxResScaleVal) hud.setGfxResScaleVal.textContent = `${Math.round(g.resolutionScale * 100)}%`;
+    if (hud.setGfxShadows) hud.setGfxShadows.value = g.shadows;
+    if (hud.setGfxPostFx) hud.setGfxPostFx.value = g.postFx;
+    if (hud.setGfxLod) hud.setGfxLod.value = g.lod;
+    if (hud.setGfxAutoOptimize) hud.setGfxAutoOptimize.checked = !!g.autoOptimize;
+    if (hud.setGfxShowPerf) hud.setGfxShowPerf.checked = !!g.showPerf;
+    if (hud.perf && params.get('stats') !== '1') {
+      hud.perf.classList.toggle('show', !!g.showPerf);
+    }
+    syncGraphicsReadout();
+  }
+
+  if (hud.setGfxPreset) {
+    hud.setGfxPreset.addEventListener('change', () => {
+      settings.graphics.preset = hud.setGfxPreset.value;
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxTargetFps) {
+    hud.setGfxTargetFps.addEventListener('change', () => {
+      settings.graphics.targetFps = Number(hud.setGfxTargetFps.value);
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxResScale) {
+    hud.setGfxResScale.addEventListener('input', () => {
+      settings.graphics.resolutionScale = Number(hud.setGfxResScale.value);
+      if (hud.setGfxResScaleVal) hud.setGfxResScaleVal.textContent = `${Math.round(settings.graphics.resolutionScale * 100)}%`;
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxShadows) {
+    hud.setGfxShadows.addEventListener('change', () => {
+      settings.graphics.shadows = hud.setGfxShadows.value;
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxPostFx) {
+    hud.setGfxPostFx.addEventListener('change', () => {
+      settings.graphics.postFx = hud.setGfxPostFx.value;
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxLod) {
+    hud.setGfxLod.addEventListener('change', () => {
+      settings.graphics.lod = hud.setGfxLod.value;
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxAutoOptimize) {
+    hud.setGfxAutoOptimize.addEventListener('change', () => {
+      settings.graphics.autoOptimize = hud.setGfxAutoOptimize.checked;
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxShowPerf) {
+    hud.setGfxShowPerf.addEventListener('change', () => {
+      settings.graphics.showPerf = hud.setGfxShowPerf.checked;
+      if (hud.perf) hud.perf.classList.toggle('show', settings.graphics.showPerf);
+      saveSettings();
+    });
+  }
+  if (hud.gfxAutoDetectBtn) {
+    hud.gfxAutoDetectBtn.addEventListener('click', () => {
+      const cfg = runSystemAutoDetect(true);
+      syncGraphicsControls();
+      showHint(`AUTO-DETECTED: ${cfg.summary}`, 2200);
+    });
+  }
+  const menuGraphicsBtn = el('menuGraphicsBtn');
+  if (menuGraphicsBtn) {
+    menuGraphicsBtn.addEventListener('click', () => {
+      if (hud.menu) hud.menu.classList.add('hidden');
+      document.body.classList.remove('in-menu');
+      document.body.classList.add('paused');
+      const shopBtn = el('shopBtn');
+      const quitBtn = el('quitBtn');
+      if (shopBtn) shopBtn.classList.add('hidden');
+      if (quitBtn) quitBtn.classList.add('hidden');
+      if (hud.pause) hud.pause.classList.remove('hidden');
+      selectPauseTab('graphics');
+      syncGraphicsControls();
+    });
+  }
+
+  syncGraphicsControls();
   renderBinds();
   applyAudioVolumes();
 }
@@ -6527,6 +6714,12 @@ window.__openPerkShrine = openPerkShrine;
 window.__pickPerkChoice = pickPerkChoice;
 window.__grantOperatorXp = grantOperatorXp;
 window.__skipTutorial = skipTutorial;
+window.__graphics = {
+  getSystemConfig: () => systemConfig,
+  getProfile: () => renderProfile,
+  getAdaptiveState: () => adaptiveState,
+  runAutoDetect: () => runSystemAutoDetect(true),
+};
 
 const classPicker = el('classPicker');
 if (classPicker) {

@@ -5896,18 +5896,7 @@ function stepSimulation(dt) {
       }
     }
   }
-  const hasTrap = player.traps && (player.traps[player.activeTrap === 'barbedwire' ? 'barbedwire' : player.activeTrap] || 0) > 0;
-  if (hasTrap && game.running && !game.paused && !game.over) {
-    trapGhostMesh.visible = true;
-    trapGhostMesh.position.set(
-      player.pos.x - Math.sin(player.yaw) * 1.8,
-      player.pos.y + 0.24,
-      player.pos.z - Math.cos(player.yaw) * 1.8,
-    );
-    trapGhostMesh.rotation.y = player.yaw;
-  } else {
-    trapGhostMesh.visible = false;
-  }
+  trapGhostMesh.visible = false;
 
   if (player.health < 28 && player.health > 0) {
     const beat = Math.floor(game.elapsed * 1.6);

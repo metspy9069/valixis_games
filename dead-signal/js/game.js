@@ -2022,7 +2022,7 @@ function fireRound(opts = {}) {
       anyMiss = true;
     }
   }
-  window.__lastShotEvents = lastShotEvents;
+  if (isDebugSession) window.__lastShotEvents = lastShotEvents;
   // Bloom is caused by this shot and paid for by the next one, so the round
   // the player just aimed always uses the cone they were shown.
   spreadBloom = Math.min(0.05, spreadBloom + def.spread * 0.5);
@@ -2177,7 +2177,7 @@ function swingMelee() {
     audio.meleeHit(combo.step === 2);
     if (guardBroken) showHint('CLEAVE \u2014 GUARD BROKEN!', 1000);
   }
-  window.__lastMeleeResult = { step: combo.step, name: combo.name, hits, wearRatio: wear.wearRatio, guardBroken };
+  if (isDebugSession) window.__lastMeleeResult = { step: combo.step, name: combo.name, hits, wearRatio: wear.wearRatio, guardBroken };
 }
 
 /** Defensive shove / kick (`Space + Right Click`): pushes back closing zombies. */
@@ -2212,7 +2212,7 @@ function defensiveShove() {
     pushed++;
   }
   if (pushed) flashCrosshair('hit');
-  window.__lastShoveResult = { pushed };
+  if (isDebugSession) window.__lastShoveResult = { pushed };
   return pushed;
 }
 
@@ -6625,7 +6625,8 @@ applyQuality();
 if (params.get('stats') === '1') hud.perf.classList.add('show');
 if (launchWave > 0) startRun(launchWave);
 
-// Expose internal references for debug & automation harnesses
+const isDebugSession = params.get('debug') === '1' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+if (isDebugSession) {
 window.__game = game;
 window.__viewModel = viewModel;
 window.__player = player;
@@ -6772,6 +6773,7 @@ window.__coreBalance = coreBalance;
 window.__weaponKillsFor = weaponKillsFor;
 window.__SURVIVOR_CLASSES = SURVIVOR_CLASSES;
 window.__RUN_PERKS = RUN_PERKS;
+}
 
 const trapGhostMesh = new THREE.Mesh(
   new THREE.BoxGeometry(0.9, 0.45, 0.6),
@@ -6797,7 +6799,9 @@ evacChopper.add(chopperBody, chopperRotor, chopperBeacon);
 evacChopper.position.set(0, 22, -52);
 evacChopper.visible = false;
 scene.add(evacChopper);
-window.__evacChopper = evacChopper;
+if (isDebugSession) {
+  window.__evacChopper = evacChopper;
+}
 
 const reconPingEl = el('reconPing');
 let reconPingTimer = 0;
@@ -6842,16 +6846,18 @@ if (overBunkerBtn) {
   });
 }
 
-window.__openPerkShrine = openPerkShrine;
-window.__pickPerkChoice = pickPerkChoice;
-window.__grantOperatorXp = grantOperatorXp;
-window.__skipTutorial = skipTutorial;
-window.__graphics = {
-  getSystemConfig: () => systemConfig,
-  getProfile: () => renderProfile,
-  getAdaptiveState: () => adaptiveState,
-  runAutoDetect: () => runSystemAutoDetect(true),
-};
+if (isDebugSession) {
+  window.__openPerkShrine = openPerkShrine;
+  window.__pickPerkChoice = pickPerkChoice;
+  window.__grantOperatorXp = grantOperatorXp;
+  window.__skipTutorial = skipTutorial;
+  window.__graphics = {
+    getSystemConfig: () => systemConfig,
+    getProfile: () => renderProfile,
+    getAdaptiveState: () => adaptiveState,
+    runAutoDetect: () => runSystemAutoDetect(true),
+  };
+}
 
 const classPicker = el('classPicker');
 if (classPicker) {

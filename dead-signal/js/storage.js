@@ -32,7 +32,8 @@ function writeCookieValue(name, value) {
   try {
     const encoded = encodeURIComponent(value);
     if (encoded.length > COOKIE_SAFE_BYTES) return;
-    document.cookie = `${COOKIE_PREFIX}${name}=${encoded}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
+    const sec = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${COOKIE_PREFIX}${name}=${encoded}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax${sec}`;
   } catch (err) { /* ignore cookie restrictions */ }
 }
 
@@ -207,9 +208,18 @@ export function parseRunCheckpoint(raw) {
     const p = JSON.parse(raw);
     if (!p || typeof p !== 'object' || p.v !== 1) return null;
     if (!Number.isFinite(p.wave) || p.wave < 1) return null;
+    const maxHealth = Math.max(1, Math.min(500, Math.round(Number(p.maxHealth) || 100)));
     return {
       ...p,
-      reserve: Array.isArray(p.reserve) ? p.reserve.map((n) => (n === -1 || n === null ? Infinity : Math.max(0, Number(n) || 0))) : [],
+      wave: Math.max(1, Math.min(999, Math.round(p.wave))),
+      maxHealth,
+      health: Math.max(1, Math.min(maxHealth, Math.round(Number(p.health) || maxHealth))),
+      armor: Math.max(0, Math.min(500, Math.round(Number(p.armor) || 0))),
+      credits: Math.max(0, Math.min(999999, Math.round(Number(p.credits) || 0))),
+      salvage: Math.max(0, Math.min(99999, Math.round(Number(p.salvage) || 0))),
+      opLevel: Math.max(1, Math.min(99, Math.round(Number(p.opLevel) || 1))),
+      meleeTier: Math.max(0, Math.min(2, Math.round(Number(p.meleeTier) || 0))),
+      reserve: Array.isArray(p.reserve) ? p.reserve.map((n) => (n === -1 || n === null ? Infinity : Math.max(0, Math.min(9999, Number(n) || 0)))) : [],
     };
   } catch (err) {
     return null;

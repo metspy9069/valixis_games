@@ -4940,13 +4940,13 @@ function grantOperatorXp(amount) {
 
 const TUTORIAL_STEPS_TOUCH = [
   { id: 'move', title: 'MOVE', desc: 'Drag the left joystick to move around.' },
-  { id: 'melee', title: 'SCAVENGE WITH BAT', desc: 'Tap FIRE or MELEE to swing your Bat. Get 5 kills for the M9!' },
+  { id: 'melee', title: 'SCAVENGE WITH BLADE', desc: 'Tap FIRE or MELEE to swing your Combat Knife. Get 5 kills for the M9!' },
   { id: 'gun', title: 'SHOOT & RELOAD', desc: 'Tap FIRE to shoot, drag screen to aim, tap RELOAD.' },
   { id: 'depot', title: 'DEPOT & GRENADES', desc: 'Tap DEPOT to buy upgrades or NADE to throw grenades.' },
 ];
 const TUTORIAL_STEPS_DESK = [
   { id: 'move', title: 'MOVE & SPRINT', desc: 'Use WASD to move and hold SHIFT to sprint.' },
-  { id: 'melee', title: 'SCAVENGE WITH BAT', desc: 'Left-click to swing your Ball Bat. Get 5 kills to unlock the M9 Sidearm.' },
+  { id: 'melee', title: 'SCAVENGE WITH BLADE', desc: 'Left-click to swing your Combat Knife. Get 5 kills to unlock the M9 Sidearm.' },
   { id: 'gun', title: 'GUNPLAY & RELOAD', desc: 'Fire your M9 Sidearm, press [RMB] to aim, and press [R] to reload.' },
   { id: 'depot', title: 'SUPPLY DEPOT & TRAPS', desc: 'Press [B] for the Supply Depot ([R] Quick Restock) or [Z] to deploy traps.' },
 ];

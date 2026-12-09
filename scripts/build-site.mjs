@@ -69,4 +69,21 @@ for (const name of ["road-riot", "dev-tycoon", "dead-signal", "assets"])
 cpSync(join(root, "node_modules/three"), join(out, "node_modules/three"), {
   recursive: true,
 });
+// Build-hash Dead Signal's Service Worker precache list for heavy-load caching.
+const dsSwPath = join(out, "dead-signal", "sw.js");
+if (existsSync(dsSwPath)) {
+  const dsJsDir = join(out, "dead-signal", "js");
+  const dsVendorDir = join(out, "dead-signal", "vendor", "three");
+  const jsFiles = existsSync(dsJsDir)
+    ? readdirSync(dsJsDir).filter((f) => f.endsWith(".js")).map((f) => `./js/${f}`)
+    : [];
+  const vendorFiles = existsSync(dsVendorDir)
+    ? readdirSync(dsVendorDir).filter((f) => f.endsWith(".js")).map((f) => `./vendor/three/${f}`)
+    : [];
+  const precache = ["./", "./index.html", ...jsFiles, ...vendorFiles];
+  const hash = createHash("sha256").update(precache.join("|")).digest("hex").slice(0, 12);
+  let sw = readFileSync(dsSwPath, "utf8");
+  sw = sw.replace("__BUILD_HASH__", hash).replace("__PRECACHE_ASSETS__", JSON.stringify(precache));
+  writeFileSync(dsSwPath, sw);
+}
 console.log("Arcade production files written to site/");

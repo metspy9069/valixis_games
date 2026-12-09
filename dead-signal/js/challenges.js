@@ -190,18 +190,20 @@ export function weekKey(date = new Date()) {
   return `${d.getFullYear()}-W${pad(week)}`;
 }
 
+import { readPersistent, writePersistent } from './storage.js';
+
 const DONE_KEY = 'deadSignalChallenges';
 
 export function loadChallengeState() {
   try {
-    const raw = localStorage.getItem(DONE_KEY);
+    const raw = readPersistent(DONE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === 'object' ? parsed : {};
   } catch (err) { return {}; }
 }
 
 function saveChallengeState(state) {
-  try { localStorage.setItem(DONE_KEY, JSON.stringify(state)); } catch (err) { /* storage can be blocked */ }
+  try { writePersistent(DONE_KEY, JSON.stringify(state)); } catch (err) { /* storage can be blocked */ }
 }
 
 /**

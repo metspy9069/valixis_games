@@ -67,12 +67,15 @@
         navigator.sendBeacon(endpoint + '/api/telemetry/event', JSON.stringify(payload));
         return;
       }
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
       fetch(endpoint + '/api/telemetry/event', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-        keepalive: true
-      }).catch(() => {});
+        keepalive: true,
+        signal: ctrl ? ctrl.signal : undefined
+      }).catch(() => {}).finally(() => { if (timer) clearTimeout(timer); });
     } catch (e) {}
   }
 

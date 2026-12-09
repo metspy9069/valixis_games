@@ -11,6 +11,15 @@ import {
   createAdaptiveState,
   stepAdaptivePerformance,
 } from './graphics.js';
+import {
+  readPersistent,
+  writePersistent,
+  removePersistent,
+  hydrateFromIndexedDB,
+  RUN_CHECKPOINT_KEY,
+  serializeRunCheckpoint,
+  parseRunCheckpoint,
+} from './storage.js';
 import { Zombie } from './zombie.js';
 import { WEAPONS, ViewModel } from './weapons.js';
 import { NavGrid, computeHordeSteering } from './nav.js';
@@ -495,14 +504,14 @@ function keyLabel(code) {
 
 function loadSettings() {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = readPersistent(SETTINGS_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === 'object' ? parsed : {};
   } catch (err) { return {}; }
 }
 
 function saveSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (err) { /* storage can be blocked */ }
+  writePersistent(SETTINGS_KEY, JSON.stringify(settings));
 }
 
 // ------------------------------------------------------------ launch params
@@ -1364,6 +1373,8 @@ window.addEventListener('keydown', (e) => {
       // The pointer lock is about to be released by the browser; the unlock
       // event must not re-pause a game that is already being paused here.
       pauseArmed = true;
+    } else if (game.running && game.paused && !game.over) {
+      resumeGame();
     }
     return;
   }
@@ -4378,6 +4389,7 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   player.yaw = Math.PI;
   player.pitch = -0.02;
   // Progression is per-run: the depot resets alongside the wallet.
+  clearRunCheckpoint();
   for (const key of Object.keys(upgrades)) upgrades[key] = 0;
   const cls = SURVIVOR_CLASSES[game.selectedClass || 'enforcer'] || SURVIVOR_CLASSES.enforcer;
   game.survivorClass = cls;
@@ -4554,6 +4566,7 @@ function pauseGame() {
   }
   ammo.triggerHeld = false;
   player.ads = false;
+  saveRunCheckpoint();
   audio.setMusicIntensity(0.18);
 }
 
@@ -4582,6 +4595,7 @@ function endRun(victory = false) {
   if (game.over) return;
   game.over = true;
   game.running = false;
+  clearRunCheckpoint();
   updateMissionHud();
   const overTitle = el('overTitle');
   if (overTitle) {
@@ -4671,7 +4685,7 @@ function endRun(victory = false) {
 
 function loadBest() {
   try {
-    const raw = localStorage.getItem('deadSignalBest');
+    const raw = readPersistent('deadSignalBest');
     if (raw) {
       const parsed = JSON.parse(raw);
       // Day 22 bug fix: a legacy save could hold a negative wave, and the
@@ -4683,7 +4697,120 @@ function loadBest() {
 }
 
 function saveBest(best) {
-  try { localStorage.setItem('deadSignalBest', JSON.stringify(normaliseBest(best))); } catch (err) { /* ignore */ }
+  writePersistent('deadSignalBest', JSON.stringify(normaliseBest(best)));
+}
+
+function saveRunCheckpoint() {
+  if (!game.running || game.over || game.challenge || game.wave < 1) return;
+  const serialized = serializeRunCheckpoint({
+    wave: game.wave,
+    endlessMode: game.endlessMode,
+    selectedClass: game.selectedClass,
+    health: player.health,
+    maxHealth: player.maxHealth,
+    armor: player.armor,
+    score: game.score,
+    credits: game.credits,
+    creditsEarned: game.creditsEarned,
+    salvage: player.salvage,
+    kills: game.kills,
+    headshots: game.headshots,
+    bossesKilled: game.bossesKilled,
+    opLevel: game.opLevel,
+    opXp: game.opXp,
+    opDamageMul: game.opDamageMul,
+    meleeOnly: game.meleeOnly,
+    meleeTier: game.meleeTier,
+    weapon: ammo.weapon,
+    unlocked: ammo.unlocked,
+    mag: ammo.mag,
+    reserve: ammo.reserve,
+    attachment: ammo.attachment,
+    upgrades,
+    perks: Array.from(game.perks || []),
+    throwables: player.throwables,
+    traps: player.traps,
+  });
+  if (serialized) {
+    writePersistent(RUN_CHECKPOINT_KEY, serialized);
+    refreshContinueButton();
+  }
+}
+
+function clearRunCheckpoint() {
+  removePersistent(RUN_CHECKPOINT_KEY);
+  refreshContinueButton();
+}
+
+function loadRunCheckpoint() {
+  return parseRunCheckpoint(readPersistent(RUN_CHECKPOINT_KEY));
+}
+
+function refreshContinueButton() {
+  const btn = el('continueBtn');
+  if (!btn) return;
+  const cp = loadRunCheckpoint();
+  if (cp && cp.wave >= 1) {
+    btn.textContent = `CONTINUE WAVE ${cp.wave}${cp.endlessMode ? ' (ENDLESS)' : ''}`;
+    btn.classList.remove('hidden');
+  } else {
+    btn.classList.add('hidden');
+  }
+}
+
+function continueSavedRun() {
+  const cp = loadRunCheckpoint();
+  if (!cp) { startRun(); return; }
+  game.selectedClass = cp.selectedClass || 'enforcer';
+  startRun(cp.wave, null, null, !!cp.endlessMode);
+  player.maxHealth = cp.maxHealth || player.maxHealth;
+  player.health = Math.max(1, Math.min(player.maxHealth, cp.health || player.maxHealth));
+  player.armor = Math.max(0, Math.min(player.maxArmor, cp.armor || 0));
+  game.score = cp.score || 0;
+  game.credits = cp.credits || 0;
+  game.creditsEarned = cp.creditsEarned || 0;
+  player.salvage = cp.salvage || 0;
+  game.salvageParts = player.salvage;
+  game.kills = cp.kills || 0;
+  game.headshots = cp.headshots || 0;
+  game.bossesKilled = cp.bossesKilled || 0;
+  game.opLevel = cp.opLevel || 1;
+  game.opXp = cp.opXp || 0;
+  game.opDamageMul = cp.opDamageMul || 1;
+  game.meleeOnly = !!cp.meleeOnly;
+  game.meleeTier = cp.meleeTier || 0;
+  viewModel.setMelee(game.meleeTier);
+  if (Array.isArray(cp.unlocked)) {
+    for (let i = 0; i < WEAPONS.length; i++) ammo.unlocked[i] = !!cp.unlocked[i];
+  }
+  if (Array.isArray(cp.mag)) {
+    for (let i = 0; i < WEAPONS.length && i < cp.mag.length; i++) ammo.mag[i] = cp.mag[i];
+  }
+  if (Array.isArray(cp.reserve)) {
+    for (let i = 0; i < WEAPONS.length && i < cp.reserve.length; i++) ammo.reserve[i] = cp.reserve[i];
+  }
+  if (Array.isArray(cp.attachment)) {
+    for (let i = 0; i < WEAPONS.length && i < cp.attachment.length; i++) ammo.attachment[i] = cp.attachment[i];
+  }
+  if (cp.upgrades && typeof cp.upgrades === 'object') {
+    for (const k of Object.keys(upgrades)) {
+      if (Number.isFinite(cp.upgrades[k])) upgrades[k] = cp.upgrades[k];
+    }
+  }
+  if (Array.isArray(cp.perks)) game.perks = new Set(cp.perks);
+  if (cp.throwables) Object.assign(player.throwables, cp.throwables);
+  if (cp.traps) Object.assign(player.traps, cp.traps);
+  const wIdx = Math.max(0, Math.min(WEAPONS.length - 1, cp.weapon || 0));
+  ammo.weapon = ammo.unlocked[wIdx] ? wIdx : Math.max(0, ammo.unlocked.findIndex(Boolean));
+  viewModel.select(ammo.weapon, true);
+  if (game.meleeOnly && viewModel.models[ammo.weapon]) {
+    viewModel.models[ammo.weapon].visible = false;
+  }
+  renderBuildBadges();
+  updateVitalsHud();
+  updateAmmoHud();
+  updateXpHud();
+  showHint(`RESUMED AT WAVE ${cp.wave}`, 2200);
 }
 
 function refreshBestLine() {
@@ -4845,13 +4972,12 @@ function renderTutorial() {
 
 function skipTutorial() {
   tutorialStep = -1;
-  try { localStorage.setItem('deadSignalTutorialDone', '1'); } catch (e) {}
+  writePersistent('deadSignalTutorialDone', '1');
   renderTutorial();
 }
 
 function initTutorial() {
-  let done = false;
-  try { done = localStorage.getItem('deadSignalTutorialDone') === '1'; } catch (e) {}
+  const done = readPersistent('deadSignalTutorialDone') === '1';
   tutorialStep = done ? -1 : 0;
   renderTutorial();
 }
@@ -5512,6 +5638,7 @@ function stepSimulation(dt) {
       game.coresEarned = (game.coresEarned || 0) + 1;
       grantOperatorXp(150);
       recordMissionEvent({ type: 'waveClear', tookDamage: !!game.waveTookDamage });
+      saveRunCheckpoint();
       if (game.perks && game.perks.has('demolitionist')) {
         player.grenades = Math.min(GRENADE.maxCount * ((game.survivorClass && game.survivorClass.throwableCapMul) || 1), player.grenades + 1);
       }
@@ -5965,7 +6092,7 @@ const LEFT_FIRE_TOUCH_LAYOUT = {
 
 function loadTouchLayout() {
   try {
-    const raw = localStorage.getItem(TOUCH_LAYOUT_KEY);
+    const raw = readPersistent(TOUCH_LAYOUT_KEY);
     if (!raw) return JSON.parse(JSON.stringify(DEFAULT_TOUCH_LAYOUT));
     const parsed = JSON.parse(raw);
     return {
@@ -5980,7 +6107,7 @@ function loadTouchLayout() {
 
 let touchLayout = loadTouchLayout();
 function saveTouchLayout() {
-  try { localStorage.setItem(TOUCH_LAYOUT_KEY, JSON.stringify(touchLayout)); } catch (e) {}
+  writePersistent(TOUCH_LAYOUT_KEY, JSON.stringify(touchLayout));
 }
 
 function applyTouchLayout() {
@@ -6110,6 +6237,7 @@ el('pauseBtn').addEventListener('click', () => (game.paused ? resumeGame() : pau
 el('quitBtn').addEventListener('click', () => {
   game.running = false;
   game.paused = false;
+  clearRunCheckpoint();
   hud.pause.classList.add('hidden');
   document.body.classList.remove('paused', 'in-run');
   document.body.classList.add('in-menu');
@@ -6183,8 +6311,12 @@ function pauseOnLeave() {
   if (game.running && !game.paused && !game.over) pauseGame();
 }
 window.addEventListener('blur', pauseOnLeave);
+window.addEventListener('pagehide', () => saveRunCheckpoint());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pauseOnLeave();
+  if (document.hidden) {
+    saveRunCheckpoint();
+    pauseOnLeave();
+  }
 });
 
 function applyAudioVolumes() {
@@ -6730,5 +6862,26 @@ if (classPicker) {
     });
   });
 }
+
+const continueBtn = el('continueBtn');
+if (continueBtn) continueBtn.addEventListener('click', () => continueSavedRun());
+refreshContinueButton();
+hydrateFromIndexedDB([
+  SETTINGS_KEY,
+  'deadSignalCareer',
+  'deadSignalBest',
+  'deadSignalChallenges',
+  'deadSignalLadder',
+  'deadSignalTutorialDone',
+  TOUCH_LAYOUT_KEY,
+  RUN_CHECKPOINT_KEY,
+]).then((restored) => {
+  if (!restored || restored.length === 0) return;
+  refreshBestLine();
+  refreshContinueButton();
+  renderCareer();
+  renderTechTree();
+  renderChallenges();
+});
 
 requestAnimationFrame(frame);

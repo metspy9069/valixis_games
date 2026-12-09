@@ -910,6 +910,7 @@
     </div>
 
     <div class="row" style="margin: 6px 0 8px;">
+      <button class="btn hidden" id="continueBtn">CONTINUE WAVE 1</button>
       <button class="btn" id="startBtn">DEPLOY (12 WAVES)</button>
       <button class="btn ghost" id="endlessBtn">ENDLESS SIEGE</button>
       <button class="btn ghost" id="replayTutBtn">TUTORIAL</button>
@@ -1191,6 +1192,11 @@ window.addEventListener('unhandledrejection', (e) => window.__errors.push(e.reas
 <script>
   if (window.ValixisTelemetry) {
     window.ValixisTelemetry.init({ gameId: 'dead-signal', gameName: 'Dead Signal: Survivors' });
+  }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
   }
   document.getElementById('startBtn')?.addEventListener('click', () => {
     if (window.ValixisTelemetry) {

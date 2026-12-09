@@ -8,6 +8,8 @@
 import { dayKey } from './challenges.js';
 import { TECH_TREE, techById, techCost, techLevel } from './shop.js';
 
+import { readPersistent, writePersistent } from './storage.js';
+
 const KEY = 'deadSignalCareer';
 const HISTORY_MAX = 10;
 export const CAREER_MODES = ['survival', 'daily', 'weekly'];
@@ -96,8 +98,8 @@ export function careerStorageBlocked() {
 function readCareer() {
   if (storageBlocked && memory) return normalise(memory);
   try {
-    const raw = localStorage.getItem(KEY);
-    storageBlocked = false;
+    const raw = readPersistent(KEY);
+    storageBlocked = typeof localStorage === 'undefined';
     return normalise(raw ? JSON.parse(raw) : null);
   } catch (err) {
     storageBlocked = true;
@@ -108,8 +110,8 @@ function readCareer() {
 function saveCareer(career) {
   memory = career;
   try {
-    localStorage.setItem(KEY, JSON.stringify(career));
-    storageBlocked = false;
+    const ok = writePersistent(KEY, JSON.stringify(career));
+    storageBlocked = !ok;
   } catch (err) {
     storageBlocked = true;
   }

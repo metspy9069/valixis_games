@@ -4,6 +4,8 @@
 // contract, kept in localStorage. Each entry stores the seed the run used, so
 // two players on the same contract can compare like for like even though the
 // spawn rolls happen on each machine.
+import { readPersistent, writePersistent } from './storage.js';
+
 const KEY = 'deadSignalLadder';
 const MAX = 5;
 
@@ -19,14 +21,14 @@ export function seedForKey(text) {
 
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = readPersistent(KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed && typeof parsed === 'object' ? parsed : {};
   } catch (err) { return {}; }
 }
 
 function save(all) {
-  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (err) { /* storage can be blocked */ }
+  try { writePersistent(KEY, JSON.stringify(all)); } catch (err) { /* storage can be blocked */ }
 }
 
 /** Best five for a contract, highest score first. */

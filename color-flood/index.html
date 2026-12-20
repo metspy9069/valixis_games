@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0d0d1a">
+  <title>Color Flood — 12×12 Strategy Fill Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Color Flood free in your browser. Flood the entire 12x12 board with one color in 22 moves or fewer using 6 vibrant hues.">
+  <link rel="canonical" href="https://games.valixis.tech/color-flood/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Color Flood — 12×12 Strategy Puzzle">
+  <meta property="og:url" content="https://games.valixis.tech/color-flood/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Color Flood","url":"https://games.valixis.tech/color-flood/","genre":["Puzzle","Strategy"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #090914; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(14,14,28,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #f472b6; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 500px; margin: 0 auto; padding: 18px 12px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; background: linear-gradient(90deg, #f43f5e, #fbbf24, #4ade80, #38bdf8); -webkit-background-clip: text; color: transparent; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 420px; margin: 0 auto 14px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; background: #141428; padding: 6px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.14); }
+    .cell { border-radius: 4px; transition: background .15s; }
+    .palette { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .swatch { width: 46px; height: 46px; border-radius: 12px; border: 3px solid rgba(255,255,255,0.28); cursor: pointer; transition: transform .12s; }
+    .swatch:hover { transform: scale(1.1); }
+    .note { font-size: 12px; color: #94a3b8; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>COLOR FLOOD</span></div>
+    <button class="chip" id="newBtn">NEW BOARD</button>
+  </div>
+  <main>
+    <h1>COLOR FLOOD</h1>
+    <div class="bar">
+      <span class="pill">MOVES <b id="moves">0</b> / 22</span>
+      <span class="pill" id="status">PICK A COLOR</span>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="palette" id="palette"></div>
+    <div class="note">Start from the top-left corner and flood the entire board into one color in 22 moves!</div>
+    <div class="more">
+      <a href="../simon-echo/">SIMON ECHO</a>
+      <a href="../signal-toggle/">SIGNAL TOGGLE</a>
+      <a href="../hex-slide/">HEX SLIDE</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const N = 12, MAX = 22;
+  const COLORS = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
+  let grid, moves = 0, over = false;
+
+  function init() {
+    grid = Array.from({ length: N }, () => Array.from({ length: N }, () => Math.floor(Math.random() * COLORS.length)));
+    moves = 0; over = false;
+    document.getElementById('status').textContent = 'PICK A COLOR';
+    render();
+    if (window.gtag) gtag('event', 'colorflood_start');
+  }
+
+  function flood(targetColor) {
+    if (over) return;
+    const orig = grid[0][0];
+    if (orig === targetColor) return;
+    const stack = [[0, 0]];
+    const seen = new Set(['0,0']);
+    while (stack.length) {
+      const [r, c] = stack.pop();
+      grid[r][c] = targetColor;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+        const nr = r + dr, nc = c + dc, key = `${nr},${nc}`;
+        if (nr >= 0 && nr < N && nc >= 0 && nc < N && !seen.has(key) && grid[nr][nc] === orig) {
+          seen.add(key); stack.push([nr, nc]);
+        }
+      });
+    }
+    moves++;
+    const allSame = grid.every((row) => row.every((v) => v === targetColor));
+    if (allSame) { over = true; document.getElementById('status').textContent = `FLOODED IN ${moves}!`; }
+    else if (moves >= MAX) { over = true; document.getElementById('status').textContent = 'OUT OF MOVES!'; }
+    render();
+  }
+
+  function render() {
+    const b = document.getElementById('board'); b.innerHTML = '';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const d = document.createElement('div'); d.className = 'cell';
+      d.style.background = COLORS[grid[r][c]];
+      b.appendChild(d);
+    }
+    document.getElementById('moves').textContent = moves;
+  }
+
+  const pal = document.getElementById('palette');
+  COLORS.forEach((col, i) => {
+    const s = document.createElement('button'); s.className = 'swatch'; s.style.background = col;
+    s.onclick = () => flood(i);
+    pal.appendChild(s);
+  });
+  document.getElementById('newBtn').onclick = init;
+  init();
+})();
+</script>
+</body>
+</html>

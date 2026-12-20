@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#081611">
+  <title>Reversi Flip — Classic 8x8 Strategy Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Reversi Flip free in your browser. Classic 8x8 disc-flipping strategy board game vs smart AI or 2-player local with legal move hints, undo, and live scoring.">
+  <link rel="canonical" href="https://games.valixis.tech/reversi-flip/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Reversi Flip — Classic 8x8 Strategy Game">
+  <meta property="og:description" content="Outflank and flip your rival's discs across the 8x8 board solo vs AI or 2-player local.">
+  <meta property="og:url" content="https://games.valixis.tech/reversi-flip/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Reversi Flip",
+    "url": "https://games.valixis.tech/reversi-flip/",
+    "genre": ["Board Game", "Strategy"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #07140f; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(9,24,18,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #34d399; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 620px; margin: 0 auto; padding: 18px 14px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: 2px; color: #34d399; margin-bottom: 8px; }
+    .bar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .mode { cursor: pointer; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #cbd5e1; font: 700 11px/1 ui-monospace, monospace; }
+    .mode.active { border-color: #34d399; color: #34d399; background: rgba(52,211,153,0.12); }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 500px; margin: 0 auto; background: #0f3d2e; border: 3px solid #1e6b52; border-radius: 12px; padding: 6px; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: 3px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .cell { background: #14533e; border-radius: 4px; display: grid; place-items: center; cursor: pointer; position: relative; }
+    .cell:hover { background: #19664d; }
+    .disc { width: 82%; height: 82%; border-radius: 50%; transition: transform .2s; box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
+    .disc.b { background: radial-gradient(circle at 35% 30%, #475569, #0f172a); border: 1px solid #64748b; }
+    .disc.w { background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1); border: 1px solid #fff; }
+    .dot { width: 24%; height: 24%; border-radius: 50%; background: rgba(251, 191, 36, 0.72); }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>REVERSI FLIP</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">NEW GAME</button></div>
+  </div>
+  <main>
+    <h1>REVERSI FLIP</h1>
+    <div class="bar">
+      <span class="pill" id="status">BLACK TO MOVE</span>
+      <span class="pill">⚫ <b id="cb">2</b> &nbsp; ⚪ <b id="cw">2</b></span>
+      <button class="mode active" data-mode="ai">VS AI</button>
+      <button class="mode" data-mode="pvp">2P LOCAL</button>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="more">
+      <a href="../valixis-chess/">VALIXIS CHESS</a>
+      <a href="../skyline-baron/">SKYLINE BARON</a>
+      <a href="../quad-connect/">QUAD CONNECT</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  const WEIGHT = [
+    120,-20,20,5,5,20,-20,120,
+    -20,-40,-5,-5,-5,-5,-40,-20,
+    20,-5,15,3,3,15,-5,20,
+    5,-5,3,3,3,3,-5,5,
+    5,-5,3,3,3,3,-5,5,
+    20,-5,15,3,3,15,-5,20,
+    -20,-40,-5,-5,-5,-5,-40,-20,
+    120,-20,20,5,5,20,-20,120,
+  ];
+  let board, turn, mode = 'ai', hist = [], over = false;
+  const clone = (b) => b.map((r) => r.slice());
+  const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+  function flipsFor(b, r, c, p) {
+    if (b[r][c] !== 0) return [];
+    const opp = p === 1 ? 2 : 1, out = [];
+    for (const [dr, dc] of DIRS) {
+      let nr = r + dr, nc = c + dc, line = [];
+      while (inB(nr, nc) && b[nr][nc] === opp) { line.push([nr, nc]); nr += dr; nc += dc; }
+      if (line.length && inB(nr, nc) && b[nr][nc] === p) out.push(...line);
+    }
+    return out;
+  }
+
+  function validMoves(b, p) {
+    const out = [];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const f = flipsFor(b, r, c, p);
+      if (f.length) out.push({ r, c, f });
+    }
+    return out;
+  }
+
+  function init() {
+    board = Array.from({ length: 8 }, () => Array(8).fill(0));
+    board[3][3] = 2; board[3][4] = 1; board[4][3] = 1; board[4][4] = 2;
+    turn = 1; hist = []; over = false;
+    render();
+    if (window.gtag) gtag('event', 'reversi_start', { mode });
+  }
+
+  function play(r, c) {
+    const f = flipsFor(board, r, c, turn);
+    if (!f.length || over) return;
+    hist.push({ board: clone(board), turn });
+    board[r][c] = turn;
+    for (const [fr, fc] of f) board[fr][fc] = turn;
+    turn = turn === 1 ? 2 : 1;
+    if (!validMoves(board, turn).length) {
+      const other = turn === 1 ? 2 : 1;
+      if (validMoves(board, other).length) turn = other;
+      else over = true;
+    }
+    render();
+    if (!over && mode === 'ai' && turn === 2) setTimeout(aiMove, 360);
+  }
+
+  function aiMove() {
+    const moves = validMoves(board, 2);
+    if (!moves.length) return;
+    moves.sort((a, b) => (WEIGHT[b.r * 8 + b.c] + b.f.length) - (WEIGHT[a.r * 8 + a.c] + a.f.length));
+    play(moves[0].r, moves[0].c);
+  }
+
+  function render() {
+    const el = document.getElementById('board'); el.innerHTML = '';
+    const vm = validMoves(board, turn);
+    const hintSet = new Set(vm.map((m) => `${m.r},${m.c}`));
+    let cb = 0, cw = 0;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const v = board[r][c]; if (v === 1) cb++; if (v === 2) cw++;
+      const cell = document.createElement('div'); cell.className = 'cell';
+      if (v) {
+        const d = document.createElement('div'); d.className = 'disc ' + (v === 1 ? 'b' : 'w'); cell.appendChild(d);
+      } else if (!over && (mode === 'pvp' || turn === 1) && hintSet.has(`${r},${c}`)) {
+        const dot = document.createElement('div'); dot.className = 'dot'; cell.appendChild(dot);
+      }
+      cell.onclick = () => { if (!over && (mode === 'pvp' || turn === 1)) play(r, c); };
+      el.appendChild(cell);
+    }
+    document.getElementById('cb').textContent = cb;
+    document.getElementById('cw').textContent = cw;
+    const st = document.getElementById('status');
+    if (over) st.textContent = cb > cw ? 'BLACK WINS!' : cw > cb ? 'WHITE WINS!' : 'DRAW!';
+    else st.textContent = turn === 1 ? 'BLACK TO MOVE' : (mode === 'ai' ? 'AI THINKING...' : 'WHITE TO MOVE');
+  }
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!hist.length) return;
+    const steps = mode === 'ai' && hist.length >= 2 ? 2 : 1;
+    let s; for (let i = 0; i < steps; i++) s = hist.pop();
+    board = s.board; turn = s.turn; over = false; render();
+  };
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('.mode').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

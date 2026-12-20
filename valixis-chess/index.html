@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b0f17">
+  <title>VALIXIS Chess — Free Classic Chess vs AI or 2P | VALIXIS Games</title>
+  <meta name="description" content="Play classic Chess free in your browser. Legal move highlighting, check &amp; checkmate detection, castling, pawn promotion, undo, smart AI opponent, and 2-player local mode.">
+  <link rel="canonical" href="https://games.valixis.tech/valixis-chess/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="VALIXIS Chess — Play Classic Chess Free">
+  <meta property="og:description" content="Play Chess online against AI or a friend locally with legal move hints and undo.">
+  <meta property="og:url" content="https://games.valixis.tech/valixis-chess/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "VALIXIS Chess",
+    "url": "https://games.valixis.tech/valixis-chess/",
+    "genre": ["Board Game", "Chess", "Strategy"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #090d14; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,18,28,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #e2e8f0; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 960px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 580px; margin: 0 auto; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 3px solid #334155; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .sq { display: grid; place-items: center; font-size: clamp(26px, 5.2vw, 48px); cursor: pointer; position: relative; user-select: none; }
+    .sq.light { background: #dbe3ee; color: #0f172a; }
+    .sq.dark { background: #4a6583; color: #0f172a; }
+    .sq.sel { box-shadow: inset 0 0 0 4px #fbbf24; }
+    .sq.hint::after { content: ''; width: 26%; height: 26%; border-radius: 50%; background: rgba(16, 185, 129, 0.72); }
+    .sq.cap { box-shadow: inset 0 0 0 4px rgba(244, 63, 94, 0.85); }
+    .sq.last { background: rgba(251, 191, 36, 0.35) !important; }
+    .piece-w { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85), 0 0 1px #000; }
+    .piece-b { color: #0b1120; text-shadow: 0 1px 2px rgba(255,255,255,0.35); }
+    .panel { background: #0f1724; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+    .status { font: 800 13px/1.3 ui-monospace, monospace; color: #fbbf24; text-align: center; padding: 8px; border-radius: 8px; background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.28); }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mode { cursor: pointer; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #cbd5e1; font: 700 10px/1 ui-monospace, monospace; }
+    .mode.active { border-color: #38bdf8; color: #38bdf8; background: rgba(56,189,248,0.12); }
+    .moves { font: 11px/1.45 ui-monospace, monospace; color: #94a3b8; max-height: 220px; overflow-y: auto; background: rgba(0,0,0,0.22); border-radius: 8px; padding: 8px; }
+    .more { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 5px 8px; border-radius: 999px; font: 700 9px/1 ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>VALIXIS CHESS</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">NEW GAME</button></div>
+  </div>
+  <main>
+    <div class="board" id="board"></div>
+    <div class="panel">
+      <div class="status" id="status">WHITE TO MOVE</div>
+      <div class="modes">
+        <button class="mode active" data-mode="ai">VS AI (BLACK)</button>
+        <button class="mode" data-mode="pvp">2P LOCAL</button>
+      </div>
+      <div style="font:800 10px/1 ui-monospace,monospace;letter-spacing:1.4px;color:#64748b;">MOVE LOG</div>
+      <div class="moves" id="moves">—</div>
+      <div class="more">
+        <a href="../skyline-baron/">SKYLINE BARON</a>
+        <a href="../reversi-flip/">REVERSI FLIP</a>
+        <a href="../quad-connect/">QUAD CONNECT</a>
+        <a href="../dead-signal/">DEAD SIGNAL</a>
+      </div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const GLYPH = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+  const VAL = { p: 10, n: 32, b: 33, r: 50, q: 90, k: 900 };
+  const START = [
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R'],
+  ];
+  let board, turn, sel, legal, hist, mode = 'ai', over = false, lastMove = null, castling;
+  const isW = (p) => p && p === p.toUpperCase();
+  const isB = (p) => p && p === p.toLowerCase();
+  const side = (p) => !p ? null : isW(p) ? 'w' : 'b';
+  const clone = (b) => b.map((r) => r.slice());
+  const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+
+  function init() {
+    board = clone(START); turn = 'w'; sel = null; legal = []; hist = []; over = false; lastMove = null;
+    castling = { K: true, Q: true, k: true, q: true };
+    render(); updateStatus();
+    if (window.gtag) gtag('event', 'chess_start', { mode });
+  }
+
+  function pseudoMoves(b, r, c, cr) {
+    const p = b[r][c]; if (!p) return [];
+    const s = side(p), res = [], t = p.toLowerCase();
+    const push = (nr, nc) => { if (inB(nr, nc) && side(b[nr][nc]) !== s) res.push([nr, nc]); };
+    if (t === 'p') {
+      const dir = s === 'w' ? -1 : 1, sr = s === 'w' ? 6 : 1;
+      if (inB(r + dir, c) && !b[r + dir][c]) {
+        res.push([r + dir, c]);
+        if (r === sr && !b[r + dir * 2][c]) res.push([r + dir * 2, c]);
+      }
+      for (const dc of [-1, 1]) {
+        if (inB(r + dir, c + dc) && b[r + dir][c + dc] && side(b[r + dir][c + dc]) !== s) res.push([r + dir, c + dc]);
+      }
+    } else if (t === 'n') {
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) push(r + dr, c + dc);
+    } else if (t === 'k') {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) push(r + dr, c + dc);
+      if (cr) {
+        if (s === 'w' && r === 7 && c === 4) {
+          if (cr.K && !b[7][5] && !b[7][6] && !attacked(b,7,4,'b') && !attacked(b,7,5,'b') && !attacked(b,7,6,'b')) res.push([7,6]);
+          if (cr.Q && !b[7][3] && !b[7][2] && !b[7][1] && !attacked(b,7,4,'b') && !attacked(b,7,3,'b') && !attacked(b,7,2,'b')) res.push([7,2]);
+        }
+        if (s === 'b' && r === 0 && c === 4) {
+          if (cr.k && !b[0][5] && !b[0][6] && !attacked(b,0,4,'w') && !attacked(b,0,5,'w') && !attacked(b,0,6,'w')) res.push([0,6]);
+          if (cr.q && !b[0][3] && !b[0][2] && !b[0][1] && !attacked(b,0,4,'w') && !attacked(b,0,3,'w') && !attacked(b,0,2,'w')) res.push([0,2]);
+        }
+      }
+    } else {
+      const dirs = [];
+      if (t === 'b' || t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+      if (t === 'r' || t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inB(nr, nc)) {
+          if (!b[nr][nc]) res.push([nr, nc]);
+          else { if (side(b[nr][nc]) !== s) res.push([nr, nc]); break; }
+          nr += dr; nc += dc;
+        }
+      }
+    }
+    return res;
+  }
+
+  function findKing(b, s) {
+    const k = s === 'w' ? 'K' : 'k';
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === k) return [r, c];
+    return null;
+  }
+
+  function attacked(b, tr, tc, by) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (side(b[r][c]) !== by) continue;
+        if (pseudoMoves(b, r, c, null).some(([mr, mc]) => mr === tr && mc === tc)) return true;
+      }
+    }
+    return false;
+  }
+
+  function inCheck(b, s) {
+    const kp = findKing(b, s);
+    return kp ? attacked(b, kp[0], kp[1], s === 'w' ? 'b' : 'w') : false;
+  }
+
+  function applyMove(b, r1, c1, r2, c2, cr) {
+    const nb = clone(b), nc = cr ? { ...cr } : null, p = nb[r1][c1];
+    nb[r2][c2] = p; nb[r1][c1] = '';
+    if (p === 'P' && r2 === 0) nb[r2][c2] = 'Q';
+    if (p === 'p' && r2 === 7) nb[r2][c2] = 'q';
+    if (p === 'K' && c1 === 4 && c2 === 6) { nb[7][5] = 'R'; nb[7][7] = ''; }
+    if (p === 'K' && c1 === 4 && c2 === 2) { nb[7][3] = 'R'; nb[7][0] = ''; }
+    if (p === 'k' && c1 === 4 && c2 === 6) { nb[0][5] = 'r'; nb[0][7] = ''; }
+    if (p === 'k' && c1 === 4 && c2 === 2) { nb[0][3] = 'r'; nb[0][0] = ''; }
+    if (nc) {
+      if (p === 'K') { nc.K = false; nc.Q = false; }
+      if (p === 'k') { nc.k = false; nc.q = false; }
+      if ((r1 === 7 && c1 === 7) || (r2 === 7 && c2 === 7)) nc.K = false;
+      if ((r1 === 7 && c1 === 0) || (r2 === 7 && c2 === 0)) nc.Q = false;
+      if ((r1 === 0 && c1 === 7) || (r2 === 0 && c2 === 7)) nc.k = false;
+      if ((r1 === 0 && c1 === 0) || (r2 === 0 && c2 === 0)) nc.q = false;
+    }
+    return { nb, nc };
+  }
+
+  function legalMovesFor(b, r, c, cr) {
+    const s = side(b[r][c]); if (!s) return [];
+    return pseudoMoves(b, r, c, cr).filter(([nr, nc]) => !inCheck(applyMove(b, r, c, nr, nc, cr).nb, s));
+  }
+
+  function allLegalMoves(b, s, cr) {
+    const out = [];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (side(b[r][c]) !== s) continue;
+      for (const [nr, nc] of legalMovesFor(b, r, c, cr)) out.push([r, c, nr, nc]);
+    }
+    return out;
+  }
+
+  function sqName(r, c) { return 'abcdefgh'[c] + (8 - r); }
+
+  function doMove(r1, c1, r2, c2) {
+    const snap = { board: clone(board), turn, castling: { ...castling }, lastMove, piece: board[r1][c1], move: `${sqName(r1,c1)}→${sqName(r2,c2)}` };
+    hist.push(snap);
+    const { nb, nc } = applyMove(board, r1, c1, r2, c2, castling);
+    board = nb; castling = nc; lastMove = [r1, c1, r2, c2];
+    turn = turn === 'w' ? 'b' : 'w';
+    sel = null; legal = [];
+    render(); updateStatus();
+    if (!over && mode === 'ai' && turn === 'b') setTimeout(aiMove, 260);
+  }
+
+  function evalBoard(b) {
+    let sc = 0;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const p = b[r][c]; if (!p) continue;
+      const v = VAL[p.toLowerCase()] || 0;
+      const center = (3.5 - Math.abs(3.5 - r)) * 0.4 + (3.5 - Math.abs(3.5 - c)) * 0.4;
+      sc += isB(p) ? (v + center) : -(v + center);
+    }
+    return sc;
+  }
+
+  function aiMove() {
+    const moves = allLegalMoves(board, 'b', castling);
+    if (!moves.length) return;
+    let best = -99999, chosen = moves[0];
+    for (const [r1, c1, r2, c2] of moves) {
+      const { nb, nc } = applyMove(board, r1, c1, r2, c2, castling);
+      const replies = allLegalMoves(nb, 'w', nc);
+      let worst = evalBoard(nb);
+      if (replies.length) {
+        let minR = 99999;
+        for (const [wr1, wc1, wr2, wc2] of replies) {
+          const ev = evalBoard(applyMove(nb, wr1, wc1, wr2, wc2, nc).nb);
+          if (ev < minR) minR = ev;
+        }
+        worst = minR;
+      } else if (inCheck(nb, 'w')) worst = 99999;
+      if (worst + Math.random() * 0.6 > best) { best = worst; chosen = [r1, c1, r2, c2]; }
+    }
+    doMove(...chosen);
+  }
+
+  function updateStatus() {
+    const moves = allLegalMoves(board, turn, castling);
+    const chk = inCheck(board, turn);
+    const st = document.getElementById('status');
+    if (!moves.length) {
+      over = true;
+      st.textContent = chk ? `CHECKMATE! ${(turn === 'w' ? 'BLACK' : 'WHITE')} WINS` : 'STALEMATE — DRAW';
+    } else {
+      st.textContent = `${turn === 'w' ? 'WHITE' : 'BLACK'} TO MOVE${chk ? ' · CHECK!' : ''}`;
+    }
+    document.getElementById('moves').textContent = hist.length
+      ? hist.slice(-24).map((h, i) => `${i + 1}. ${h.piece} ${h.move}`).join('\n')
+      : '—';
+  }
+
+  function render() {
+    const el = document.getElementById('board'); el.innerHTML = '';
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const sq = document.createElement('div');
+      const isLast = lastMove && ((lastMove[0] === r && lastMove[1] === c) || (lastMove[2] === r && lastMove[3] === c));
+      const isHint = legal.some(([mr, mc]) => mr === r && mc === c);
+      sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark')
+        + (sel && sel[0] === r && sel[1] === c ? ' sel' : '')
+        + (isLast ? ' last' : '')
+        + (isHint ? (board[r][c] ? ' cap' : ' hint') : '');
+      const p = board[r][c];
+      if (p) {
+        const sp = document.createElement('span');
+        sp.className = isW(p) ? 'piece-w' : 'piece-b';
+        sp.textContent = GLYPH[p];
+        sq.appendChild(sp);
+      }
+      sq.onclick = () => {
+        if (over || (mode === 'ai' && turn === 'b')) return;
+        if (sel && legal.some(([mr, mc]) => mr === r && mc === c)) { doMove(sel[0], sel[1], r, c); return; }
+        if (side(board[r][c]) === turn) { sel = [r, c]; legal = legalMovesFor(board, r, c, castling); render(); }
+        else { sel = null; legal = []; render(); }
+      };
+      el.appendChild(sq);
+    }
+  }
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!hist.length) return;
+    const steps = mode === 'ai' && hist.length >= 2 ? 2 : 1;
+    let s;
+    for (let i = 0; i < steps; i++) s = hist.pop();
+    board = s.board; turn = s.turn; castling = s.castling; lastMove = s.lastMove; over = false; sel = null; legal = [];
+    render(); updateStatus();
+  };
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('.mode').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <rect width="96" height="96" rx="20" fill="#0d1326"/>
+  <rect x="12" y="22" width="22" height="22" rx="5" fill="#16a34a"/>
+  <rect x="37" y="22" width="22" height="22" rx="5" fill="#ca8a04"/>
+  <rect x="62" y="22" width="22" height="22" rx="5" fill="#1e293b"/>
+  <rect x="12" y="50" width="22" height="22" rx="5" fill="#1e293b"/>
+  <rect x="37" y="50" width="22" height="22" rx="5" fill="#16a34a"/>
+  <rect x="62" y="50" width="22" height="22" rx="5" fill="#16a34a"/>
+  <text x="23" y="38" fill="#fff" font-family="monospace" font-weight="900" font-size="14" text-anchor="middle">W</text>
+  <text x="48" y="38" fill="#fff" font-family="monospace" font-weight="900" font-size="14" text-anchor="middle">O</text>
+  <text x="73" y="38" fill="#94a3b8" font-family="monospace" font-weight="900" font-size="14" text-anchor="middle">R</text>
+  <text x="48" y="66" fill="#fff" font-family="monospace" font-weight="900" font-size="14" text-anchor="middle">D</text>
+  <text x="73" y="66" fill="#fff" font-family="monospace" font-weight="900" font-size="14" text-anchor="middle">S</text>
+</svg>

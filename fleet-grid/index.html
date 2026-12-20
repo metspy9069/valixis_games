@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#06121f">
+  <title>Fleet Grid — Naval Strategy Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Fleet Grid free in your browser. An original 10x10 naval strategy grid game vs hunt-and-target AI. Auto-deploy or place your fleet, sink enemy ships, and win!">
+  <link rel="canonical" href="https://games.valixis.tech/fleet-grid/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Fleet Grid — Naval Strategy Board Game">
+  <meta property="og:description" content="Command your 5-ship fleet across the 10x10 radar grid and sink the rival armada before yours goes under.">
+  <meta property="og:url" content="https://games.valixis.tech/fleet-grid/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Fleet Grid","url":"https://games.valixis.tech/fleet-grid/","genre":["Board Game","Strategy"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #05101b; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(8,20,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #38bdf8; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 980px; margin: 0 auto; padding: 14px 12px; text-align: center; }
+    h1 { font-size: clamp(26px, 5vw, 38px); letter-spacing: 2px; background: linear-gradient(90deg, #38bdf8, #2dd4bf); -webkit-background-clip: text; color: transparent; margin-bottom: 6px; }
+    .status { display: inline-block; font: 800 12px/1.3 ui-monospace, monospace; letter-spacing: 1px; padding: 8px 16px; border-radius: 999px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.35); color: #bae6fd; margin-bottom: 14px; }
+    .grids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+    @media (max-width: 760px) { .grids { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; } }
+    .card { background: #0a1829; border: 1px solid rgba(56,189,248,0.22); border-radius: 14px; padding: 12px; }
+    .card h2 { font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.8px; color: #38bdf8; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .grid { aspect-ratio: 1 / 1; width: 100%; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr); gap: 3px; background: #06101b; padding: 4px; border-radius: 8px; }
+    .cell { background: #0d2238; border: 1px solid rgba(56,189,248,0.12); border-radius: 4px; cursor: pointer; display: grid; place-items: center; font: 900 12px/1 ui-monospace, monospace; transition: background .12s; }
+    .cell:hover { background: #143252; }
+    .cell.ship { background: #334155; border-color: #64748b; }
+    .cell.miss { background: #091826; color: #475569; }
+    .cell.miss::after { content: '•'; font-size: 16px; }
+    .cell.hit { background: #991b1b; border-color: #fb7185; color: #fecdd3; }
+    .cell.hit::after { content: '✕'; font-size: 13px; }
+    .cell.sunk { background: #450a0a; border-color: #f43f5e; color: #fca5a5; }
+    .cell.sunk::after { content: '✹'; font-size: 12px; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>FLEET GRID</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="shareBtn">SHARE</button><button class="chip" id="newBtn">NEW BATTLE</button></div>
+  </div>
+  <main>
+    <h1>FLEET GRID</h1>
+    <div class="status" id="status">TAP THE ENEMY RADAR TO FIRE</div>
+    <div class="grids">
+      <div class="card">
+        <h2><span>ENEMY RADAR</span><span id="enemyLeft">5 SHIPS</span></h2>
+        <div class="grid" id="enemyGrid"></div>
+      </div>
+      <div class="card">
+        <h2><span>YOUR FLEET</span><span id="playerLeft">5 SHIPS</span></h2>
+        <div class="grid" id="playerGrid"></div>
+      </div>
+    </div>
+    <div class="more">
+      <a href="../skyline-baron/">SKYLINE BARON</a>
+      <a href="../valixis-chess/">VALIXIS CHESS</a>
+      <a href="../valixis-sudoku/">VALIXIS SUDOKU</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const N = 10;
+  const SHIP_SIZES = [5, 4, 3, 3, 2];
+  let pBoard, eBoard, pShips, eShips, over = false, aiTurn = false, aiTargets = [], shots = 0;
+
+  function makeBoard() {
+    return Array.from({ length: N }, () => Array.from({ length: N }, () => ({ ship: -1, shot: false })));
+  }
+
+  function placeFleet(board) {
+    const ships = [];
+    SHIP_SIZES.forEach((len, id) => {
+      let placed = false;
+      while (!placed) {
+        const horiz = Math.random() < 0.5;
+        const r = Math.floor(Math.random() * (horiz ? N : N - len + 1));
+        const c = Math.floor(Math.random() * (horiz ? N - len + 1 : N));
+        const cells = [];
+        let ok = true;
+        for (let i = 0; i < len; i++) {
+          const nr = r + (horiz ? 0 : i), nc = c + (horiz ? i : 0);
+          if (board[nr][nc].ship !== -1) { ok = false; break; }
+          cells.push([nr, nc]);
+        }
+        if (ok) {
+          cells.forEach(([nr, nc]) => { board[nr][nc].ship = id; });
+          ships.push({ len, hits: 0, sunk: false, cells });
+          placed = true;
+        }
+      }
+    });
+    return ships;
+  }
+
+  function init() {
+    pBoard = makeBoard(); eBoard = makeBoard();
+    pShips = placeFleet(pBoard); eShips = placeFleet(eBoard);
+    over = false; aiTurn = false; aiTargets = []; shots = 0;
+    document.getElementById('status').textContent = 'TAP THE ENEMY RADAR TO FIRE';
+    render();
+    if (window.gtag) gtag('event', 'fleet_start');
+  }
+
+  function render() {
+    const eg = document.getElementById('enemyGrid'); eg.innerHTML = '';
+    const pg = document.getElementById('playerGrid'); pg.innerHTML = '';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const ec = eBoard[r][c];
+      const ed = document.createElement('div');
+      let eCls = 'cell';
+      if (ec.shot) eCls += ec.ship !== -1 ? (eShips[ec.ship].sunk ? ' sunk' : ' hit') : ' miss';
+      ed.className = eCls;
+      ed.onclick = () => fireAt(r, c);
+      eg.appendChild(ed);
+
+      const pc = pBoard[r][c];
+      const pd = document.createElement('div');
+      let pCls = 'cell';
+      if (pc.ship !== -1 && !pc.shot) pCls += ' ship';
+      if (pc.shot) pCls += pc.ship !== -1 ? (pShips[pc.ship].sunk ? ' sunk' : ' hit') : ' miss';
+      pd.className = pCls;
+      pg.appendChild(pd);
+    }
+    document.getElementById('enemyLeft').textContent = `${eShips.filter((s) => !s.sunk).length} SHIPS`;
+    document.getElementById('playerLeft').textContent = `${pShips.filter((s) => !s.sunk).length} SHIPS`;
+  }
+
+  function fireAt(r, c) {
+    if (over || aiTurn || eBoard[r][c].shot) return;
+    const cell = eBoard[r][c]; cell.shot = true; shots++;
+    if (cell.ship !== -1) {
+      const sh = eShips[cell.ship]; sh.hits++;
+      if (sh.hits === sh.len) sh.sunk = true;
+      if (eShips.every((s) => s.sunk)) {
+        over = true;
+        document.getElementById('status').textContent = `VICTORY IN ${shots} SHOTS!`;
+        if (window.gtag) gtag('event', 'fleet_win', { shots });
+        render(); return;
+      }
+      document.getElementById('status').textContent = sh.sunk ? 'DIRECT HIT — SHIP SUNK!' : 'DIRECT HIT! FIRE AGAIN';
+    } else {
+      document.getElementById('status').textContent = 'SPLASH — ENEMY FIRING...';
+      aiTurn = true;
+      setTimeout(aiFire, 420);
+    }
+    render();
+  }
+
+  function aiFire() {
+    if (over) return;
+    let pick = null;
+    while (aiTargets.length) {
+      const [tr, tc] = aiTargets.shift();
+      if (tr >= 0 && tr < N && tc >= 0 && tc < N && !pBoard[tr][tc].shot) { pick = [tr, tc]; break; }
+    }
+    if (!pick) {
+      const avail = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!pBoard[r][c].shot) avail.push([r, c]);
+      if (!avail.length) return;
+      pick = avail[Math.floor(Math.random() * avail.length)];
+    }
+    const [r, c] = pick;
+    const cell = pBoard[r][c]; cell.shot = true;
+    if (cell.ship !== -1) {
+      const sh = pShips[cell.ship]; sh.hits++;
+      if (sh.hits === sh.len) sh.sunk = true;
+      else aiTargets.push([r-1,c],[r+1,c],[r,c-1],[r,c+1]);
+      if (pShips.every((s) => s.sunk)) {
+        over = true; aiTurn = false;
+        document.getElementById('status').textContent = 'FLEET LOST — TRY AGAIN';
+        render(); return;
+      }
+      render();
+      setTimeout(aiFire, 380);
+    } else {
+      aiTurn = false;
+      document.getElementById('status').textContent = 'ENEMY MISSED — YOUR TURN';
+      render();
+    }
+  }
+
+  document.getElementById('newBtn').onclick = init;
+  document.getElementById('shareBtn').onclick = async () => {
+    const txt = `Playing Fleet Grid — naval strategy board game on VALIXIS Games! https://games.valixis.tech/fleet-grid/`;
+    try { if (navigator.share) { await navigator.share({ title: 'Fleet Grid', text: txt, url: 'https://games.valixis.tech/fleet-grid/' }); return; } } catch (e) {}
+    try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; setTimeout(() => { document.getElementById('shareBtn').textContent = 'SHARE'; }, 1500); } catch (e) {}
+  };
+  init();
+})();
+</script>
+</body>
+</html>

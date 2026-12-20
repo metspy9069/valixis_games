@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0a1020">
+  <title>VALIXIS Sudoku — Classic 9×9 Number Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play VALIXIS Sudoku free in your browser. Classic 9x9 logic puzzle with Easy, Medium, and Hard modes, conflict highlighting, pencil notes, undo, hint, and timer.">
+  <link rel="canonical" href="https://games.valixis.tech/valixis-sudoku/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="VALIXIS Sudoku — Classic 9×9 Number Puzzle">
+  <meta property="og:description" content="Train your logic with Easy, Medium, and Hard Sudoku grids, pencil notes, hints, and conflict highlighting.">
+  <meta property="og:url" content="https://games.valixis.tech/valixis-sudoku/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"VALIXIS Sudoku","url":"https://games.valixis.tech/valixis-sudoku/","genre":["Puzzle","Logic","Board Game"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #070d18; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,19,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #60a5fa; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .chip.active { border-color: #60a5fa; color: #60a5fa; background: rgba(96,165,250,0.14); }
+    .chip.note-on { border-color: #fbbf24; color: #fbbf24; background: rgba(251,191,36,0.14); }
+    main { max-width: 520px; margin: 0 auto; padding: 14px 12px; text-align: center; }
+    h1 { font-size: clamp(24px, 5vw, 34px); letter-spacing: 2px; background: linear-gradient(90deg, #60a5fa, #a78bfa); -webkit-background-clip: text; color: transparent; margin-bottom: 8px; }
+    .bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font: 800 11px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 11px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 468px; margin: 0 auto; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); border: 3px solid #60a5fa; border-radius: 10px; overflow: hidden; background: #0f172a; box-shadow: 0 20px 50px rgba(0,0,0,0.55); }
+    .cell { display: grid; place-items: center; border: 1px solid rgba(255,255,255,0.08); cursor: pointer; position: relative; font: 800 clamp(16px, 4.4vw, 24px)/1 ui-monospace, monospace; color: #38bdf8; }
+    .cell.b-right { border-right: 2px solid rgba(96,165,250,0.65); }
+    .cell.b-bottom { border-bottom: 2px solid rgba(96,165,250,0.65); }
+    .cell.given { color: #f8fafc; background: rgba(255,255,255,0.03); }
+    .cell.peer { background: rgba(96,165,250,0.09); }
+    .cell.same { background: rgba(167,139,250,0.2); }
+    .cell.sel { background: rgba(96,165,250,0.28); box-shadow: inset 0 0 0 2px #60a5fa; }
+    .cell.err { color: #fb7185 !important; background: rgba(244,63,94,0.18) !important; }
+    .notes { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; padding: 2px; font: 700 clamp(7px, 1.8vw, 9px)/1 ui-monospace, monospace; color: #94a3b8; }
+    .notes span { display: grid; place-items: center; }
+    .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 468px; margin: 12px auto 0; }
+    .pad button { cursor: pointer; padding: 12px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: #132036; color: #f1f5f9; font: 800 16px/1 ui-monospace, monospace; }
+    .pad button:hover { border-color: #60a5fa; background: #1b2d4d; }
+    .actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+    .more { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>VALIXIS SUDOKU</span></div>
+    <button class="chip" id="newBtn">NEW PUZZLE</button>
+  </div>
+  <main>
+    <h1>SUDOKU</h1>
+    <div class="bar">
+      <button class="chip active" data-diff="easy">EASY</button>
+      <button class="chip" data-diff="med">MEDIUM</button>
+      <button class="chip" data-diff="hard">HARD</button>
+      <span class="pill">⏱ <b id="time">0:00</b></span>
+      <span class="pill">ERR <b id="errs">0</b>/3</span>
+      <span class="pill" id="status">PLAYING</span>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="pad" id="pad"></div>
+    <div class="actions">
+      <button class="chip" id="noteBtn">NOTES: OFF</button>
+      <button class="chip" id="undoBtn">UNDO</button>
+      <button class="chip" id="hintBtn">HINT (3)</button>
+      <button class="chip" id="shareBtn">SHARE</button>
+    </div>
+    <div class="more">
+      <a href="../neon-mines/">NEON MINES</a>
+      <a href="../tile-merge/">TILE MERGE 2048</a>
+      <a href="../valixis-chess/">VALIXIS CHESS</a>
+      <a href="../fleet-grid/">FLEET GRID</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const REMOVES = { easy: 36, med: 45, hard: 53 };
+  let diff = 'easy', sol = [], givens = [], grid = [], notes = [], sel = null, noteMode = false;
+  let errs = 0, hints = 3, hist = [], secs = 0, timer = null, over = false;
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function validAt(b, r, c, v) {
+    for (let i = 0; i < 9; i++) {
+      if (b[r][i] === v && i !== c) return false;
+      if (b[i][c] === v && i !== r) return false;
+    }
+    const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+    for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) {
+      if (b[br + dr][bc + dc] === v && (br + dr !== r || bc + dc !== c)) return false;
+    }
+    return true;
+  }
+
+  function solveBoard(b) {
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      if (b[r][c] === 0) {
+        const nums = shuffle([1,2,3,4,5,6,7,8,9]);
+        for (const v of nums) {
+          if (validAt(b, r, c, v)) {
+            b[r][c] = v;
+            if (solveBoard(b)) return true;
+            b[r][c] = 0;
+          }
+        }
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function fmtTime(s) {
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function init() {
+    clearInterval(timer); secs = 0; errs = 0; hints = 3; hist = []; over = false; sel = null;
+    sol = Array.from({ length: 9 }, () => Array(9).fill(0));
+    solveBoard(sol);
+    grid = sol.map((r) => r.slice());
+    const coords = shuffle(Array.from({ length: 81 }, (_, i) => i));
+    for (let i = 0; i < REMOVES[diff]; i++) {
+      const idx = coords[i];
+      grid[Math.floor(idx / 9)][idx % 9] = 0;
+    }
+    givens = grid.map((r) => r.map((v) => v !== 0));
+    notes = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => new Set()));
+    document.getElementById('status').textContent = 'PLAYING';
+    document.getElementById('time').textContent = '0:00';
+    document.getElementById('hintBtn').textContent = `HINT (${hints})`;
+    timer = setInterval(() => {
+      if (!over) { secs++; document.getElementById('time').textContent = fmtTime(secs); }
+    }, 1000);
+    render();
+    if (window.gtag) gtag('event', 'sudoku_start', { diff });
+  }
+
+  function inputNum(v) {
+    if (over || !sel) return;
+    const [r, c] = sel;
+    if (givens[r][c]) return;
+    if (noteMode && v !== 0) {
+      if (grid[r][c] !== 0) return;
+      if (notes[r][c].has(v)) notes[r][c].delete(v); else notes[r][c].add(v);
+      render(); return;
+    }
+    hist.push({ r, c, prev: grid[r][c], prevNotes: Array.from(notes[r][c]) });
+    grid[r][c] = v;
+    notes[r][c].clear();
+    if (v !== 0 && v !== sol[r][c]) {
+      errs++;
+      if (errs >= 3) {
+        over = true; clearInterval(timer);
+        document.getElementById('status').textContent = '3 ERRORS — LOST';
+      }
+    } else if (v === sol[r][c]) {
+      // clear matching note in row/col/box
+      const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+      for (let i = 0; i < 9; i++) { notes[r][i].delete(v); notes[i][c].delete(v); }
+      for (let dr = 0; dr < 3; dr++) for (let dc = 0; dc < 3; dc++) notes[br + dr][bc + dc].delete(v);
+      if (grid.every((row, rr) => row.every((val, cc) => val === sol[rr][cc]))) {
+        over = true; clearInterval(timer);
+        document.getElementById('status').textContent = `SOLVED ${fmtTime(secs)}!`;
+        if (window.gtag) gtag('event', 'sudoku_win', { diff, secs });
+      }
+    }
+    render();
+  }
+
+  function render() {
+    const bEl = document.getElementById('board'); bEl.innerHTML = '';
+    const selVal = sel ? grid[sel[0]][sel[1]] : 0;
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const v = grid[r][c];
+      const isSel = sel && sel[0] === r && sel[1] === c;
+      const isPeer = sel && (sel[0] === r || sel[1] === c || (Math.floor(sel[0]/3) === Math.floor(r/3) && Math.floor(sel[1]/3) === Math.floor(c/3)));
+      const isSame = selVal > 0 && v === selVal && !isSel;
+      const isErr = v !== 0 && !givens[r][c] && v !== sol[r][c];
+      const cell = document.createElement('div');
+      cell.className = 'cell'
+        + (c === 2 || c === 5 ? ' b-right' : '')
+        + (r === 2 || r === 5 ? ' b-bottom' : '')
+        + (givens[r][c] ? ' given' : '')
+        + (isPeer && !isSel ? ' peer' : '')
+        + (isSame ? ' same' : '')
+        + (isSel ? ' sel' : '')
+        + (isErr ? ' err' : '');
+      if (v) cell.textContent = v;
+      else if (notes[r][c].size) {
+        const nw = document.createElement('div'); nw.className = 'notes';
+        for (let n = 1; n <= 9; n++) {
+          const sp = document.createElement('span'); sp.textContent = notes[r][c].has(n) ? n : '';
+          nw.appendChild(sp);
+        }
+        cell.appendChild(nw);
+      }
+      cell.onclick = () => { sel = [r, c]; render(); };
+      bEl.appendChild(cell);
+    }
+    document.getElementById('errs').textContent = errs;
+  }
+
+  const padEl = document.getElementById('pad');
+  for (let n = 1; n <= 9; n++) {
+    const b = document.createElement('button'); b.textContent = n;
+    b.onclick = () => inputNum(n);
+    padEl.appendChild(b);
+  }
+  const clr = document.createElement('button'); clr.textContent = '⌫';
+  clr.onclick = () => inputNum(0);
+  padEl.appendChild(clr);
+
+  addEventListener('keydown', (e) => {
+    if (e.key >= '1' && e.key <= '9') inputNum(Number(e.key));
+    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') inputNum(0);
+    else if (sel && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      let [r, c] = sel;
+      if (e.key === 'ArrowUp') r = (r + 8) % 9;
+      if (e.key === 'ArrowDown') r = (r + 1) % 9;
+      if (e.key === 'ArrowLeft') c = (c + 8) % 9;
+      if (e.key === 'ArrowRight') c = (c + 1) % 9;
+      sel = [r, c]; render();
+    }
+  });
+
+  document.getElementById('noteBtn').onclick = (e) => {
+    noteMode = !noteMode;
+    e.target.textContent = noteMode ? 'NOTES: ON' : 'NOTES: OFF';
+    e.target.classList.toggle('note-on', noteMode);
+  };
+  document.getElementById('undoBtn').onclick = () => {
+    if (!hist.length || over) return;
+    const h = hist.pop();
+    grid[h.r][h.c] = h.prev;
+    notes[h.r][h.c] = new Set(h.prevNotes);
+    render();
+  };
+  document.getElementById('hintBtn').onclick = (e) => {
+    if (over || hints <= 0) return;
+    const empties = [];
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) if (grid[r][c] !== sol[r][c]) empties.push([r, c]);
+    if (!empties.length) return;
+    const [r, c] = sel && grid[sel[0]][sel[1]] !== sol[sel[0]][sel[1]] ? sel : empties[Math.floor(Math.random() * empties.length)];
+    sel = [r, c]; hints--; e.target.textContent = `HINT (${hints})`;
+    const wasNote = noteMode; noteMode = false; inputNum(sol[r][c]); noteMode = wasNote;
+  };
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('[data-diff]').forEach((b) => {
+    b.onclick = () => { diff = b.dataset.diff; document.querySelectorAll('[data-diff]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  document.getElementById('shareBtn').onclick = async () => {
+    const txt = `Playing VALIXIS Sudoku (${diff.toUpperCase()}) free in browser! https://games.valixis.tech/valixis-sudoku/`;
+    try { if (navigator.share) { await navigator.share({ title: 'VALIXIS Sudoku', text: txt, url: 'https://games.valixis.tech/valixis-sudoku/' }); return; } } catch (e) {}
+    try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; setTimeout(() => { document.getElementById('shareBtn').textContent = 'SHARE'; }, 1500); } catch (e) {}
+  };
+  init();
+})();
+</script>
+</body>
+</html>

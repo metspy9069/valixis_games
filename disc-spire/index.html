@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0a0f1f">
+  <title>Disc Spire — Classic Tower of Hanoi Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Disc Spire free in your browser. Classic Tower of Hanoi logic puzzle with 3 to 7 discs, move counter, optimal target, undo, timer, and instant mobile controls.">
+  <link rel="canonical" href="https://games.valixis.tech/disc-spire/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Disc Spire — Tower of Hanoi Logic Puzzle">
+  <meta property="og:url" content="https://games.valixis.tech/disc-spire/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Disc Spire","url":"https://games.valixis.tech/disc-spire/","genre":["Puzzle","Logic"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #070b16; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,18,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #38bdf8; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .chip.active { border-color: #38bdf8; color: #38bdf8; background: rgba(56,189,248,0.14); }
+    main { max-width: 780px; margin: 0 auto; padding: 20px 12px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: 2px; background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6); -webkit-background-clip: text; color: transparent; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 16px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .stage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #0f172a; border: 2px solid rgba(56,189,248,0.25); border-radius: 16px; padding: 24px 12px 14px; min-height: 290px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .peg { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; position: relative; cursor: pointer; padding-bottom: 14px; border-radius: 10px; transition: background .15s; }
+    .peg:hover { background: rgba(56,189,248,0.06); }
+    .peg.sel { background: rgba(251,191,36,0.12); box-shadow: inset 0 0 0 2px #fbbf24; }
+    .rod { position: absolute; bottom: 14px; width: 10px; height: 210px; background: #334155; border-radius: 6px; z-index: 1; }
+    .base { position: absolute; bottom: 4px; left: 8%; right: 8%; height: 10px; background: #475569; border-radius: 6px; }
+    .disc { height: 24px; border-radius: 8px; z-index: 2; margin-bottom: 3px; transition: transform .15s; display: grid; place-items: center; font: 800 10px/1 ui-monospace, monospace; color: #050810; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
+    .note { margin-top: 14px; font-size: 12px; color: #94a3b8; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>DISC SPIRE</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">RESET</button></div>
+  </div>
+  <main>
+    <h1>DISC SPIRE</h1>
+    <div class="bar">
+      <button class="chip" data-n="3">3</button>
+      <button class="chip active" data-n="4">4</button>
+      <button class="chip" data-n="5">5</button>
+      <button class="chip" data-n="6">6</button>
+      <button class="chip" data-n="7">7</button>
+      <span class="pill">MOVES <b id="moves">0</b> / <b id="opt" style="color:#38bdf8">15</b></span>
+      <span class="pill" id="status">MOVE TO RIGHT PEG</span>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="note">Tap a peg to pick up its top disc, then tap another peg to place it. Never place a larger disc onto a smaller one!</div>
+    <div class="more">
+      <a href="../nim-arena/">NIM ARENA</a>
+      <a href="../valixis-sudoku/">VALIXIS SUDOKU</a>
+      <a href="../pebble-pit/">PEBBLE PIT</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const COLORS = ['#38bdf8','#4ade80','#fbbf24','#fb923c','#f472b6','#a78bfa','#2dd4bf'];
+  let n = 4, pegs, sel = null, moves = 0, hist = [], over = false;
+
+  function init() {
+    pegs = [Array.from({ length: n }, (_, i) => n - i), [], []];
+    sel = null; moves = 0; hist = []; over = false;
+    document.getElementById('opt').textContent = (1 << n) - 1;
+    document.getElementById('status').textContent = 'MOVE TO RIGHT PEG';
+    render();
+    if (window.gtag) gtag('event', 'discspire_start', { n });
+  }
+
+  function clickPeg(i) {
+    if (over) return;
+    if (sel === null) {
+      if (pegs[i].length) { sel = i; render(); }
+      return;
+    }
+    if (sel === i) { sel = null; render(); return; }
+    const from = pegs[sel], to = pegs[i];
+    const disc = from[from.length - 1];
+    if (!to.length || to[to.length - 1] > disc) {
+      hist.push([sel, i]);
+      to.push(from.pop());
+      moves++;
+      if (pegs[2].length === n) {
+        over = true;
+        const opt = (1 << n) - 1;
+        document.getElementById('status').textContent = moves === opt ? 'PERFECT SOLVE!' : `SOLVED IN ${moves}!`;
+      }
+    }
+    sel = null;
+    render();
+  }
+
+  function render() {
+    const st = document.getElementById('stage'); st.innerHTML = '';
+    pegs.forEach((peg, pi) => {
+      const el = document.createElement('div');
+      el.className = 'peg' + (sel === pi ? ' sel' : '');
+      el.innerHTML = '<div class="rod"></div><div class="base"></div>';
+      peg.forEach((d, di) => {
+        const disc = document.createElement('div');
+        disc.className = 'disc';
+        const pct = 28 + (d / n) * 66;
+        disc.style.width = `${pct}%`;
+        disc.style.background = COLORS[(d - 1) % COLORS.length];
+        if (sel === pi && di === peg.length - 1) disc.style.transform = 'translateY(-10px)';
+        disc.textContent = d;
+        el.appendChild(disc);
+      });
+      el.onclick = () => clickPeg(pi);
+      st.appendChild(el);
+    });
+    document.getElementById('moves').textContent = moves;
+  }
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!hist.length || over) return;
+    const [from, to] = hist.pop();
+    pegs[from].push(pegs[to].pop());
+    moves--; sel = null; render();
+  };
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('[data-n]').forEach((b) => {
+    b.onclick = () => { n = Number(b.dataset.n); document.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0d0818">
+  <title>Nim Arena — Classic Math Strategy Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Nim Arena free in your browser. Ancient mathematical strategy game vs smart XOR AI or 2-player local. Take any number of tokens from one row — take the last to win!">
+  <link rel="canonical" href="https://games.valixis.tech/nim-arena/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Nim Arena — Ancient Strategy Board Game">
+  <meta property="og:url" content="https://games.valixis.tech/nim-arena/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Nim Arena","url":"https://games.valixis.tech/nim-arena/","genre":["Board Game","Strategy","Logic"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #0a0614; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(16,10,30,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #c084fc; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .chip.active { border-color: #c084fc; color: #c084fc; background: rgba(192,132,252,0.14); }
+    main { max-width: 620px; margin: 0 auto; padding: 20px 12px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: 2px; background: linear-gradient(90deg, #c084fc, #fb7185); -webkit-background-clip: text; color: transparent; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 16px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .heaps { display: grid; gap: 12px; background: #130b24; border: 2px solid rgba(192,132,252,0.28); border-radius: 16px; padding: 18px 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .heap { display: flex; align-items: center; gap: 8px; justify-content: center; min-height: 44px; flex-wrap: wrap; }
+    .gem { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #c084fc, #818cf8); border: 2px solid rgba(255,255,255,0.25); cursor: pointer; transition: transform .12s, background .15s; box-shadow: 0 4px 12px rgba(192,132,252,0.35); }
+    .gem:hover { transform: scale(1.1); background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+    .note { margin-top: 14px; font-size: 12px; color: #94a3b8; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>NIM ARENA</span></div>
+    <button class="chip" id="newBtn">NEW GAME</button>
+  </div>
+  <main>
+    <h1>NIM ARENA</h1>
+    <div class="bar">
+      <span class="pill" id="status">YOUR TURN</span>
+      <button class="chip active" data-mode="ai">VS AI</button>
+      <button class="chip" data-mode="pvp">2P LOCAL</button>
+    </div>
+    <div class="heaps" id="heaps"></div>
+    <div class="note">Tap any gem in a row to remove it <b>and all gems to its right</b>. Take the very last gem on the board to win!</div>
+    <div class="more">
+      <a href="../disc-spire/">DISC SPIRE</a>
+      <a href="../pebble-pit/">PEBBLE PIT</a>
+      <a href="../five-stone/">FIVE STONE</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  let heaps, turn, mode = 'ai', over = false;
+
+  function init() {
+    heaps = [1, 3, 5, 7];
+    turn = 1; over = false;
+    render();
+    if (window.gtag) gtag('event', 'nim_start', { mode });
+  }
+
+  function take(hi, keep) {
+    if (over || keep >= heaps[hi]) return;
+    heaps[hi] = keep;
+    if (heaps.every((h) => h === 0)) {
+      over = true;
+      document.getElementById('status').textContent = (turn === 1 ? (mode === 'ai' ? 'YOU WIN!' : 'P1 WINS!') : (mode === 'ai' ? 'AI WINS!' : 'P2 WINS!'));
+      render(); return;
+    }
+    turn = turn === 1 ? 2 : 1;
+    render();
+    if (!over && mode === 'ai' && turn === 2) setTimeout(aiMove, 480);
+  }
+
+  function aiMove() {
+    const xor = heaps.reduce((a, b) => a ^ b, 0);
+    if (xor !== 0) {
+      for (let i = 0; i < heaps.length; i++) {
+        const target = heaps[i] ^ xor;
+        if (target < heaps[i]) { take(i, target); return; }
+      }
+    }
+    const idx = heaps.findIndex((h) => h > 0);
+    if (idx >= 0) take(idx, heaps[idx] - 1);
+  }
+
+  function render() {
+    const box = document.getElementById('heaps'); box.innerHTML = '';
+    heaps.forEach((cnt, hi) => {
+      const row = document.createElement('div'); row.className = 'heap';
+      for (let j = 0; j < cnt; j++) {
+        const g = document.createElement('div'); g.className = 'gem';
+        g.title = `Remove ${cnt - j} from row ${hi + 1}`;
+        g.onclick = () => { if (!over && (mode === 'pvp' || turn === 1)) take(hi, j); };
+        row.appendChild(g);
+      }
+      if (!cnt) row.innerHTML = '<span style="font:700 10px monospace;color:#475569;">EMPTY</span>';
+      box.appendChild(row);
+    });
+    if (!over) {
+      document.getElementById('status').textContent = turn === 1 ? (mode === 'ai' ? 'YOUR TURN' : 'P1 TURN') : (mode === 'ai' ? 'AI THINKING...' : 'P2 TURN');
+    }
+  }
+
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('[data-mode]').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

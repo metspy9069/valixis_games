@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#120c08">
+  <title>Peg Solitaire — Classic Cross Board Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Peg Solitaire free in your browser. Classic 33-hole wooden cross board puzzle — jump adjacent pegs to remove them until only one remains in the center!">
+  <link rel="canonical" href="https://games.valixis.tech/peg-solitaire/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Peg Solitaire — Classic Cross Board Puzzle">
+  <meta property="og:description" content="Jump pegs across the classic 33-hole cross board and try to leave just one peg standing.">
+  <meta property="og:url" content="https://games.valixis.tech/peg-solitaire/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Peg Solitaire","url":"https://games.valixis.tech/peg-solitaire/","genre":["Board Game","Puzzle","Classic"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #100a06; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(24,15,9,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fb923c; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 520px; margin: 0 auto; padding: 20px 12px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; color: #fb923c; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 16px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 440px; margin: 0 auto; background: linear-gradient(145deg, #5c3a21, #3e2614); border: 4px solid #8a5a36; border-radius: 50%; padding: 22px; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr); gap: 6px; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+    .cell { display: grid; place-items: center; border-radius: 50%; cursor: pointer; position: relative; }
+    .cell.void { visibility: hidden; pointer-events: none; }
+    .cell.hole { background: #22130a; box-shadow: inset 0 4px 8px rgba(0,0,0,0.75); }
+    .cell.target { box-shadow: inset 0 0 0 3px #4ade80, 0 0 12px rgba(74,222,128,0.5); }
+    .peg { width: 74%; height: 74%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fde68a, #d97706); border: 2px solid rgba(255,255,255,0.4); box-shadow: 0 4px 8px rgba(0,0,0,0.55); transition: transform .12s; }
+    .cell.sel .peg { transform: scale(1.16); box-shadow: 0 0 0 3px #4ade80, 0 0 14px #4ade80; }
+    .note { margin-top: 14px; font-size: 12px; color: #cbd5e1; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>PEG SOLITAIRE</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">RESET</button></div>
+  </div>
+  <main>
+    <h1>PEG SOLITAIRE</h1>
+    <div class="bar">
+      <span class="pill">PEGS <b id="left" style="color:#fbbf24">32</b></span>
+      <span class="pill">MOVES <b id="moves">0</b></span>
+      <span class="pill" id="status">LEAVE 1 PEG</span>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="note">Select a peg, then tap an empty hole 2 spaces away (horizontally or vertically) to jump and remove the peg in between!</div>
+    <div class="more">
+      <a href="../master-code/">MASTER CODE</a>
+      <a href="../pebble-pit/">PEBBLE PIT</a>
+      <a href="../disc-spire/">DISC SPIRE</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const N = 7;
+  const VALID = (r, c) => !((r < 2 || r > 4) && (c < 2 || c > 4));
+  let grid, sel = null, hist = [], moves = 0;
+
+  function init() {
+    grid = Array.from({ length: N }, (_, r) =>
+      Array.from({ length: N }, (_, c) => (!VALID(r, c) ? -1 : (r === 3 && c === 3 ? 0 : 1)))
+    );
+    sel = null; hist = []; moves = 0;
+    document.getElementById('status').textContent = 'LEAVE 1 PEG';
+    render();
+    if (window.gtag) gtag('event', 'pegsolitaire_start');
+  }
+
+  function jumpsFrom(r, c) {
+    const out = [];
+    if (grid[r][c] !== 1) return out;
+    [[0,2],[0,-2],[2,0],[-2,0]].forEach(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc, mr = r + dr / 2, mc = c + dc / 2;
+      if (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] === 0 && grid[mr][mc] === 1) {
+        out.push([nr, nc, mr, mc]);
+      }
+    });
+    return out;
+  }
+
+  function anyMoves() {
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (jumpsFrom(r, c).length) return true;
+    return false;
+  }
+
+  function clickCell(r, c) {
+    if (grid[r][c] === -1) return;
+    if (sel) {
+      const j = jumpsFrom(sel[0], sel[1]).find(([nr, nc]) => nr === r && nc === c);
+      if (j) {
+        hist.push(grid.map((row) => row.slice()));
+        grid[sel[0]][sel[1]] = 0;
+        grid[j[2]][j[3]] = 0;
+        grid[r][c] = 1;
+        moves++;
+        sel = null;
+        render();
+        return;
+      }
+    }
+    if (grid[r][c] === 1) sel = [r, c];
+    else sel = null;
+    render();
+  }
+
+  function render() {
+    const b = document.getElementById('board'); b.innerHTML = '';
+    const targets = sel ? new Set(jumpsFrom(sel[0], sel[1]).map(([r, c]) => `${r},${c}`)) : new Set();
+    let pegsLeft = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const v = grid[r][c];
+      const cell = document.createElement('div');
+      if (v === -1) { cell.className = 'cell void'; b.appendChild(cell); continue; }
+      cell.className = 'cell hole'
+        + (sel && sel[0] === r && sel[1] === c ? ' sel' : '')
+        + (targets.has(`${r},${c}`) ? ' target' : '');
+      if (v === 1) {
+        pegsLeft++;
+        const p = document.createElement('div'); p.className = 'peg'; cell.appendChild(p);
+      }
+      cell.onclick = () => clickCell(r, c);
+      b.appendChild(cell);
+    }
+    document.getElementById('left').textContent = pegsLeft;
+    document.getElementById('moves').textContent = moves;
+    if (pegsLeft === 1) document.getElementById('status').textContent = grid[3][3] === 1 ? 'PERFECT CENTER!' : 'SOLVED!';
+    else if (!anyMoves()) document.getElementById('status').textContent = `STUCK (${pegsLeft} LEFT)`;
+  }
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!hist.length) return;
+    grid = hist.pop(); moves--; sel = null;
+    document.getElementById('status').textContent = 'LEAVE 1 PEG';
+    render();
+  };
+  document.getElementById('newBtn').onclick = init;
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0e0a1a">
+  <title>Memory Vault — Card Matching Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Memory Vault free in your browser. Classic pair-matching memory board game with 3 grid sizes, move counter, timer, and best scores.">
+  <link rel="canonical" href="https://games.valixis.tech/memory-vault/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Memory Vault — Card Matching Game">
+  <meta property="og:description" content="Flip and match every pair in as few moves as possible.">
+  <meta property="og:url" content="https://games.valixis.tech/memory-vault/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Memory Vault",
+    "url": "https://games.valixis.tech/memory-vault/",
+    "genre": ["Puzzle", "Board Game"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #0c0816; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(18,12,32,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #f472b6; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .chip.active { border-color: #f472b6; color: #f472b6; background: rgba(244,114,182,0.14); }
+    main { max-width: 600px; margin: 0 auto; padding: 18px 14px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; color: #f472b6; margin-bottom: 10px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 14px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .grid { display: grid; gap: 10px; margin: 0 auto; max-width: 520px; }
+    .card { aspect-ratio: 1 / 1; border-radius: 12px; background: linear-gradient(135deg, #271a45, #18102d); border: 2px solid rgba(244,114,182,0.3); display: grid; place-items: center; font-size: clamp(24px, 6vw, 40px); cursor: pointer; transition: transform .16s, background .2s, border-color .2s; }
+    .card:hover { transform: scale(1.03); }
+    .card.open { background: #1e293b; border-color: #38bdf8; }
+    .card.matched { background: rgba(74,222,128,0.18); border-color: #4ade80; cursor: default; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>MEMORY VAULT</span></div>
+    <button class="chip" id="newBtn">NEW GAME</button>
+  </div>
+  <main>
+    <h1>MEMORY VAULT</h1>
+    <div class="bar">
+      <button class="chip active" data-pairs="6">4×3</button>
+      <button class="chip" data-pairs="8">4×4</button>
+      <button class="chip" data-pairs="10">5×4</button>
+      <span class="pill">MOVES <b id="moves">0</b></span>
+      <span class="pill">⏱ <b id="time">0</b>s</span>
+      <span class="pill" id="status">PLAY</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="more">
+      <a href="../crown-cross/">CROWN &amp; CROSS</a>
+      <a href="../neon-mines/">NEON MINES</a>
+      <a href="../tile-merge/">TILE MERGE 2048</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const ICONS = ['⚡','🔥','💎','🛡️','🎯','🚀','🌙','⭐','🎲','👑','🔮','🏆'];
+  let pairs = 6, deck = [], first = null, lock = false, moves = 0, matched = 0, timer = null, secs = 0;
+
+  function init() {
+    clearInterval(timer); timer = null; secs = 0; moves = 0; matched = 0; first = null; lock = false;
+    const pool = ICONS.slice(0, pairs);
+    deck = [...pool, ...pool].sort(() => Math.random() - 0.5).map((icon) => ({ icon, open: false, matched: false }));
+    document.getElementById('status').textContent = 'PLAY';
+    document.getElementById('time').textContent = '0';
+    render();
+    if (window.gtag) gtag('event', 'memory_start', { pairs });
+  }
+
+  function flip(i) {
+    if (lock || deck[i].open || deck[i].matched) return;
+    if (!timer) timer = setInterval(() => { secs++; document.getElementById('time').textContent = secs; }, 1000);
+    deck[i].open = true;
+    render();
+    if (first === null) { first = i; return; }
+    moves++;
+    if (deck[first].icon === deck[i].icon) {
+      deck[first].matched = true; deck[i].matched = true;
+      matched += 1; first = null;
+      if (matched === pairs) { clearInterval(timer); document.getElementById('status').textContent = `WON IN ${moves}!`; }
+      render();
+    } else {
+      lock = true;
+      const a = first, b = i;
+      first = null;
+      setTimeout(() => { deck[a].open = false; deck[b].open = false; lock = false; render(); }, 620);
+    }
+  }
+
+  function render() {
+    const g = document.getElementById('grid');
+    g.style.gridTemplateColumns = `repeat(${pairs === 10 ? 5 : 4}, 1fr)`;
+    g.innerHTML = '';
+    deck.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'card' + (c.open ? ' open' : '') + (c.matched ? ' matched' : '');
+      el.textContent = (c.open || c.matched) ? c.icon : '◆';
+      el.onclick = () => flip(i);
+      g.appendChild(el);
+    });
+    document.getElementById('moves').textContent = moves;
+  }
+
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('[data-pairs]').forEach((b) => {
+    b.onclick = () => { pairs = Number(b.dataset.pairs); document.querySelectorAll('[data-pairs]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b1020">
+  <title>Crown &amp; Cross — Classic 4-Player Race Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Crown &amp; Cross free in your browser. An original Pachisi-family cross-and-circle race board game for 2–4 players (vs AI or local pass-and-play) with safe zones, captures, and bonus rolls on 6.">
+  <link rel="canonical" href="https://games.valixis.tech/crown-cross/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Crown &amp; Cross — 4-Player Race Board Game">
+  <meta property="og:description" content="Roll a 6 to launch tokens, capture rivals, use safe star zones, and race home first!">
+  <meta property="og:url" content="https://games.valixis.tech/crown-cross/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Crown & Cross",
+    "url": "https://games.valixis.tech/crown-cross/",
+    "genre": ["Board Game", "Family", "Strategy"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #070b17; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,18,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fbbf24; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 960px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+
+    .track-board { background: #0f172a; border: 2px solid rgba(251,191,36,0.3); border-radius: 14px; padding: 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .lane { display: grid; grid-template-columns: 80px 1fr 56px; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .lane-name { font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1px; }
+    .bar { height: 28px; border-radius: 999px; background: rgba(255,255,255,0.06); position: relative; border: 1px solid rgba(255,255,255,0.08); }
+    .pip { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; font: 900 10px/16px monospace; color: #050810; text-align: center; cursor: pointer; transition: left .25s ease; }
+    .pip.movable { box-shadow: 0 0 0 3px #fde047, 0 0 14px #fde047; }
+    .ring { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; margin-top: 12px; }
+    .cell { aspect-ratio: 1 / 1; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.06); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1px; font-size: 9px; position: relative; }
+    .cell.safe { background: #1e3a5f; border-color: rgba(56,189,248,0.45); }
+    .cell.safe::before { content: '★'; position: absolute; font-size: 10px; color: rgba(251,191,36,0.45); }
+    .mini-tok { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff; z-index: 2; }
+
+    .panel { background: #0f172a; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 14px; display: grid; gap: 10px; text-align: center; }
+    .die { width: 58px; height: 58px; margin: 0 auto; border-radius: 12px; background: #f8fafc; color: #070b17; display: grid; place-items: center; font: 900 32px/1 ui-monospace, monospace; box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
+    .btn { cursor: pointer; width: 100%; border: none; border-radius: 10px; padding: 12px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #070b17; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .tok-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .tok-btn { cursor: pointer; padding: 9px 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #e2e8f0; font: 800 10px/1.2 ui-monospace, monospace; }
+    .tok-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .tok-btn.ready { border-color: #4ade80; background: rgba(74,222,128,0.16); color: #4ade80; }
+    .msg { font-size: 12px; color: #cbd5e1; min-height: 36px; }
+    .overlay { position: fixed; inset: 0; background: rgba(5,10,18,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+    .overlay.hidden { display: none; }
+    .modal { width: min(420px, 94vw); background: #0f172a; border: 1px solid rgba(251,191,36,0.4); border-radius: 16px; padding: 24px; text-align: center; }
+    .modal h2 { font-size: 26px; color: #fbbf24; margin-bottom: 6px; }
+    .modal p { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .mode { cursor: pointer; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e2e8f0; font: 700 11px/1 ui-monospace, monospace; }
+    .mode.sel { border-color: #fbbf24; color: #fbbf24; background: rgba(251,191,36,0.14); }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>CROWN &amp; CROSS</span></div>
+    <button class="chip" id="newBtn">NEW GAME</button>
+  </div>
+  <main>
+    <div class="track-board">
+      <div id="lanes"></div>
+      <div style="font:800 9px/1 ui-monospace,monospace;letter-spacing:1.6px;color:#64748b;margin-top:10px;">SHARED 52-TILE TRACK (★ = SAFE ZONE)</div>
+      <div class="ring" id="ring"></div>
+    </div>
+    <div class="panel">
+      <div id="turnTitle" style="font:800 13px/1 ui-monospace,monospace;color:#fbbf24;">SELECT MODE</div>
+      <div class="die" id="die">1</div>
+      <button class="btn" id="rollBtn" disabled>ROLL DICE</button>
+      <div style="font:800 9px/1 ui-monospace,monospace;color:#64748b;letter-spacing:1.2px;">MOVE TOKEN</div>
+      <div class="tok-btns" id="tokBtns"></div>
+      <div class="msg" id="msg">Roll a 6 to leave base or take a bonus roll. Capture rivals on non-star tiles!</div>
+    </div>
+  </main>
+
+  <div class="overlay" id="setupModal">
+    <div class="modal">
+      <h2>CROWN &amp; CROSS</h2>
+      <p>Classic public-domain cross-and-circle race game. Bring all 4 tokens home first!</p>
+      <div class="modes">
+        <button class="mode sel" data-m="ai2">YOU vs 1 AI</button>
+        <button class="mode" data-m="ai4">YOU vs 3 AI</button>
+        <button class="mode" data-m="pvp2">2P LOCAL</button>
+        <button class="mode" data-m="pvp4">4P LOCAL</button>
+      </div>
+      <button class="btn" id="startBtn">START MATCH</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const TRACK = 52, SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+  const COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#4ade80'];
+  const NAMES = ['GOLD', 'CYAN', 'ROSE', 'LIME'];
+  const STARTS = [0, 13, 26, 39];
+
+  let mode = 'ai2', players = [], cur = 0, dice = null, over = false;
+  const ringEl = document.getElementById('ring');
+  for (let i = 0; i < TRACK; i++) {
+    const c = document.createElement('div');
+    c.className = 'cell' + (SAFE.has(i) ? ' safe' : '');
+    c.id = `rc-${i}`;
+    ringEl.appendChild(c);
+  }
+
+  function init(m) {
+    mode = m;
+    const n = m.endsWith('4') ? 4 : 2, ai = m.startsWith('ai');
+    players = Array.from({ length: n }, (_, i) => ({
+      id: i, name: ai ? (i === 0 ? 'YOU' : `BOT ${i}`) : NAMES[i],
+      isAI: ai && i > 0, color: COLORS[i], start: STARTS[n === 2 ? i * 2 : i],
+      toks: [-1, -1, -1, -1], // -1 base, 0..51 steps along path, 52 home
+    }));
+    cur = 0; dice = null; over = false;
+    document.getElementById('setupModal').classList.add('hidden');
+    document.getElementById('msg').textContent = `${players[0].name}'s turn — roll the dice!`;
+    render();
+    if (window.gtag) gtag('event', 'crown_cross_start', { mode });
+  }
+
+  function globalIdx(p, step) {
+    if (step < 0 || step >= 51) return -1;
+    return (p.start + step) % TRACK;
+  }
+
+  function canMove(p, ti, d) {
+    const st = p.toks[ti];
+    if (st === 52) return false;
+    if (st === -1) return d === 6;
+    return st + d <= 52;
+  }
+
+  function render() {
+    for (let i = 0; i < TRACK; i++) document.getElementById(`rc-${i}`).innerHTML = '';
+    const lanes = document.getElementById('lanes'); lanes.innerHTML = '';
+    players.forEach((p) => {
+      const done = p.toks.filter((s) => s === 52).length;
+      const lane = document.createElement('div'); lane.className = 'lane';
+      lane.innerHTML = `<div class="lane-name" style="color:${p.color}">${p.name}</div><div class="bar" id="bar-${p.id}"></div><div style="font:800 11px monospace;">${done}/4</div>`;
+      lanes.appendChild(lane);
+      const bar = lane.querySelector('.bar');
+      p.toks.forEach((st, ti) => {
+        const pct = st < 0 ? 4 + ti * 3 : Math.min(96, 10 + (st / 52) * 86);
+        const pip = document.createElement('div');
+        pip.className = 'pip' + (p.id === cur && dice !== null && !p.isAI && canMove(p, ti, dice) ? ' movable' : '');
+        pip.style.background = p.color; pip.style.left = pct + '%'; pip.textContent = ti + 1;
+        pip.onclick = () => { if (p.id === cur && !p.isAI && dice !== null && canMove(p, ti, dice)) moveTok(ti); };
+        bar.appendChild(pip);
+        const g = globalIdx(p, st);
+        if (g >= 0) {
+          const mt = document.createElement('div');
+          mt.className = 'mini-tok'; mt.style.background = p.color;
+          document.getElementById(`rc-${g}`).appendChild(mt);
+        }
+      });
+    });
+
+    const p = players[cur];
+    document.getElementById('turnTitle').textContent = `${p.name}'S TURN`;
+    document.getElementById('turnTitle').style.color = p.color;
+    document.getElementById('rollBtn').disabled = over || dice !== null || p.isAI;
+
+    const tb = document.getElementById('tokBtns'); tb.innerHTML = '';
+    for (let i = 0; i < 4; i++) {
+      const b = document.createElement('button');
+      const ok = !over && !p.isAI && dice !== null && canMove(p, i, dice);
+      b.className = 'tok-btn' + (ok ? ' ready' : '');
+      b.disabled = !ok;
+      const lbl = p.toks[i] === -1 ? 'BASE' : p.toks[i] === 52 ? 'HOME' : p.toks[i];
+      b.innerHTML = `T${i + 1}<br>${lbl}`;
+      b.onclick = () => moveTok(i);
+      tb.appendChild(b);
+    }
+  }
+
+  function roll() {
+    if (over || dice !== null) return;
+    const p = players[cur];
+    dice = 1 + Math.floor(Math.random() * 6);
+    document.getElementById('die').textContent = dice;
+    const valid = [0,1,2,3].filter((i) => canMove(p, i, dice));
+    if (!valid.length) {
+      document.getElementById('msg').textContent = `${p.name} rolled ${dice} — no legal moves.`;
+      dice = null;
+      setTimeout(nextTurn, 600);
+      return;
+    }
+    document.getElementById('msg').textContent = `${p.name} rolled ${dice}! Choose a token.`;
+    render();
+    if (p.isAI) {
+      const best = valid.sort((a, b) => p.toks[b] - p.toks[a])[0];
+      setTimeout(() => moveTok(best), 500);
+    }
+  }
+
+  function moveTok(ti) {
+    const p = players[cur], d = dice;
+    if (!canMove(p, ti, d)) return;
+    const old = p.toks[ti];
+    p.toks[ti] = old === -1 ? 0 : old + d;
+    let bonus = d === 6;
+    const g = globalIdx(p, p.toks[ti]);
+    if (g >= 0 && !SAFE.has(g)) {
+      players.forEach((op) => {
+        if (op.id === p.id) return;
+        op.toks.forEach((ost, oi) => {
+          if (globalIdx(op, ost) === g) {
+            op.toks[oi] = -1; bonus = true;
+            document.getElementById('msg').textContent = `${p.name} captured ${op.name}'s token! Bonus roll!`;
+          }
+        });
+      });
+    }
+    dice = null;
+    if (p.toks.every((s) => s === 52)) {
+      over = true;
+      document.getElementById('msg').textContent = `${p.name} WINS THE CROWN!`;
+      render(); return;
+    }
+    if (!bonus) nextTurn();
+    else { render(); if (p.isAI) setTimeout(roll, 550); }
+  }
+
+  function nextTurn() {
+    cur = (cur + 1) % players.length;
+    dice = null;
+    render();
+    if (!over && players[cur].isAI) setTimeout(roll, 550);
+  }
+
+  document.getElementById('rollBtn').onclick = roll;
+  document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
+  document.querySelectorAll('.mode').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('sel', x === b)); };
+  });
+  document.getElementById('startBtn').onclick = () => init(mode);
+})();
+</script>
+</body>
+</html>

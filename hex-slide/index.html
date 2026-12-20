@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0f0a1c">
+  <title>Hex Slide — Classic 15-Puzzle Sliding Board | VALIXIS Games</title>
+  <meta name="description" content="Play Hex Slide free in your browser. Classic 15-puzzle sliding tile board game with guaranteed solvable shuffles, move counter, timer, and instant mobile tap controls.">
+  <link rel="canonical" href="https://games.valixis.tech/hex-slide/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Hex Slide — Classic 15-Puzzle Board Game">
+  <meta property="og:url" content="https://games.valixis.tech/hex-slide/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Hex Slide","url":"https://games.valixis.tech/hex-slide/","genre":["Puzzle","Board Game"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #0c0818; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(18,12,32,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #a78bfa; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 480px; margin: 0 auto; padding: 20px 12px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; background: linear-gradient(90deg, #a78bfa, #38bdf8); -webkit-background-clip: text; color: transparent; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 14px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .grid { aspect-ratio: 1 / 1; width: 100%; max-width: 420px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #161029; padding: 12px; border-radius: 16px; border: 2px solid rgba(167,139,250,0.3); box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .tile { border-radius: 12px; background: linear-gradient(135deg, #2b1f4d, #1f1738); border: 2px solid rgba(167,139,250,0.35); display: grid; place-items: center; font: 900 clamp(22px, 6vw, 34px)/1 ui-monospace, monospace; cursor: pointer; transition: transform .1s, background .15s; }
+    .tile.right { border-color: #4ade80; color: #bbf7d0; }
+    .tile.empty { background: transparent; border-color: transparent; cursor: default; }
+    .note { margin-top: 14px; font-size: 12px; color: #94a3b8; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>HEX SLIDE</span></div>
+    <button class="chip" id="newBtn">SHUFFLE</button>
+  </div>
+  <main>
+    <h1>HEX SLIDE</h1>
+    <div class="bar">
+      <span class="pill">MOVES <b id="moves">0</b></span>
+      <span class="pill">⏱ <b id="time">0</b>s</span>
+      <span class="pill" id="status">ORDER 1–15</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="note">Tap any tile adjacent to the empty space to slide it into place.</div>
+    <div class="more">
+      <a href="../signal-toggle/">SIGNAL TOGGLE</a>
+      <a href="../tile-merge/">TILE MERGE 2048</a>
+      <a href="../disc-spire/">DISC SPIRE</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  let board = [], moves = 0, secs = 0, timer = null, over = false;
+
+  function init() {
+    clearInterval(timer); timer = null; secs = 0; moves = 0; over = false;
+    board = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0];
+    // Guaranteed solvable random walk from solved state
+    let empty = 15, prev = -1;
+    for (let i = 0; i < 160; i++) {
+      const r = Math.floor(empty / 4), c = empty % 4, nbrs = [];
+      if (r > 0) nbrs.push(empty - 4);
+      if (r < 3) nbrs.push(empty + 4);
+      if (c > 0) nbrs.push(empty - 1);
+      if (c < 3) nbrs.push(empty + 1);
+      const choices = nbrs.filter((n) => n !== prev);
+      const pick = choices[Math.floor(Math.random() * choices.length)];
+      [board[empty], board[pick]] = [board[pick], board[empty]];
+      prev = empty; empty = pick;
+    }
+    document.getElementById('status').textContent = 'ORDER 1–15';
+    document.getElementById('time').textContent = '0';
+    render();
+    if (window.gtag) gtag('event', 'hexslide_start');
+  }
+
+  function clickTile(i) {
+    if (over || board[i] === 0) return;
+    const empty = board.indexOf(0);
+    const r1 = Math.floor(i / 4), c1 = i % 4, r2 = Math.floor(empty / 4), c2 = empty % 4;
+    if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+    if (!timer) timer = setInterval(() => { secs++; document.getElementById('time').textContent = secs; }, 1000);
+    [board[i], board[empty]] = [board[empty], board[i]];
+    moves++;
+    if (board.every((v, idx) => idx === 15 ? v === 0 : v === idx + 1)) {
+      over = true; clearInterval(timer);
+      document.getElementById('status').textContent = `SOLVED ${secs}s!`;
+    }
+    render();
+  }
+
+  function render() {
+    const g = document.getElementById('grid'); g.innerHTML = '';
+    board.forEach((v, i) => {
+      const d = document.createElement('div');
+      d.className = 'tile' + (v === 0 ? ' empty' : (v === i + 1 ? ' right' : ''));
+      d.textContent = v || '';
+      d.onclick = () => clickTile(i);
+      g.appendChild(d);
+    });
+    document.getElementById('moves').textContent = moves;
+  }
+
+  document.getElementById('newBtn').onclick = init;
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#081218">
+  <title>Signal Toggle — 5×5 Lights Out Logic Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Signal Toggle free in your browser. Classic 5x5 Lights Out logic puzzle — flip a node and its neighbors to turn every signal off in the fewest moves.">
+  <link rel="canonical" href="https://games.valixis.tech/signal-toggle/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Signal Toggle — 5×5 Lights Out Puzzle">
+  <meta property="og:url" content="https://games.valixis.tech/signal-toggle/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Signal Toggle","url":"https://games.valixis.tech/signal-toggle/","genre":["Puzzle","Logic"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #060e14; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(10,20,28,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #2dd4bf; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 480px; margin: 0 auto; padding: 20px 12px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; color: #2dd4bf; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 14px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .grid { aspect-ratio: 1 / 1; width: 100%; max-width: 420px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: #0c1a24; padding: 12px; border-radius: 16px; border: 2px solid rgba(45,212,191,0.3); box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .cell { border-radius: 12px; background: #132836; border: 2px solid rgba(255,255,255,0.08); cursor: pointer; transition: background .15s, box-shadow .15s, transform .1s; }
+    .cell:active { transform: scale(0.94); }
+    .cell.on { background: linear-gradient(135deg, #2dd4bf, #06b6d4); border-color: #99f6e4; box-shadow: 0 0 18px rgba(45,212,191,0.6); }
+    .note { margin-top: 14px; font-size: 12px; color: #94a3b8; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>SIGNAL TOGGLE</span></div>
+    <button class="chip" id="newBtn">NEW GRID</button>
+  </div>
+  <main>
+    <h1>SIGNAL TOGGLE</h1>
+    <div class="bar">
+      <span class="pill">LVL <b id="lvl" style="color:#2dd4bf">1</b></span>
+      <span class="pill">MOVES <b id="moves">0</b></span>
+      <span class="pill" id="status">TURN ALL OFF</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="note">Tap any tile to toggle it and its 4 neighbors (up, down, left, right). Shut down the entire grid!</div>
+    <div class="more">
+      <a href="../hex-slide/">HEX SLIDE</a>
+      <a href="../valixis-sudoku/">VALIXIS SUDOKU</a>
+      <a href="../disc-spire/">DISC SPIRE</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const N = 5;
+  let grid, level = 1, moves = 0, solved = false;
+
+  function applyToggle(g, r, c) {
+    [[0,0],[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < N && nc >= 0 && nc < N) g[nr][nc] = !g[nr][nc];
+    });
+  }
+
+  function init(lvl = level) {
+    level = lvl; moves = 0; solved = false;
+    grid = Array.from({ length: N }, () => Array(N).fill(false));
+    // Guarantee solvability by applying random toggles to an all-off board
+    const taps = Math.min(18, 4 + level * 2);
+    for (let i = 0; i < taps; i++) applyToggle(grid, Math.floor(Math.random() * N), Math.floor(Math.random() * N));
+    if (grid.every((row) => row.every((v) => !v))) applyToggle(grid, 2, 2);
+    document.getElementById('status').textContent = 'TURN ALL OFF';
+    render();
+    if (window.gtag) gtag('event', 'signaltoggle_start', { level });
+  }
+
+  function tap(r, c) {
+    if (solved) return;
+    applyToggle(grid, r, c);
+    moves++;
+    if (grid.every((row) => row.every((v) => !v))) {
+      solved = true;
+      document.getElementById('status').textContent = `CLEARED IN ${moves}!`;
+      setTimeout(() => init(level + 1), 1100);
+    }
+    render();
+  }
+
+  function render() {
+    const el = document.getElementById('grid'); el.innerHTML = '';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const d = document.createElement('div');
+      d.className = 'cell' + (grid[r][c] ? ' on' : '');
+      d.onclick = () => tap(r, c);
+      el.appendChild(d);
+    }
+    document.getElementById('lvl').textContent = level;
+    document.getElementById('moves').textContent = moves;
+  }
+
+  document.getElementById('newBtn').onclick = () => init(level);
+  init(1);
+})();
+</script>
+</body>
+</html>

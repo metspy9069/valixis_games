@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="bg_ck" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#261306"/>
+      <stop offset="100%" stop-color="#0e0703"/>
+    </linearGradient>
+    <radialGradient id="glow_ck" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#fb923c" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neon_ck" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="160" height="160" rx="32" fill="url(#bg_ck)"/>
+  <rect width="160" height="160" rx="32" fill="url(#glow_ck)"/>
+  <rect x="2" y="2" width="156" height="156" rx="30" fill="none" stroke="#fb923c" stroke-opacity="0.35" stroke-width="2"/>
+  
+    <g filter="url(#neon_ck)">
+      <ellipse cx="70" cy="96" rx="34" ry="16" fill="#9a3412" stroke="#fb923c" stroke-width="2.5"/>
+      <ellipse cx="70" cy="84" rx="34" ry="16" fill="#ea580c" stroke="#fed7aa" stroke-width="2"/>
+      <ellipse cx="92" cy="68" rx="34" ry="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+      <ellipse cx="92" cy="56" rx="34" ry="16" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+      <polygon points="80,58 85,46 92,52 99,46 104,58" fill="#fbbf24"/>
+    </g>
+  
+</svg>

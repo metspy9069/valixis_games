@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="bg_tm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c0f2e"/>
+      <stop offset="100%" stop-color="#0a0514"/>
+    </linearGradient>
+    <radialGradient id="glow_tm" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#c084fc" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neon_tm" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="160" height="160" rx="32" fill="url(#bg_tm)"/>
+  <rect width="160" height="160" rx="32" fill="url(#glow_tm)"/>
+  <rect x="2" y="2" width="156" height="156" rx="30" fill="none" stroke="#c084fc" stroke-opacity="0.35" stroke-width="2"/>
+  
+    <g filter="url(#neon_tm)">
+      <rect x="24" y="24" width="52" height="52" rx="10" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+      <text x="50" y="57" text-anchor="middle" fill="#e0e7ff" font-family="sans-serif" font-weight="800" font-size="22">64</text>
+      <rect x="84" y="24" width="52" height="52" rx="10" fill="#581c87" stroke="#c084fc" stroke-width="2"/>
+      <text x="110" y="57" text-anchor="middle" fill="#f3e8ff" font-family="sans-serif" font-weight="800" font-size="20">512</text>
+      <rect x="24" y="84" width="52" height="52" rx="10" fill="#701a75" stroke="#f472b6" stroke-width="2"/>
+      <text x="50" y="117" text-anchor="middle" fill="#fdf2f8" font-family="sans-serif" font-weight="800" font-size="18">1024</text>
+      <rect x="84" y="84" width="52" height="52" rx="10" fill="#c084fc"/>
+      <text x="110" y="117" text-anchor="middle" fill="#090514" font-family="sans-serif" font-weight="900" font-size="18">2048</text>
+    </g>
+  
+</svg>

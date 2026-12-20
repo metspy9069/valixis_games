@@ -117,6 +117,18 @@
     </div>
   </div>
 
+
+  <!-- Policy-Compliant Responsive Game Ad Banner -->
+  <div class="valixis-game-ad-slot" style="margin: 18px auto 24px; max-width: 760px; width: calc(100% - 28px); min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; background: rgba(10, 16, 28, 0.65); padding: 8px 12px;" aria-label="Advertisement">
+    <span style="font: 700 8px/1 ui-monospace, Consolas, monospace; letter-spacing: 2px; color: #64748b; margin-bottom: 6px;">SPONSORED</span>
+    <ins class="adsbygoogle"
+         style="display:block; width:100%;"
+         data-ad-client="ca-pub-6059224677913709"
+         data-ad-format="auto"
+         data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+
 <script>
 (() => {
   const TRACK = 52, SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
@@ -266,5 +278,13 @@
   document.getElementById('startBtn').onclick = () => init(mode);
 })();
 </script>
+
+  <!-- VALIXIS Unified Telemetry -->
+  <script src="../assets/js/valixis-telemetry.js"></script>
+  <script>
+    if (window.ValixisTelemetry) {
+      window.ValixisTelemetry.init({ gameId: 'crown-cross', gameName: 'Crown & Cross' });
+    }
+  </script>
 </body>
 </html>

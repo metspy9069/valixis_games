@@ -1042,6 +1042,234 @@
       text-decoration: underline;
     }
 
+    /* ==========================================================================
+       GAMING STOREFRONT CATALOG & ICON TILES
+       ========================================================================== */
+    .arcade-catalog-section {
+      max-width: 1320px;
+      margin: 0 auto 42px;
+    }
+
+    .catalog-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .catalog-header-row .section-heading {
+      margin-bottom: 0;
+    }
+
+    .catalog-header-row .section-heading::after {
+      display: none;
+    }
+
+    .arcade-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      cursor: pointer;
+      background: rgba(10, 16, 28, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 8px 14px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .filter-pill:hover {
+      color: #fff;
+      border-color: rgba(0, 229, 255, 0.45);
+      background: rgba(0, 229, 255, 0.08);
+    }
+
+    .filter-pill.active {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(37, 99, 255, 0.28));
+      border-color: var(--valixis-cyan);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.22);
+    }
+
+    .game-tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .game-tile-card {
+      --tile-accent: #00e5ff;
+      background: linear-gradient(145deg, rgba(13, 21, 37, 0.94), rgba(7, 11, 20, 0.97));
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      color: inherit;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .game-tile-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0% 50%, color-mix(in srgb, var(--tile-accent) 14%, transparent), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .game-tile-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--tile-accent);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), 0 0 24px color-mix(in srgb, var(--tile-accent) 22%, transparent);
+    }
+
+    .game-tile-card:hover::before {
+      opacity: 1;
+    }
+
+    .game-tile-card.is-hidden {
+      display: none !important;
+    }
+
+    .game-tile-icon-wrap {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      flex-shrink: 0;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .game-tile-card:hover .game-tile-icon-wrap {
+      transform: scale(1.06);
+    }
+
+    .game-tile-icon {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .game-tile-play-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .game-tile-card:hover .game-tile-play-overlay {
+      opacity: 1;
+    }
+
+    .game-tile-play-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--tile-accent);
+      color: #03060c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px var(--tile-accent);
+    }
+
+    .game-tile-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .game-tile-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .game-tile-genre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tile-accent);
+    }
+
+    .game-tile-action {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.06em;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .game-tile-card:hover .game-tile-action {
+      color: #fff;
+      transform: translateX(2px);
+    }
+
+    .game-tile-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.0rem;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .game-tile-desc {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .game-tile-grid {
+        grid-template-columns: 1fr;
+      }
+      .game-tile-icon-wrap {
+        width: 68px;
+        height: 68px;
+        border-radius: 15px;
+      }
+    }
+
     /* Motion reveals */
     .portal-motion-ready .portal-reveal {
       opacity: 0;
@@ -1310,161 +1538,227 @@
       </a>
     </section>
 
-    <!-- Instant-Play Arcade: Zero-Wait Browser Hits -->
-    <div class="pipeline-wrapper" style="margin-top: 28px;">
-      <h3 class="section-heading portal-reveal">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-        Instant-Play Arcade &bull; Live Now
-      </h3>
-      <div class="pipeline-grid portal-reveal">
-        <a class="pipeline-compact-card" href="pulse-breaker/index.html" style="text-decoration:none; color:inherit; border-color: rgba(0, 229, 255, 0.25);">
-          <div>
-            <div class="pipeline-kicker" style="color: #00e5ff;">LIVE NOW &bull; NEON ARCADE</div>
-            <h4 class="pipeline-title">Pulse Breaker</h4>
-            <p class="pipeline-desc">Fast-paced neon brick breaker with multi-ball, wide paddle, laser power-ups, combo multipliers, and instant PC &amp; mobile controls.</p>
-          </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#00e5ff; letter-spacing:1.2px;">PLAY PULSE BREAKER &rarr;</div>
-        </a>
-        <a class="pipeline-compact-card" href="signal-dash/index.html" style="text-decoration:none; color:inherit; border-color: rgba(163, 255, 51, 0.25);">
-          <div>
-            <div class="pipeline-kicker" style="color: #a3ff33;">LIVE NOW &bull; ENDLESS RUNNER</div>
-            <h4 class="pipeline-title">Signal Dash</h4>
-            <p class="pipeline-desc">One-tap cyberpunk reflex runner with double-jump, energy orbs, shields, escalating speed, and instant restarts on phone or desktop.</p>
-          </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#a3ff33; letter-spacing:1.2px;">PLAY SIGNAL DASH &rarr;</div>
-        </a>
-        <a class="pipeline-compact-card" href="dev-tycoon/index.html" style="text-decoration:none; color:inherit; border-color: rgba(255, 157, 66, 0.25);">
-          <div>
-            <div class="pipeline-kicker" style="color: #ff9d42;">LIVE NOW &bull; STUDIO SIM</div>
-            <h4 class="pipeline-title">Dev Tycoon</h4>
-            <p class="pipeline-desc">Build your software studio from scratch, ship apps, grow your team, and scale revenue into a tech empire in your browser.</p>
-          </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#ff9d42; letter-spacing:1.2px;">PLAY DEV TYCOON &rarr;</div>
-        </a>
+    <!-- Full Playable Arcade Catalog (Icon-Driven Game Tiles) -->
+    <section class="arcade-catalog-section" id="arcade-catalog" aria-label="Full Game Catalog">
+      <div class="catalog-header-row portal-reveal">
+        <h3 class="section-heading">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          Arcade Library &bull; Click Any Icon to Play
+        </h3>
+        <div class="arcade-filter-bar" role="tablist" aria-label="Filter games by category">
+          <button class="filter-pill active" data-filter="all" role="tab" aria-selected="true">ALL (17)</button>
+          <button class="filter-pill" data-filter="arcade" role="tab" aria-selected="false">ARCADE &amp; SIM (4)</button>
+          <button class="filter-pill" data-filter="board" role="tab" aria-selected="false">BOARD &amp; STRATEGY (7)</button>
+          <button class="filter-pill" data-filter="puzzle" role="tab" aria-selected="false">PUZZLE &amp; LOGIC (6)</button>
+        </div>
       </div>
-    </div>
 
-    <!-- Board & Strategy Games: Original & Classic Tabletop -->
-    <div class="pipeline-wrapper" style="margin-top: 26px;">
-      <h3 class="section-heading portal-reveal">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-        Board &amp; Business Classics &bull; Live Now
-      </h3>
-      <div class="pipeline-grid portal-reveal">
-        <a class="pipeline-compact-card" href="skyline-baron/index.html" style="text-decoration:none; color:inherit; border-color: rgba(251, 191, 36, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #fbbf24;">LIVE NOW &bull; BUSINESS BOARD GAME</div>
-            <h4 class="pipeline-title">Skyline Baron</h4>
-            <p class="pipeline-desc">Original property-trading board game for 1–4 players (vs AI or local pass-and-play). Buy districts, build sky towers, survive Market News, and bankrupt rivals.</p>
+      <div class="game-tile-grid portal-reveal">
+        <a class="game-tile-card" href="pulse-breaker/index.html" data-game-id="pulse-breaker" data-category="arcade" style="--tile-accent: #00e5ff;" aria-label="Play Pulse Breaker">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/pulse-breaker.svg" alt="Pulse Breaker icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#fbbf24; letter-spacing:1.2px;">PLAY SKYLINE BARON &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">NEON ARCADE</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Pulse Breaker</h4>
+            <p class="game-tile-desc">Multi-ball, wide paddle, laser power-ups &amp; combo multipliers.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="ladders-of-fate/index.html" style="text-decoration:none; color:inherit; border-color: rgba(74, 222, 128, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #4ade80;">LIVE NOW &bull; CLASSIC RACE</div>
-            <h4 class="pipeline-title">Ladders &amp; Vipers</h4>
-            <p class="pipeline-desc">Classic 100-square board race with smooth SVG ladders &amp; coiled vipers, dice animations, bonus rolls on 6, and solo AI or 2–4P local play.</p>
+
+        <a class="game-tile-card" href="signal-dash/index.html" data-game-id="signal-dash" data-category="arcade" style="--tile-accent: #a3ff33;" aria-label="Play Signal Dash">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/signal-dash.svg" alt="Signal Dash icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#4ade80; letter-spacing:1.2px;">PLAY LADDERS &amp; VIPERS &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">ENDLESS RUNNER</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Signal Dash</h4>
+            <p class="game-tile-desc">One-tap cyber reflex runner with double-jump, orbs &amp; shields.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="quad-connect/index.html" style="text-decoration:none; color:inherit; border-color: rgba(244, 63, 94, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #fb7185;">LIVE NOW &bull; STRATEGY BOARD</div>
-            <h4 class="pipeline-title">Quad Connect</h4>
-            <p class="pipeline-desc">Classic 7x6 gravity disc-drop game against a smart AI or 2-player local pass-and-play with win highlights, undo, and instant rematch.</p>
+
+        <a class="game-tile-card" href="neon-snake/index.html" data-game-id="neon-snake" data-category="arcade" style="--tile-accent: #4ade80;" aria-label="Play Neon Snake">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/neon-snake.svg" alt="Neon Snake icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#fb7185; letter-spacing:1.2px;">PLAY QUAD CONNECT &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">CLASSIC ARCADE</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Neon Snake</h4>
+            <p class="game-tile-desc">3 speed modes, golden bonus orbs &amp; swipe/D-pad controls.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="tile-merge/index.html" style="text-decoration:none; color:inherit; border-color: rgba(192, 132, 252, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #c084fc;">LIVE NOW &bull; NUMBER PUZZLE</div>
-            <h4 class="pipeline-title">Tile Merge 2048</h4>
-            <p class="pipeline-desc">Slide and merge glowing powers of 2 with keyboard or swipe controls, undo support, and persistent high-score tracking.</p>
+
+        <a class="game-tile-card" href="dev-tycoon/index.html" data-game-id="dev-tycoon" data-category="arcade" style="--tile-accent: #ff9d42;" aria-label="Play Dev Tycoon">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/dev-tycoon.svg" alt="Dev Tycoon icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#c084fc; letter-spacing:1.2px;">PLAY TILE MERGE &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">STUDIO SIM</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Dev Tycoon</h4>
+            <p class="game-tile-desc">Ship apps, hire devs, and scale revenue into a tech empire.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="valixis-chess/index.html" style="text-decoration:none; color:inherit; border-color: rgba(226, 232, 240, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #e2e8f0;">LIVE NOW &bull; CLASSIC CHESS</div>
-            <h4 class="pipeline-title">VALIXIS Chess</h4>
-            <p class="pipeline-desc">Play classic Chess with legal move hints, check &amp; checkmate detection, castling, pawn promotion, undo, smart AI, and 2P local mode.</p>
+
+        <a class="game-tile-card" href="skyline-baron/index.html" data-game-id="skyline-baron" data-category="board" style="--tile-accent: #fbbf24;" aria-label="Play Skyline Baron">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/skyline-baron.svg" alt="Skyline Baron icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#e2e8f0; letter-spacing:1.2px;">PLAY CHESS &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">BUSINESS BOARD</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Skyline Baron</h4>
+            <p class="game-tile-desc">Buy districts, build sky towers &amp; bankrupt rivals (1–4P).</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="reversi-flip/index.html" style="text-decoration:none; color:inherit; border-color: rgba(52, 211, 153, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #34d399;">LIVE NOW &bull; 8x8 STRATEGY</div>
-            <h4 class="pipeline-title">Reversi Flip</h4>
-            <p class="pipeline-desc">Classic disc-flipping strategy game with legal move dots, corner-aware AI opponent, 2-player local mode, and instant undo.</p>
+
+        <a class="game-tile-card" href="ladders-of-fate/index.html" data-game-id="ladders-of-fate" data-category="board" style="--tile-accent: #4ade80;" aria-label="Play Ladders & Vipers">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/ladders-of-fate.svg" alt="Ladders & Vipers icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#34d399; letter-spacing:1.2px;">PLAY REVERSI &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">CLASSIC RACE</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Ladders &amp; Vipers</h4>
+            <p class="game-tile-desc">100-square board race with solo AI or 2–4P local play.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="valixis-checkers/index.html" style="text-decoration:none; color:inherit; border-color: rgba(251, 146, 60, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #fb923c;">LIVE NOW &bull; DRAUGHTS BOARD</div>
-            <h4 class="pipeline-title">VALIXIS Checkers</h4>
-            <p class="pipeline-desc">Classic 8x8 Checkers with forced captures, multi-jump chains, king promotion, undo, smart AI, and 2P local pass-and-play.</p>
+
+        <a class="game-tile-card" href="crown-cross/index.html" data-game-id="crown-cross" data-category="board" style="--tile-accent: #fbbf24;" aria-label="Play Crown & Cross">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/crown-cross.svg" alt="Crown & Cross icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#fb923c; letter-spacing:1.2px;">PLAY CHECKERS &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">4P RACE BOARD</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Crown &amp; Cross</h4>
+            <p class="game-tile-desc">Pachisi-family 2–4P board race with safe tiles &amp; captures.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="neon-mines/index.html" style="text-decoration:none; color:inherit; border-color: rgba(56, 189, 248, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #38bdf8;">LIVE NOW &bull; LOGIC PUZZLE</div>
-            <h4 class="pipeline-title">Neon Mines</h4>
-            <p class="pipeline-desc">Classic Minesweeper logic puzzle with Easy/Medium/Hard grids, first-click safety, timer, and mobile-friendly flag toggle.</p>
+
+        <a class="game-tile-card" href="valixis-chess/index.html" data-game-id="valixis-chess" data-category="board" style="--tile-accent: #e2e8f0;" aria-label="Play VALIXIS Chess">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/valixis-chess.svg" alt="VALIXIS Chess icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#38bdf8; letter-spacing:1.2px;">PLAY NEON MINES &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">CLASSIC CHESS</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">VALIXIS Chess</h4>
+            <p class="game-tile-desc">Smart AI &amp; 2P local with castling, promotion &amp; legal hints.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="crown-cross/index.html" style="text-decoration:none; color:inherit; border-color: rgba(251, 191, 36, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #fbbf24;">LIVE NOW &bull; 4P RACE BOARD</div>
-            <h4 class="pipeline-title">Crown &amp; Cross</h4>
-            <p class="pipeline-desc">Original Pachisi-family race board game for 2–4 players (vs AI or local) with safe star tiles, rival captures, and bonus rolls on 6.</p>
+
+        <a class="game-tile-card" href="reversi-flip/index.html" data-game-id="reversi-flip" data-category="board" style="--tile-accent: #34d399;" aria-label="Play Reversi Flip">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/reversi-flip.svg" alt="Reversi Flip icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#fbbf24; letter-spacing:1.2px;">PLAY CROWN &amp; CROSS &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">8x8 STRATEGY</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Reversi Flip</h4>
+            <p class="game-tile-desc">Disc-flipping strategy with corner-aware AI &amp; 2P local mode.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="memory-vault/index.html" style="text-decoration:none; color:inherit; border-color: rgba(244, 114, 182, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #f472b6;">LIVE NOW &bull; MEMORY PUZZLE</div>
-            <h4 class="pipeline-title">Memory Vault</h4>
-            <p class="pipeline-desc">Classic pair-matching card game with 3 grid sizes (4×3, 4×4, 5×4), move counter, timer, and fast mobile tap controls.</p>
+
+        <a class="game-tile-card" href="valixis-checkers/index.html" data-game-id="valixis-checkers" data-category="board" style="--tile-accent: #fb923c;" aria-label="Play VALIXIS Checkers">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/valixis-checkers.svg" alt="VALIXIS Checkers icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#f472b6; letter-spacing:1.2px;">PLAY MEMORY VAULT &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">DRAUGHTS BOARD</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">VALIXIS Checkers</h4>
+            <p class="game-tile-desc">Forced captures, multi-jump chains, kings &amp; smart AI.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="neon-snake/index.html" style="text-decoration:none; color:inherit; border-color: rgba(74, 222, 128, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #4ade80;">LIVE NOW &bull; CLASSIC ARCADE</div>
-            <h4 class="pipeline-title">Neon Snake</h4>
-            <p class="pipeline-desc">Smooth neon Snake with 3 speed modes, golden bonus orbs, wrap-walls toggle, keyboard &amp; swipe/D-pad controls.</p>
+
+        <a class="game-tile-card" href="fleet-grid/index.html" data-game-id="fleet-grid" data-category="board" style="--tile-accent: #2dd4bf;" aria-label="Play Fleet Grid">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/fleet-grid.svg" alt="Fleet Grid icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#4ade80; letter-spacing:1.2px;">PLAY NEON SNAKE &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">NAVAL STRATEGY</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Fleet Grid</h4>
+            <p class="game-tile-desc">10×10 naval radar battle vs hunt-and-target AI.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="tic-tac-arena/index.html" style="text-decoration:none; color:inherit; border-color: rgba(56, 189, 248, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #38bdf8;">LIVE NOW &bull; MINIMAX AI</div>
-            <h4 class="pipeline-title">Tic-Tac Arena</h4>
-            <p class="pipeline-desc">Classic 3x3 XO against an unbeatable minimax AI or 2-player local pass-and-play with win-line glow and score tracking.</p>
+
+        <a class="game-tile-card" href="quad-connect/index.html" data-game-id="quad-connect" data-category="puzzle" style="--tile-accent: #fb7185;" aria-label="Play Quad Connect">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/quad-connect.svg" alt="Quad Connect icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#38bdf8; letter-spacing:1.2px;">PLAY TIC-TAC ARENA &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">GRAVITY STRATEGY</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Quad Connect</h4>
+            <p class="game-tile-desc">7×6 gravity disc-drop vs AI or 2P local with win glow.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="valixis-sudoku/index.html" style="text-decoration:none; color:inherit; border-color: rgba(96, 165, 250, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #60a5fa;">LIVE NOW &bull; NUMBER LOGIC</div>
-            <h4 class="pipeline-title">VALIXIS Sudoku</h4>
-            <p class="pipeline-desc">Classic 9×9 Sudoku with Easy/Medium/Hard modes, conflict highlighting, pencil notes, undo, hints, and timer.</p>
+
+        <a class="game-tile-card" href="tile-merge/index.html" data-game-id="tile-merge" data-category="puzzle" style="--tile-accent: #c084fc;" aria-label="Play Tile Merge 2048">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/tile-merge.svg" alt="Tile Merge 2048 icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#60a5fa; letter-spacing:1.2px;">PLAY SUDOKU &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">NUMBER PUZZLE</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Tile Merge 2048</h4>
+            <p class="game-tile-desc">Slide &amp; merge glowing powers of 2 with swipe &amp; undo.</p>
+          </div>
         </a>
-        <a class="pipeline-compact-card" href="fleet-grid/index.html" style="text-decoration:none; color:inherit; border-color: rgba(45, 212, 191, 0.28);">
-          <div>
-            <div class="pipeline-kicker" style="color: #2dd4bf;">LIVE NOW &bull; NAVAL STRATEGY</div>
-            <h4 class="pipeline-title">Fleet Grid</h4>
-            <p class="pipeline-desc">Original 10×10 naval fleet grid game against a hunt-and-target AI. Track radar hits and sink all 5 enemy ships.</p>
+
+        <a class="game-tile-card" href="valixis-sudoku/index.html" data-game-id="valixis-sudoku" data-category="puzzle" style="--tile-accent: #60a5fa;" aria-label="Play VALIXIS Sudoku">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/valixis-sudoku.svg" alt="VALIXIS Sudoku icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
           </div>
-          <div style="margin-top:12px; font:800 11px/1 'JetBrains Mono', monospace; color:#2dd4bf; letter-spacing:1.2px;">PLAY FLEET GRID &rarr;</div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">NUMBER LOGIC</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">VALIXIS Sudoku</h4>
+            <p class="game-tile-desc">9×9 Sudoku with notes, hints, conflict highlight &amp; timer.</p>
+          </div>
+        </a>
+
+        <a class="game-tile-card" href="neon-mines/index.html" data-game-id="neon-mines" data-category="puzzle" style="--tile-accent: #38bdf8;" aria-label="Play Neon Mines">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/neon-mines.svg" alt="Neon Mines icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
+          </div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">LOGIC PUZZLE</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Neon Mines</h4>
+            <p class="game-tile-desc">Easy/Medium/Hard minesweeper with first-click safety.</p>
+          </div>
+        </a>
+
+        <a class="game-tile-card" href="memory-vault/index.html" data-game-id="memory-vault" data-category="puzzle" style="--tile-accent: #f472b6;" aria-label="Play Memory Vault">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/memory-vault.svg" alt="Memory Vault icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
+          </div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">MEMORY PUZZLE</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Memory Vault</h4>
+            <p class="game-tile-desc">Pair-matching vault cards across 3 grid sizes &amp; speed runs.</p>
+          </div>
+        </a>
+
+        <a class="game-tile-card" href="tic-tac-arena/index.html" data-game-id="tic-tac-arena" data-category="puzzle" style="--tile-accent: #38bdf8;" aria-label="Play Tic-Tac Arena">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/tic-tac-arena.svg" alt="Tic-Tac Arena icon" class="game-tile-icon" width="78" height="78" loading="lazy">
+            <div class="game-tile-play-overlay"><div class="game-tile-play-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></div></div>
+          </div>
+          <div class="game-tile-body">
+            <div class="game-tile-meta"><span class="game-tile-genre">MINIMAX AI</span><span class="game-tile-action">PLAY &rarr;</span></div>
+            <h4 class="game-tile-title">Tic-Tac Arena</h4>
+            <p class="game-tile-desc">3×3 XO against unbeatable minimax AI or 2P local play.</p>
+          </div>
         </a>
       </div>
-    </div>
+    </section>
 
     <!-- Responsive Portal Ad Container (Policy-Compliant, Zero CLS) -->
     <div style="margin: 26px auto; max-width: 970px; min-height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; background: rgba(10, 16, 28, 0.45); padding: 8px 12px;" aria-label="Advertisement">
@@ -1486,33 +1780,18 @@
 
       <div class="pipeline-grid portal-reveal">
         
-        <!-- Pipeline Game 1: Bit By Bit -->
-        <div class="pipeline-compact-card">
-          <div>
-            <div class="pipeline-kicker" style="color: var(--valixis-cyan);">In Active Development &bull; Procedural Action</div>
-            <h4 class="pipeline-title">Bit By Bit: Cyber Protocol</h4>
-            <p class="pipeline-desc">
-              Fast-paced top-down cyberpunk tactical roguelite featuring procedural room generation, modular drone companions, and dynamic neon lighting.
-            </p>
+        <!-- Pipeline Game 1: Bit By Bit (Icon Tile) -->
+        <div class="game-tile-card" style="--tile-accent: #00e5ff; cursor: default;">
+          <div class="game-tile-icon-wrap">
+            <img src="assets/icons/bit-by-bit.svg" alt="Bit By Bit icon" class="game-tile-icon" width="78" height="78" loading="lazy">
           </div>
-          <div class="pipeline-status-row">
-            <span style="font-family:'JetBrains Mono',monospace; font-size:0.70rem; color:var(--valixis-cyan); font-weight:700;">STAGE: ALPHA ENGINE</span>
-            <span class="pipeline-tag" style="background:rgba(0,229,255,0.1); border:1px solid rgba(0,229,255,0.3); color:var(--valixis-cyan);">COMING SOON</span>
-          </div>
-        </div>
-
-        <!-- Pipeline Game 2: Dev Tycoon -->
-        <div class="pipeline-compact-card">
-          <div>
-            <div class="pipeline-kicker" style="color: var(--valixis-magenta);">In Active Development &bull; Idle Sim</div>
-            <h4 class="pipeline-title">Dev Tycoon</h4>
-            <p class="pipeline-desc">
-              Idle code empire. Tap the terminal to ship lines of code, hire seven tiers of talent, buy market upgrades, and bank offline founder earnings.
-            </p>
-          </div>
-          <div class="pipeline-status-row">
-            <span style="font-family:'JetBrains Mono',monospace; font-size:0.70rem; color:var(--valixis-magenta); font-weight:700;">STAGE: PROTOTYPE</span>
-            <span class="pipeline-tag" style="background:rgba(217,70,239,0.12); border:1px solid rgba(217,70,239,0.35); color:var(--valixis-magenta);">COMING SOON</span>
+          <div class="game-tile-body">
+            <div class="game-tile-meta">
+              <span class="game-tile-genre">PROCEDURAL ACTION</span>
+              <span class="pipeline-tag" style="background:rgba(0,229,255,0.1); border:1px solid rgba(0,229,255,0.3); color:var(--valixis-cyan);">COMING SOON</span>
+            </div>
+            <h4 class="game-tile-title">Bit By Bit: Cyber Protocol</h4>
+            <p class="game-tile-desc">Top-down cyberpunk tactical roguelite with procedural rooms &amp; modular drones.</p>
           </div>
         </div>
 
@@ -2209,6 +2488,22 @@
         const tiltY = (x - 0.5) * 4.0;
         card.style.transform = `perspective(1000px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateY(-5px)`;
       }, { passive: true });
+    });
+
+    // Category Filter Tabs for Arcade Catalog
+    document.querySelectorAll('.filter-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const filter = pill.dataset.filter;
+        document.querySelectorAll('.filter-pill').forEach((p) => {
+          const isActive = p === pill;
+          p.classList.toggle('active', isActive);
+          p.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+        document.querySelectorAll('#arcade-catalog .game-tile-card').forEach((tile) => {
+          const show = filter === 'all' || tile.dataset.category === filter;
+          tile.classList.toggle('is-hidden', !show);
+        });
+      });
     });
 
     // Analytics game launch tracking

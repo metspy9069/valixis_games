@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="bg_nm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#081b2e"/>
+      <stop offset="100%" stop-color="#030a14"/>
+    </linearGradient>
+    <radialGradient id="glow_nm" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neon_nm" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="160" height="160" rx="32" fill="url(#bg_nm)"/>
+  <rect width="160" height="160" rx="32" fill="url(#glow_nm)"/>
+  <rect x="2" y="2" width="156" height="156" rx="30" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2"/>
+  
+    <g filter="url(#neon_nm)">
+      <circle cx="80" cy="80" r="30" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+      <line x1="80" y1="30" x2="80" y2="130" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+      <line x1="30" y1="80" x2="130" y2="80" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+      <line x1="45" y1="45" x2="115" y2="115" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+      <line x1="115" y1="45" x2="45" y2="115" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="80" cy="80" r="16" fill="#f43f5e"/>
+      <circle cx="74" cy="74" r="5" fill="#ffffff" opacity="0.8"/>
+    </g>
+  
+</svg>

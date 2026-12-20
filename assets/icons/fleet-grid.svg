@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="bg_fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#061e20"/><stop offset="100%" stop-color="#030b0d"/></linearGradient>
+    <radialGradient id="glow_fg" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.34"/><stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/></radialGradient>
+    <filter id="neon_fg" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="160" height="160" rx="32" fill="url(#bg_fg)"/>
+  <rect width="160" height="160" rx="32" fill="url(#glow_fg)"/>
+  <rect x="2" y="2" width="156" height="156" rx="30" fill="none" stroke="#2dd4bf" stroke-opacity="0.35" stroke-width="2"/>
+  <g filter="url(#neon_fg)">
+    <circle cx="80" cy="80" r="46" fill="#041517" stroke="#2dd4bf" stroke-width="2.5"/>
+    <circle cx="80" cy="80" r="28" fill="none" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="1.5"/>
+    <line x1="80" y1="30" x2="80" y2="130" stroke="#2dd4bf" stroke-opacity="0.35" stroke-width="1.5"/>
+    <line x1="30" y1="80" x2="130" y2="80" stroke="#2dd4bf" stroke-opacity="0.35" stroke-width="1.5"/>
+    <path d="M80 80 L114 48" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round"/>
+    <rect x="46" y="74" width="38" height="12" rx="6" fill="#94a3b8"/>
+    <circle cx="64" cy="80" r="6" fill="#f43f5e"/>
+    <circle cx="102" cy="58" r="5" fill="#fbbf24"/>
+  </g>
+</svg>

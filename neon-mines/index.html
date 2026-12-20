@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0a0f1c">
+  <title>Neon Mines — Classic Minesweeper Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Neon Mines free in your browser. Classic Minesweeper logic puzzle with Easy, Medium, and Hard grids, first-click safety, flag toggle for mobile, timer, and best times.">
+  <link rel="canonical" href="https://games.valixis.tech/neon-mines/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Neon Mines — Classic Minesweeper Puzzle">
+  <meta property="og:description" content="Clear the grid without triggering a mine. Three difficulty levels with mobile flag mode.">
+  <meta property="og:url" content="https://games.valixis.tech/neon-mines/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Neon Mines",
+    "url": "https://games.valixis.tech/neon-mines/",
+    "genre": ["Puzzle", "Logic"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,18,32,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #38bdf8; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .chip.active { border-color: #fbbf24; color: #fbbf24; background: rgba(251,191,36,0.14); }
+    main { max-width: 680px; margin: 0 auto; padding: 16px 12px; text-align: center; }
+    h1 { font-size: clamp(26px, 5vw, 38px); letter-spacing: 2px; color: #38bdf8; margin-bottom: 10px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .grid { display: grid; gap: 4px; justify-content: center; margin: 0 auto; width: fit-content; max-width: 100%; background: #0f172a; padding: 10px; border-radius: 12px; border: 2px solid rgba(56,189,248,0.28); }
+    .cell { width: clamp(26px, 6.2vw, 36px); height: clamp(26px, 6.2vw, 36px); border-radius: 6px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; font: 900 14px/1 ui-monospace, monospace; cursor: pointer; }
+    .cell:hover { background: #29384f; }
+    .cell.open { background: #0b1220; border-color: rgba(255,255,255,0.04); cursor: default; }
+    .cell.mine { background: #7f1d1d; color: #fca5a5; }
+    .n1 { color: #38bdf8; } .n2 { color: #4ade80; } .n3 { color: #fb7185; } .n4 { color: #a78bfa; }
+    .n5 { color: #fb923c; } .n6 { color: #2dd4bf; } .n7 { color: #f8fafc; } .n8 { color: #94a3b8; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>NEON MINES</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="flagModeBtn">FLAG: OFF</button><button class="chip" id="newBtn">NEW GRID</button></div>
+  </div>
+  <main>
+    <h1>NEON MINES</h1>
+    <div class="bar">
+      <button class="chip active" data-diff="easy">9×9</button>
+      <button class="chip" data-diff="med">12×12</button>
+      <button class="chip" data-diff="hard">14×12</button>
+      <span class="pill">💣 <b id="left">10</b></span>
+      <span class="pill">⏱ <b id="time">0</b>s</span>
+      <span class="pill" id="status">READY</span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="more">
+      <a href="../tile-merge/">TILE MERGE 2048</a>
+      <a href="../quad-connect/">QUAD CONNECT</a>
+      <a href="../valixis-chess/">VALIXIS CHESS</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const DIFFS = { easy: { r: 9, c: 9, m: 10 }, med: { r: 12, c: 12, m: 24 }, hard: { r: 12, c: 14, m: 34 } };
+  let diff = 'easy', R = 9, C = 9, M = 10, cells = [], first = true, over = false, flagMode = false, timer = null, secs = 0;
+
+  function init() {
+    clearInterval(timer); timer = null; secs = 0; first = true; over = false;
+    ({ r: R, c: C, m: M } = DIFFS[diff]);
+    cells = Array.from({ length: R * C }, () => ({ mine: false, open: false, flag: false, n: 0 }));
+    document.getElementById('status').textContent = 'READY';
+    document.getElementById('time').textContent = '0';
+    render();
+    if (window.gtag) gtag('event', 'mines_start', { diff });
+  }
+
+  function placeMines(safeIdx) {
+    let placed = 0;
+    const sr = Math.floor(safeIdx / C), sc = safeIdx % C;
+    while (placed < M) {
+      const i = Math.floor(Math.random() * R * C);
+      const r = Math.floor(i / C), c = i % C;
+      if (cells[i].mine || (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1)) continue;
+      cells[i].mine = true; placed++;
+    }
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      let cnt = 0;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < R && nc >= 0 && nc < C && cells[nr * C + nc].mine) cnt++;
+      }
+      cells[r * C + c].n = cnt;
+    }
+    timer = setInterval(() => { secs++; document.getElementById('time').textContent = secs; }, 1000);
+  }
+
+  function reveal(i) {
+    if (over || cells[i].open || cells[i].flag) return;
+    if (first) { first = false; placeMines(i); document.getElementById('status').textContent = 'ACTIVE'; }
+    const c = cells[i]; c.open = true;
+    if (c.mine) {
+      over = true; clearInterval(timer);
+      cells.forEach((x) => { if (x.mine) x.open = true; });
+      document.getElementById('status').textContent = 'BOOM!';
+      render(); return;
+    }
+    if (c.n === 0) {
+      const r = Math.floor(i / C), col = i % C;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const nr = r + dr, nc = col + dc;
+        if (nr >= 0 && nr < R && nc >= 0 && nc < C) reveal(nr * C + nc);
+      }
+    }
+    const safeLeft = cells.filter((x) => !x.mine && !x.open).length;
+    if (safeLeft === 0) {
+      over = true; clearInterval(timer);
+      document.getElementById('status').textContent = `CLEARED ${secs}s!`;
+    }
+    render();
+  }
+
+  function toggleFlag(i) {
+    if (over || cells[i].open) return;
+    cells[i].flag = !cells[i].flag; render();
+  }
+
+  function render() {
+    const g = document.getElementById('grid');
+    g.style.gridTemplateColumns = `repeat(${C}, auto)`;
+    g.innerHTML = '';
+    let flags = 0;
+    cells.forEach((c, i) => {
+      if (c.flag) flags++;
+      const el = document.createElement('div');
+      el.className = 'cell' + (c.open ? ' open' : '') + (c.open && c.mine ? ' mine' : '') + (c.open && !c.mine && c.n ? ` n${c.n}` : '');
+      el.textContent = c.open ? (c.mine ? '✹' : (c.n || '')) : (c.flag ? '⚑' : '');
+      el.onclick = () => flagMode ? toggleFlag(i) : reveal(i);
+      el.oncontextmenu = (e) => { e.preventDefault(); toggleFlag(i); };
+      g.appendChild(el);
+    });
+    document.getElementById('left').textContent = Math.max(0, M - flags);
+  }
+
+  document.getElementById('newBtn').onclick = init;
+  document.getElementById('flagModeBtn').onclick = (e) => {
+    flagMode = !flagMode;
+    e.target.textContent = flagMode ? 'FLAG: ON' : 'FLAG: OFF';
+    e.target.classList.toggle('active', flagMode);
+  };
+  document.querySelectorAll('[data-diff]').forEach((b) => {
+    b.onclick = () => { diff = b.dataset.diff; document.querySelectorAll('[data-diff]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#120c08">
+  <title>VALIXIS Checkers — Classic 8x8 Draughts | VALIXIS Games</title>
+  <meta name="description" content="Play classic Checkers (Draughts) free in your browser. Captures, king promotion, undo, smart AI opponent, and 2-player local mode.">
+  <link rel="canonical" href="https://games.valixis.tech/valixis-checkers/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="VALIXIS Checkers — Classic 8x8 Draughts">
+  <meta property="og:description" content="Jump rival pieces, crown kings, and win solo vs AI or 2-player local.">
+  <meta property="og:url" content="https://games.valixis.tech/valixis-checkers/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "VALIXIS Checkers",
+    "url": "https://games.valixis.tech/valixis-checkers/",
+    "genre": ["Board Game", "Strategy"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #100b08; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(20,14,10,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fb923c; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 600px; margin: 0 auto; padding: 18px 14px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; color: #fb923c; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .mode { cursor: pointer; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #cbd5e1; font: 700 11px/1 ui-monospace, monospace; }
+    .mode.active { border-color: #fb923c; color: #fb923c; background: rgba(251,146,60,0.12); }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 500px; margin: 0 auto; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 3px solid #7c4a2d; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .sq { display: grid; place-items: center; cursor: pointer; position: relative; }
+    .sq.light { background: #e7d3b3; }
+    .sq.dark { background: #5a3825; }
+    .sq.sel { box-shadow: inset 0 0 0 4px #fbbf24; }
+    .sq.hint::after { content: ''; width: 28%; height: 28%; border-radius: 50%; background: rgba(74,222,128,0.85); }
+    .piece { width: 78%; height: 78%; border-radius: 50%; display: grid; place-items: center; font-size: clamp(14px, 3vw, 22px); font-weight: 900; box-shadow: 0 4px 10px rgba(0,0,0,0.55); border: 3px solid rgba(255,255,255,0.35); }
+    .piece.r { background: radial-gradient(circle at 35% 30%, #fb7185, #be123c); color: #fde047; }
+    .piece.b { background: radial-gradient(circle at 35% 30%, #475569, #0f172a); color: #fbbf24; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>VALIXIS CHECKERS</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">NEW GAME</button></div>
+  </div>
+  <main>
+    <h1>CHECKERS</h1>
+    <div class="bar">
+      <span class="pill" id="status">RED TO MOVE</span>
+      <button class="mode active" data-mode="ai">VS AI</button>
+      <button class="mode" data-mode="pvp">2P LOCAL</button>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="more">
+      <a href="../valixis-chess/">VALIXIS CHESS</a>
+      <a href="../reversi-flip/">REVERSI FLIP</a>
+      <a href="../skyline-baron/">SKYLINE BARON</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  // 0 empty, 1 red, 2 red king, 3 black, 4 black king
+  let b, turn, sel, moves, mode = 'ai', hist = [], over = false;
+  const side = (v) => v === 0 ? 0 : (v <= 2 ? 1 : 2);
+  const isKing = (v) => v === 2 || v === 4;
+  const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+  const clone = (x) => x.map((r) => r.slice());
+
+  function init() {
+    b = Array.from({ length: 8 }, () => Array(8).fill(0));
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = 3;
+    for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = 1;
+    turn = 1; sel = null; moves = []; hist = []; over = false;
+    render();
+    if (window.gtag) gtag('event', 'checkers_start', { mode });
+  }
+
+  function pieceMoves(board, r, c) {
+    const v = board[r][c], s = side(v); if (!s) return [];
+    const dirs = isKing(v) ? [[-1,-1],[-1,1],[1,-1],[1,1]] : (s === 1 ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+    const jumps = [], steps = [];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc, jr = r + dr * 2, jc = c + dc * 2;
+      if (inB(nr, nc) && board[nr][nc] === 0) steps.push({ r1: r, c1: c, r2: nr, c2: nc, cap: null });
+      if (inB(jr, jc) && board[nr][nc] && side(board[nr][nc]) !== s && board[jr][jc] === 0) {
+        jumps.push({ r1: r, c1: c, r2: jr, c2: jc, cap: [nr, nc] });
+      }
+    }
+    return jumps.length ? jumps : steps;
+  }
+
+  function allMoves(board, s) {
+    const all = [], caps = [];
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (side(board[r][c]) !== s) continue;
+      for (const m of pieceMoves(board, r, c)) {
+        all.push(m);
+        if (m.cap) caps.push(m);
+      }
+    }
+    return caps.length ? caps : all;
+  }
+
+  function execMove(m) {
+    hist.push({ b: clone(b), turn });
+    let v = b[m.r1][m.c1];
+    b[m.r1][m.c1] = 0;
+    if (m.cap) b[m.cap[0]][m.cap[1]] = 0;
+    if (v === 1 && m.r2 === 0) v = 2;
+    if (v === 3 && m.r2 === 7) v = 4;
+    b[m.r2][m.c2] = v;
+
+    if (m.cap) {
+      const moreJumps = pieceMoves(b, m.r2, m.c2).filter((x) => x.cap);
+      if (moreJumps.length) {
+        sel = [m.r2, m.c2]; moves = moreJumps; render();
+        if (mode === 'ai' && turn === 2) setTimeout(() => execMove(moreJumps[0]), 320);
+        return;
+      }
+    }
+    turn = turn === 1 ? 2 : 1; sel = null; moves = [];
+    if (!allMoves(b, turn).length) over = true;
+    render();
+    if (!over && mode === 'ai' && turn === 2) setTimeout(aiMove, 360);
+  }
+
+  function aiMove() {
+    const list = allMoves(b, 2);
+    if (!list.length) { over = true; render(); return; }
+    list.sort((a, c) => (c.cap ? 10 : 0) + (c.r2 - a.r2) * 0.2 + (Math.random() - 0.5));
+    execMove(list[0]);
+  }
+
+  function render() {
+    const el = document.getElementById('board'); el.innerHTML = '';
+    const legal = allMoves(b, turn);
+    const hintSet = new Set(moves.map((m) => `${m.r2},${m.c2}`));
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark')
+        + (sel && sel[0] === r && sel[1] === c ? ' sel' : '')
+        + (hintSet.has(`${r},${c}`) ? ' hint' : '');
+      const v = b[r][c];
+      if (v) {
+        const p = document.createElement('div');
+        p.className = 'piece ' + (side(v) === 1 ? 'r' : 'b');
+        p.textContent = isKing(v) ? '♛' : '';
+        sq.appendChild(p);
+      }
+      sq.onclick = () => {
+        if (over || (mode === 'ai' && turn === 2)) return;
+        const chosen = moves.find((m) => m.r2 === r && m.c2 === c);
+        if (chosen) { execMove(chosen); return; }
+        if (side(b[r][c]) === turn) {
+          sel = [r, c];
+          moves = legal.filter((m) => m.r1 === r && m.c1 === c);
+          render();
+        }
+      };
+      el.appendChild(sq);
+    }
+    const st = document.getElementById('status');
+    if (over) st.textContent = (turn === 1 ? 'BLACK' : 'RED') + ' WINS!';
+    else st.textContent = turn === 1 ? 'RED TO MOVE' : (mode === 'ai' ? 'AI THINKING...' : 'BLACK TO MOVE');
+  }
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!hist.length) return;
+    const steps = mode === 'ai' && hist.length >= 2 ? 2 : 1;
+    let s; for (let i = 0; i < steps; i++) s = hist.pop();
+    b = s.b; turn = s.turn; sel = null; moves = []; over = false; render();
+  };
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('.mode').forEach((btn) => {
+    btn.onclick = () => { mode = btn.dataset.mode; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('active', x === btn)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

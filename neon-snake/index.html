@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#050e0a">
+  <title>Neon Snake — Classic Arcade Game | VALIXIS Games</title>
+  <meta name="description" content="Play Neon Snake free in your browser. Classic snake arcade game with smooth keyboard &amp; swipe controls, 3 speed modes, golden bonus orbs, wrap-walls mode, and persistent high scores.">
+  <link rel="canonical" href="https://games.valixis.tech/neon-snake/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Neon Snake — Classic Arcade Game">
+  <meta property="og:url" content="https://games.valixis.tech/neon-snake/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Neon Snake","url":"https://games.valixis.tech/neon-snake/","genre":["Arcade","Classic"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #040d09; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(8,20,14,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, monospace; letter-spacing: 1.5px; color: #4ade80; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .chip.active { border-color: #4ade80; color: #4ade80; background: rgba(74,222,128,0.14); }
+    main { max-width: 560px; margin: 0 auto; padding: 14px; text-align: center; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    canvas { width: 100%; max-width: 480px; aspect-ratio: 1 / 1; background: #071710; border: 2px solid rgba(74,222,128,0.35); border-radius: 12px; touch-action: none; display: block; margin: 0 auto; box-shadow: 0 20px 50px rgba(0,0,0,0.55); }
+    .btn { margin-top: 12px; cursor: pointer; border: none; border-radius: 10px; padding: 12px 26px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #4ade80, #22c55e); color: #05160c; }
+    .dpad { display: none; margin: 12px auto 0; width: 168px; grid-template-columns: repeat(3, 52px); gap: 6px; justify-content: center; }
+    @media (pointer: coarse) { .dpad { display: grid; } }
+    .dpad button { height: 48px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; font: 900 18px/1 sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>NEON SNAKE</span></div>
+    <button class="chip" id="wrapBtn">WALLS: SOLID</button>
+  </div>
+  <main>
+    <div class="bar">
+      <span class="pill">SCORE <b id="score">0</b></span>
+      <span class="pill">BEST <b id="best">0</b></span>
+      <button class="chip" data-spd="130">CHILL</button>
+      <button class="chip active" data-spd="95">FAST</button>
+      <button class="chip" data-spd="68">TURBO</button>
+    </div>
+    <canvas id="c" width="480" height="480"></canvas>
+    <div id="msg" style="margin-top:8px;font:700 12px/1 ui-monospace,monospace;color:#94a3b8;">Arrows / WASD / Swipe to steer</div>
+    <button class="btn" id="playBtn">PLAY</button>
+    <div class="dpad">
+      <div></div><button data-dir="U">▲</button><div></div>
+      <button data-dir="L">◀</button><button data-dir="D">▼</button><button data-dir="R">▶</button>
+    </div>
+  </main>
+<script>
+(() => {
+  const c = document.getElementById('c'), ctx = c.getContext('2d');
+  const N = 20, SZ = 480 / N, KEY = 'valixisNeonSnakeBest';
+  let best = 0; try { best = Number(localStorage.getItem(KEY) || '0') || 0; } catch (e) {}
+  document.getElementById('best').textContent = best;
+  let snake, dir, nextDir, food, gold, score = 0, spd = 95, wrap = false, timer = null, sx = 0, sy = 0;
+
+  function placeFood() {
+    let p;
+    do { p = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }; }
+    while (snake.some((s) => s.x === p.x && s.y === p.y));
+    return p;
+  }
+
+  function start() {
+    clearInterval(timer);
+    snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+    dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
+    score = 0; food = placeFood(); gold = null;
+    document.getElementById('score').textContent = '0';
+    document.getElementById('msg').textContent = 'Running...';
+    timer = setInterval(tick, spd);
+    if (window.gtag) gtag('event', 'snake_start', { spd, wrap });
+  }
+
+  function tick() {
+    dir = nextDir;
+    let nx = snake[0].x + dir.x, ny = snake[0].y + dir.y;
+    if (wrap) { nx = (nx + N) % N; ny = (ny + N) % N; }
+    else if (nx < 0 || nx >= N || ny < 0 || ny >= N) return over();
+    if (snake.some((s) => s.x === nx && s.y === ny)) return over();
+    snake.unshift({ x: nx, y: ny });
+    if (nx === food.x && ny === food.y) {
+      score += 10; food = placeFood();
+      if (!gold && Math.random() < 0.25) gold = { ...placeFood(), life: 36 };
+    } else if (gold && nx === gold.x && ny === gold.y) {
+      score += 35; gold = null;
+    } else snake.pop();
+    if (gold) { gold.life--; if (gold.life <= 0) gold = null; }
+    if (score > best) { best = score; try { localStorage.setItem(KEY, String(best)); } catch (e) {} }
+    document.getElementById('score').textContent = score;
+    document.getElementById('best').textContent = best;
+    draw();
+  }
+
+  function over() {
+    clearInterval(timer); timer = null;
+    document.getElementById('msg').textContent = `GAME OVER — Score ${score}`;
+  }
+
+  function draw() {
+    ctx.fillStyle = '#071710'; ctx.fillRect(0, 0, 480, 480);
+    ctx.strokeStyle = 'rgba(74,222,128,0.06)';
+    for (let i = 0; i < N; i++) {
+      ctx.beginPath(); ctx.moveTo(i * SZ, 0); ctx.lineTo(i * SZ, 480); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * SZ); ctx.lineTo(480, i * SZ); ctx.stroke();
+    }
+    ctx.fillStyle = '#fb7185'; ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(food.x * SZ + SZ / 2, food.y * SZ + SZ / 2, SZ * 0.36, 0, Math.PI * 2); ctx.fill();
+    if (gold) {
+      ctx.fillStyle = '#fbbf24'; ctx.shadowColor = '#fbbf24';
+      ctx.beginPath(); ctx.arc(gold.x * SZ + SZ / 2, gold.y * SZ + SZ / 2, SZ * 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    snake.forEach((s, i) => {
+      ctx.fillStyle = i === 0 ? '#a3ff33' : '#22c55e';
+      ctx.shadowColor = i === 0 ? '#a3ff33' : '#22c55e'; ctx.shadowBlur = i === 0 ? 12 : 4;
+      ctx.beginPath(); ctx.roundRect(s.x * SZ + 2, s.y * SZ + 2, SZ - 4, SZ - 4, 5); ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+  }
+
+  function setDir(d) {
+    if (d === 'U' && dir.y !== 1) nextDir = { x: 0, y: -1 };
+    if (d === 'D' && dir.y !== -1) nextDir = { x: 0, y: 1 };
+    if (d === 'L' && dir.x !== 1) nextDir = { x: -1, y: 0 };
+    if (d === 'R' && dir.x !== -1) nextDir = { x: 1, y: 0 };
+  }
+  addEventListener('keydown', (e) => {
+    const m = { ArrowUp:'U', KeyW:'U', ArrowDown:'D', KeyS:'D', ArrowLeft:'L', KeyA:'L', ArrowRight:'R', KeyD:'R' };
+    if (m[e.code]) { e.preventDefault(); setDir(m[e.code]); }
+  });
+  c.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  c.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+  });
+  document.querySelectorAll('[data-dir]').forEach((b) => b.onclick = () => setDir(b.dataset.dir));
+  document.getElementById('playBtn').onclick = start;
+  document.getElementById('wrapBtn').onclick = (e) => { wrap = !wrap; e.target.textContent = wrap ? 'WALLS: WRAP' : 'WALLS: SOLID'; };
+  document.querySelectorAll('[data-spd]').forEach((b) => b.onclick = () => {
+    spd = Number(b.dataset.spd);
+    document.querySelectorAll('[data-spd]').forEach((x) => x.classList.toggle('active', x === b));
+    if (timer) { clearInterval(timer); timer = setInterval(tick, spd); }
+  });
+  snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }]; food = { x: 15, y: 10 }; dir = { x: 1, y: 0 }; nextDir = dir; draw();
+})();
+</script>
+</body>
+</html>

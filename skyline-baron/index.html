@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#09111d">
+  <title>Skyline Baron — Original Business &amp; Property Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Skyline Baron free in your browser. An original property-trading business board game for 1–4 players (vs AI or local pass-and-play). Buy districts, upgrade towers, collect rent, and outlast rival tycoons.">
+  <link rel="canonical" href="https://games.valixis.tech/skyline-baron/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Skyline Baron — Business &amp; Property Board Game">
+  <meta property="og:description" content="Buy districts, build sky towers, collect rent, and bankrupt rival tycoons in this original browser board game.">
+  <meta property="og:url" content="https://games.valixis.tech/skyline-baron/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Skyline Baron",
+    "url": "https://games.valixis.tech/skyline-baron/",
+    "genre": ["Board Game", "Strategy", "Business"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #070d16; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(11,19,32,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 0; z-index: 20; }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #38bdf8; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .brand a:hover { color: #fff; border-color: #38bdf8; }
+    .top-actions { display: flex; gap: 8px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, Consolas, monospace; }
+    .chip:hover { border-color: #fbbf24; color: #fff; }
+    .layout { max-width: 1180px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    .board-wrap { aspect-ratio: 1 / 1; width: 100%; max-width: 680px; margin: 0 auto; background: #0d1726; border: 2px solid rgba(56,189,248,0.3); border-radius: 14px; padding: 6px; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); gap: 3px; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .tile { background: #132136; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 3px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; font-size: clamp(7px, 0.9vw, 10px); position: relative; overflow: hidden; cursor: pointer; transition: border-color .15s; }
+    .tile:hover { border-color: rgba(251,191,36,0.65); }
+    .tile.corner { background: #192b45; font-weight: 800; color: #fbbf24; justify-content: center; gap: 2px; }
+    .tile .band { width: 100%; height: 7px; border-radius: 3px; flex-shrink: 0; }
+    .tile .name { font-weight: 700; line-height: 1.05; color: #e2e8f0; margin-top: 2px; }
+    .tile .price { font: 700 clamp(7px, 0.8vw, 9px)/1 ui-monospace, monospace; color: #94a3b8; }
+    .tile .lvl { font-size: 9px; color: #fbbf24; letter-spacing: 1px; min-height: 10px; }
+    .tile .owner-dot { position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid #fff; }
+    .tokens { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; pointer-events: none; padding: 2px; }
+    .tok { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; font: 900 8px/10px sans-serif; color: #050810; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+
+    .center-hub { grid-column: 2 / 9; grid-row: 2 / 9; background: radial-gradient(circle at center, #142640 0%, #0b1424 100%); border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; text-align: center; gap: 10px; }
+    .center-hub h1 { font-size: clamp(22px, 3.6vw, 36px); letter-spacing: 2px; background: linear-gradient(90deg, #fbbf24, #38bdf8); -webkit-background-clip: text; color: transparent; }
+    .turn-banner { font: 800 12px/1.2 ui-monospace, monospace; letter-spacing: 1px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); }
+    .dice-row { display: flex; gap: 12px; align-items: center; }
+    .die { width: 46px; height: 46px; border-radius: 10px; background: #f8fafc; color: #09111d; display: grid; place-items: center; font: 900 24px/1 ui-monospace, monospace; box-shadow: 0 6px 16px rgba(0,0,0,0.45); transition: transform .2s; }
+    .die.roll { transform: rotate(25deg) scale(1.08); }
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .btn { cursor: pointer; border: none; border-radius: 10px; padding: 11px 18px; font: 800 12px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.2px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #09111d; transition: transform .12s, opacity .15s; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.blue { background: linear-gradient(90deg, #38bdf8, #0ea5e9); color: #04121f; }
+    .btn.green { background: linear-gradient(90deg, #4ade80, #22c55e); color: #04190c; }
+    .btn.ghost { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16); }
+    .event-msg { min-height: 36px; max-width: 92%; font-size: 12px; color: #cbd5e1; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 7px 12px; }
+
+    .sidebar { display: grid; gap: 12px; }
+    .panel { background: #0e1828; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 12px; }
+    .panel h3 { font: 800 10px/1 ui-monospace, monospace; letter-spacing: 1.8px; color: #38bdf8; margin-bottom: 10px; }
+    .player-card { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.02); margin-bottom: 6px; font-size: 12px; }
+    .player-card.active { border-color: #fbbf24; background: rgba(251,191,36,0.08); }
+    .player-card.out { opacity: 0.4; text-decoration: line-through; }
+    .p-name { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+    .p-cash { font: 800 13px/1 ui-monospace, monospace; color: #4ade80; }
+    .prop-list { display: grid; gap: 5px; max-height: 190px; overflow-y: auto; }
+    .prop-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,0.03); border-left: 4px solid #38bdf8; }
+    .prop-item button { cursor: pointer; font: 800 9px/1 ui-monospace, monospace; background: #fbbf24; color: #09111d; border: none; border-radius: 5px; padding: 4px 7px; }
+    .log { font: 11px/1.4 ui-monospace, monospace; color: #94a3b8; max-height: 140px; overflow-y: auto; display: grid; gap: 4px; }
+
+    .overlay { position: fixed; inset: 0; background: rgba(5,10,18,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+    .overlay.hidden { display: none; }
+    .hidden { display: none !important; }
+    .modal { width: min(440px, 94vw); background: #0f1b2e; border: 1px solid rgba(251,191,36,0.4); border-radius: 16px; padding: 24px; text-align: center; }
+    .modal h2 { font-size: 28px; color: #fbbf24; margin-bottom: 6px; letter-spacing: 1px; }
+    .modal p { font-size: 13px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .mode-btn { cursor: pointer; padding: 12px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e2e8f0; font: 700 12px/1.3 ui-monospace, monospace; }
+    .mode-btn.sel { border-color: #fbbf24; background: rgba(251,191,36,0.14); color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>SKYLINE BARON</span></div>
+    <div class="top-actions">
+      <button class="chip" id="newBtn">NEW GAME</button>
+      <button class="chip" id="muteBtn">SFX ON</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="board-wrap" id="board">
+      <div class="center-hub">
+        <h1>SKYLINE BARON</h1>
+        <div class="turn-banner" id="turnBanner">SELECT MODE TO PLAY</div>
+        <div class="dice-row"><div class="die" id="die1">1</div><div class="die" id="die2">1</div></div>
+        <div class="action-row">
+          <button class="btn" id="rollBtn" disabled>ROLL DICE</button>
+          <button class="btn green hidden" id="buyBtn">BUY</button>
+          <button class="btn blue hidden" id="endBtn">END TURN</button>
+        </div>
+        <div class="event-msg" id="eventMsg">Original property-trading strategy game. Buy districts, build sky towers, and outlast rival tycoons.</div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel">
+        <h3>TYCOONS</h3>
+        <div id="playersList"></div>
+      </div>
+      <div class="panel">
+        <h3>YOUR DISTRICTS (UPGRADE +1 TOWER)</h3>
+        <div class="prop-list" id="propList"><span style="font-size:11px;color:#64748b;">No districts owned yet.</span></div>
+      </div>
+      <div class="panel">
+        <h3>CITY LEDGER</h3>
+        <div class="log" id="gameLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="setupModal">
+    <div class="modal">
+      <h2>SKYLINE BARON</h2>
+      <p>100% original city-building business board game. Roll dice, acquire districts, build towers, survive Market News &amp; Audit Hold, and bankrupt your rivals!</p>
+      <div class="mode-grid">
+        <button class="mode-btn sel" data-mode="ai2">YOU vs 1 AI</button>
+        <button class="mode-btn" data-mode="ai4">YOU vs 3 AI</button>
+        <button class="mode-btn" data-mode="local2">2P LOCAL</button>
+        <button class="mode-btn" data-mode="local4">4P LOCAL</button>
+      </div>
+      <button class="btn" id="startBtn" style="width:100%;">START GAME</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="winModal">
+    <div class="modal">
+      <h2 id="winTitle">TYCOON VICTORY!</h2>
+      <p id="winDesc">You own the skyline.</p>
+      <div class="action-row">
+        <button class="btn" id="winAgainBtn">PLAY AGAIN</button>
+        <button class="btn ghost" id="shareWinBtn">SHARE RESULT</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // 32-tile perimeter on a 9x9 grid (original districts, zero trademarked names)
+  const TILES = [
+    { name: 'START', type: 'start', sub: '+$250' },
+    { name: 'HARBOR', type: 'prop', group: '#38bdf8', price: 100, rent: 20, upg: 60 },
+    { name: 'PIER 9', type: 'prop', group: '#38bdf8', price: 120, rent: 24, upg: 60 },
+    { name: 'MARKET NEWS', type: 'news' },
+    { name: 'CANAL ST', type: 'prop', group: '#38bdf8', price: 140, rent: 28, upg: 70 },
+    { name: 'SOLAR HUB', type: 'prop', group: '#facc15', price: 160, rent: 32, upg: 80 },
+    { name: 'FOUNDRY', type: 'prop', group: '#fb923c', price: 160, rent: 34, upg: 80 },
+    { name: 'CITY GRANT', type: 'grant' },
+    { name: 'AUDIT HOLD', type: 'audit', sub: 'VISIT' },
+    { name: 'IRONWORKS', type: 'prop', group: '#fb923c', price: 180, rent: 38, upg: 90 },
+    { name: 'BRICK AVE', type: 'prop', group: '#fb923c', price: 200, rent: 42, upg: 90 },
+    { name: 'CITY TAX', type: 'tax', amount: 120 },
+    { name: 'RAIL DEPOT', type: 'prop', group: '#a855f7', price: 220, rent: 46, upg: 100 },
+    { name: 'METRO BAY', type: 'prop', group: '#a855f7', price: 220, rent: 48, upg: 100 },
+    { name: 'MARKET NEWS', type: 'news' },
+    { name: 'ARCADE SQ', type: 'prop', group: '#a855f7', price: 240, rent: 52, upg: 110 },
+    { name: 'FREE PLAZA', type: 'free', sub: 'REST' },
+    { name: 'OPTIC LAB', type: 'prop', group: '#2dd4bf', price: 260, rent: 56, upg: 120 },
+    { name: 'TECH PARK', type: 'prop', group: '#2dd4bf', price: 260, rent: 58, upg: 120 },
+    { name: 'CITY GRANT', type: 'grant' },
+    { name: 'CYBER HUB', type: 'prop', group: '#2dd4bf', price: 280, rent: 64, upg: 130 },
+    { name: 'WIND FARM', type: 'prop', group: '#facc15', price: 240, rent: 54, upg: 110 },
+    { name: 'GOLD GATE', type: 'prop', group: '#f43f5e', price: 300, rent: 70, upg: 140 },
+    { name: 'MARKET NEWS', type: 'news' },
+    { name: 'GO TO AUDIT', type: 'gotoaudit', sub: '1 TURN' },
+    { name: 'VELVET RD', type: 'prop', group: '#f43f5e', price: 320, rent: 74, upg: 150 },
+    { name: 'GLASS WAY', type: 'prop', group: '#f43f5e', price: 340, rent: 80, upg: 150 },
+    { name: 'LUXURY TAX', type: 'tax', amount: 180 },
+    { name: 'SKYPORT', type: 'prop', group: '#fbbf24', price: 360, rent: 90, upg: 160 },
+    { name: 'CITY GRANT', type: 'grant' },
+    { name: 'APEX PLAZA', type: 'prop', group: '#fbbf24', price: 400, rent: 105, upg: 180 },
+    { name: 'CROWN TOWER', type: 'prop', group: '#fbbf24', price: 450, rent: 120, upg: 200 },
+  ];
+
+  const NEWS_CARDS = [
+    { text: 'Startup Boom! Collect $160 dividend.', delta: 160 },
+    { text: 'Emergency Repair Fee: Pay $110.', delta: -110 },
+    { text: 'Tech Expo Bonus! Collect $200.', delta: 200 },
+    { text: 'Market Dip: Pay $90 brokerage fee.', delta: -90 },
+    { text: 'Export Surge! Collect $140.', delta: 140 },
+  ];
+  const GRANT_CARDS = [
+    { text: 'Green Energy Grant! Receive $180.', delta: 180 },
+    { text: 'City Infrastructure Tax: Pay $100.', delta: -100 },
+    { text: 'Tourism Record! Receive $150.', delta: 150 },
+    { text: 'Small Business Award! Receive $120.', delta: 120 },
+  ];
+
+  const P_COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#4ade80'];
+  const P_BADGES = ['A', 'B', 'C', 'D'];
+
+  let audioCtx = null, muted = false;
+  function beep(freq = 440, dur = 0.08, type = 'triangle', vol = 0.07) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function tileGridPos(i) {
+    if (i <= 8) return { col: 9 - i, row: 9 };
+    if (i <= 16) return { col: 1, row: 9 - (i - 8) };
+    if (i <= 24) return { col: 1 + (i - 16), row: 1 };
+    return { col: 9, row: 1 + (i - 24) };
+  }
+
+  const boardEl = document.getElementById('board');
+  const tileEls = [];
+  TILES.forEach((t, i) => {
+    const pos = tileGridPos(i);
+    const el = document.createElement('div');
+    el.className = 'tile' + (i % 8 === 0 ? ' corner' : '');
+    el.style.gridColumn = pos.col;
+    el.style.gridRow = pos.row;
+    if (t.type === 'prop') {
+      el.innerHTML = `<div class="band" style="background:${t.group}"></div><div class="name">${t.name}</div><div class="lvl" id="lvl-${i}"></div><div class="price">$${t.price}</div><div class="tokens" id="tok-${i}"></div>`;
+    } else {
+      el.innerHTML = `<div class="name">${t.name}</div>${t.sub ? `<div class="price">${t.sub}</div>` : (t.amount ? `<div class="price">-$${t.amount}</div>` : '')}<div class="tokens" id="tok-${i}"></div>`;
+    }
+    boardEl.appendChild(el);
+    tileEls.push(el);
+  });
+
+  let mode = 'ai2', players = [], cur = 0, rolled = false, state = [];
+  const rollBtn = document.getElementById('rollBtn');
+  const buyBtn = document.getElementById('buyBtn');
+  const endBtn = document.getElementById('endBtn');
+  const eventMsg = document.getElementById('eventMsg');
+  const logEl = document.getElementById('gameLog');
+
+  function log(msg) {
+    const d = document.createElement('div');
+    d.textContent = msg;
+    logEl.prepend(d);
+    while (logEl.children.length > 30) logEl.removeChild(logEl.lastChild);
+    eventMsg.textContent = msg;
+  }
+
+  function initGame(selectedMode) {
+    mode = selectedMode;
+    const is4 = mode.endsWith('4');
+    const ai = mode.startsWith('ai');
+    const count = is4 ? 4 : 2;
+    players = [];
+    for (let i = 0; i < count; i++) {
+      players.push({
+        id: i,
+        name: ai ? (i === 0 ? 'YOU' : `BOT ${i}`) : `PLAYER ${i + 1}`,
+        isAI: ai && i > 0,
+        color: P_COLORS[i],
+        badge: P_BADGES[i],
+        cash: 1500,
+        pos: 0,
+        skip: 0,
+        bankrupt: false,
+      });
+    }
+    state = TILES.map(() => ({ owner: null, level: 0 }));
+    cur = 0; rolled = false;
+    logEl.innerHTML = '';
+    document.getElementById('setupModal').classList.add('hidden');
+    document.getElementById('winModal').classList.add('hidden');
+    log(`New game started! ${players[0].name} goes first.`);
+    render();
+    if (window.gtag) gtag('event', 'skyline_start', { mode });
+  }
+
+  function render() {
+    // Tiles & tokens
+    TILES.forEach((t, i) => {
+      const tokBox = document.getElementById(`tok-${i}`);
+      if (tokBox) tokBox.innerHTML = '';
+      const lvlBox = document.getElementById(`lvl-${i}`);
+      if (lvlBox) lvlBox.textContent = state[i].level > 0 ? '▲'.repeat(state[i].level) : '';
+      const oldDot = tileEls[i].querySelector('.owner-dot');
+      if (oldDot) oldDot.remove();
+      if (state[i].owner !== null) {
+        const dot = document.createElement('div');
+        dot.className = 'owner-dot';
+        dot.style.background = players[state[i].owner].color;
+        tileEls[i].appendChild(dot);
+      }
+    });
+    players.forEach((p) => {
+      if (p.bankrupt) return;
+      const box = document.getElementById(`tok-${p.pos}`);
+      if (!box) return;
+      const d = document.createElement('div');
+      d.className = 'tok'; d.style.background = p.color; d.textContent = p.badge;
+      box.appendChild(d);
+    });
+
+    const pl = document.getElementById('playersList');
+    pl.innerHTML = players.map((p, idx) => `
+      <div class="player-card ${idx === cur && !p.bankrupt ? 'active' : ''} ${p.bankrupt ? 'out' : ''}">
+        <div class="p-name"><span style="width:12px;height:12px;border-radius:50%;background:${p.color};display:inline-block;"></span>${p.name}${p.skip ? ' (AUDIT)' : ''}</div>
+        <div class="p-cash">$${p.cash}</div>
+      </div>`).join('');
+
+    const me = players[cur];
+    document.getElementById('turnBanner').textContent = `${me.name}'S TURN · $${me.cash}`;
+    document.getElementById('turnBanner').style.borderColor = me.color;
+
+    const propsEl = document.getElementById('propList');
+    const mine = TILES.map((t, i) => ({ t, i, s: state[i] })).filter((x) => x.s.owner === cur);
+    if (!mine.length) {
+      propsEl.innerHTML = '<span style="font-size:11px;color:#64748b;">No districts owned yet.</span>';
+    } else {
+      propsEl.innerHTML = mine.map(({ t, i, s }) => {
+        const rent = Math.round(t.rent * (1 + s.level * 0.9));
+        const canUpg = !me.isAI && s.level < 3 && me.cash >= t.upg;
+        return `<div class="prop-item" style="border-left-color:${t.group}"><span><b>${t.name}</b> · R:$${rent} ${'▲'.repeat(s.level)}</span>${s.level < 3 ? `<button data-upg="${i}" ${canUpg ? '' : 'disabled style="opacity:.4"'}>+$${t.upg}</button>` : '<span style="color:#fbbf24">MAX</span>'}</div>`;
+      }).join('');
+      propsEl.querySelectorAll('[data-upg]').forEach((b) => {
+        b.onclick = () => upgradeProp(Number(b.dataset.upg));
+      });
+    }
+
+    const onTile = TILES[me.pos];
+    const canBuy = rolled && !me.isAI && onTile.type === 'prop' && state[me.pos].owner === null && me.cash >= onTile.price;
+    rollBtn.disabled = rolled || me.isAI || me.bankrupt;
+    buyBtn.classList.toggle('hidden', !canBuy);
+    if (canBuy) buyBtn.textContent = `BUY $${onTile.price}`;
+    endBtn.classList.toggle('hidden', !rolled || me.isAI);
+  }
+
+  function checkWinner() {
+    const alive = players.filter((p) => !p.bankrupt);
+    if (alive.length <= 1) {
+      const w = alive[0] || players[0];
+      document.getElementById('winTitle').textContent = `${w.name} WINS!`;
+      document.getElementById('winDesc').textContent = `Final net cash: $${w.cash}. Skyline conquered!`;
+      document.getElementById('winModal').classList.remove('hidden');
+      rollBtn.disabled = true; buyBtn.classList.add('hidden'); endBtn.classList.add('hidden');
+      beep(660, 0.25, 'triangle', 0.1);
+      return true;
+    }
+    return false;
+  }
+
+  function adjustCash(p, delta) {
+    p.cash += delta;
+    if (p.cash < 0) {
+      p.bankrupt = true;
+      state.forEach((s) => { if (s.owner === p.id) { s.owner = null; s.level = 0; } });
+      log(`${p.name} went BANKRUPT!`);
+    }
+  }
+
+  function upgradeProp(idx) {
+    const p = players[cur], t = TILES[idx], s = state[idx];
+    if (s.owner !== p.id || s.level >= 3 || p.cash < t.upg) return;
+    p.cash -= t.upg; s.level++;
+    beep(580, 0.1, 'triangle', 0.08);
+    log(`${p.name} upgraded ${t.name} to Tower Lv.${s.level}!`);
+    render();
+  }
+
+  function rollDice() {
+    const p = players[cur];
+    if (rolled || p.bankrupt) return;
+    if (p.skip > 0) {
+      p.skip--; rolled = true;
+      log(`${p.name} serves 1 turn in Audit Hold.`);
+      render();
+      if (p.isAI) setTimeout(nextTurn, 700);
+      return;
+    }
+    const d1 = 1 + Math.floor(Math.random() * 6);
+    const d2 = 1 + Math.floor(Math.random() * 6);
+    document.getElementById('die1').textContent = d1;
+    document.getElementById('die2').textContent = d2;
+    document.getElementById('die1').classList.add('roll');
+    document.getElementById('die2').classList.add('roll');
+    setTimeout(() => { document.getElementById('die1').classList.remove('roll'); document.getElementById('die2').classList.remove('roll'); }, 220);
+    beep(320 + (d1 + d2) * 20, 0.08, 'square', 0.05);
+
+    const oldPos = p.pos;
+    p.pos = (p.pos + d1 + d2) % TILES.length;
+    if (p.pos < oldPos) { p.cash += 250; log(`${p.name} passed START (+$250)!`); }
+    rolled = true;
+
+    const tile = TILES[p.pos], st = state[p.pos];
+    if (tile.type === 'prop') {
+      if (st.owner === null) {
+        log(`${p.name} landed on ${tile.name} ($${tile.price}).`);
+        if (p.isAI && p.cash >= tile.price + 120) {
+          p.cash -= tile.price; st.owner = p.id;
+          beep(520, 0.08); log(`${p.name} bought ${tile.name}!`);
+        }
+      } else if (st.owner !== p.id) {
+        const rent = Math.round(tile.rent * (1 + st.level * 0.9));
+        const owner = players[st.owner];
+        adjustCash(p, -rent); owner.cash += rent;
+        beep(180, 0.14, 'sawtooth', 0.06);
+        log(`${p.name} paid $${rent} rent to ${owner.name} at ${tile.name}.`);
+      } else {
+        log(`${p.name} visited own district ${tile.name}.`);
+      }
+    } else if (tile.type === 'news') {
+      const card = NEWS_CARDS[Math.floor(Math.random() * NEWS_CARDS.length)];
+      adjustCash(p, card.delta); log(`MARKET NEWS (${p.name}): ${card.text}`);
+    } else if (tile.type === 'grant') {
+      const card = GRANT_CARDS[Math.floor(Math.random() * GRANT_CARDS.length)];
+      adjustCash(p, card.delta); log(`CITY GRANT (${p.name}): ${card.text}`);
+    } else if (tile.type === 'tax') {
+      adjustCash(p, -tile.amount); log(`${p.name} paid $${tile.amount} ${tile.name}.`);
+    } else if (tile.type === 'gotoaudit') {
+      p.pos = 8; p.skip = 1; beep(140, 0.2, 'sawtooth', 0.08);
+      log(`${p.name} sent to AUDIT HOLD (1 turn)!`);
+    } else {
+      log(`${p.name} landed on ${tile.name}.`);
+    }
+
+    if (p.isAI) {
+      const own = TILES.map((t, i) => ({ t, i, s: state[i] })).filter((x) => x.s.owner === p.id && x.s.level < 3 && p.cash >= x.t.upg + 220);
+      if (own.length) upgradeProp(own[0].i);
+    }
+
+    render();
+    if (!checkWinner() && p.isAI) setTimeout(nextTurn, 900);
+  }
+
+  function buyCurrent() {
+    const p = players[cur], t = TILES[p.pos], s = state[p.pos];
+    if (t.type !== 'prop' || s.owner !== null || p.cash < t.price) return;
+    p.cash -= t.price; s.owner = p.id;
+    beep(540, 0.1, 'triangle', 0.08);
+    log(`${p.name} bought ${t.name} for $${t.price}!`);
+    render();
+  }
+
+  function nextTurn() {
+    if (checkWinner()) return;
+    do { cur = (cur + 1) % players.length; } while (players[cur].bankrupt);
+    rolled = false;
+    render();
+    if (players[cur].isAI) setTimeout(rollDice, 700);
+  }
+
+  rollBtn.onclick = rollDice;
+  buyBtn.onclick = buyCurrent;
+  endBtn.onclick = nextTurn;
+  document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
+  document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
+  document.querySelectorAll('.mode-btn').forEach((b) => {
+    b.onclick = () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach((x) => x.classList.toggle('sel', x === b));
+    };
+  });
+  document.getElementById('startBtn').onclick = () => initGame(mode);
+  document.getElementById('winAgainBtn').onclick = () => initGame(mode);
+  document.getElementById('shareWinBtn').onclick = async () => {
+    const txt = `I just played Skyline Baron — original business board game on VALIXIS Games! https://games.valixis.tech/skyline-baron/`;
+    try { if (navigator.share) { await navigator.share({ title: 'Skyline Baron', text: txt, url: 'https://games.valixis.tech/skyline-baron/' }); return; } } catch (e) {}
+    try { await navigator.clipboard.writeText(txt); document.getElementById('shareWinBtn').textContent = 'COPIED!'; } catch (e) {}
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b1512">
+  <title>Ladders &amp; Vipers — Classic Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Ladders &amp; Vipers free in your browser. Classic 100-square race board game for 1–4 players (vs AI or local pass-and-play) with smooth SVG ladders, vipers, dice rolls, and SFX.">
+  <link rel="canonical" href="https://games.valixis.tech/ladders-of-fate/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Ladders &amp; Vipers — Classic Race Board Game">
+  <meta property="og:description" content="Climb ladders, dodge vipers, and race to square 100 solo vs AI or with friends locally.">
+  <meta property="og:url" content="https://games.valixis.tech/ladders-of-fate/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Ladders & Vipers",
+    "url": "https://games.valixis.tech/ladders-of-fate/",
+    "genre": ["Board Game", "Family"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #07120e; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(9,20,16,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #4ade80; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .layout { max-width: 1060px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
+    @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+
+    .board-stage { position: relative; aspect-ratio: 1 / 1; width: 100%; max-width: 600px; margin: 0 auto; border-radius: 14px; overflow: hidden; border: 2px solid rgba(74,222,128,0.3); box-shadow: 0 24px 60px rgba(0,0,0,0.55); background: #0d1f19; }
+    .grid { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr); width: 100%; height: 100%; }
+    .cell { position: relative; display: flex; align-items: flex-start; justify-content: flex-start; padding: 3px 4px; font: 700 clamp(8px, 1.1vw, 11px)/1 ui-monospace, monospace; color: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.04); }
+    .cell.alt { background: rgba(255,255,255,0.035); }
+    .cell.goal { background: linear-gradient(135deg, rgba(251,191,36,0.35), rgba(74,222,128,0.35)); color: #fbbf24; }
+    .svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    .tok-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+    .tok { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); transition: left .28s ease, top .28s ease; display: grid; place-items: center; font: 900 10px/1 sans-serif; color: #050810; box-shadow: 0 4px 10px rgba(0,0,0,0.6); }
+
+    .sidebar { display: grid; gap: 12px; }
+    .panel { background: #0c1b15; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 14px; }
+    .panel h3 { font: 800 10px/1 ui-monospace, monospace; letter-spacing: 1.8px; color: #4ade80; margin-bottom: 10px; }
+    .dice-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .die { width: 58px; height: 58px; border-radius: 12px; background: #f8fafc; color: #07120e; display: grid; place-items: center; font: 900 32px/1 ui-monospace, monospace; box-shadow: 0 8px 20px rgba(0,0,0,0.45); transition: transform .18s; }
+    .die.roll { transform: rotate(22deg) scale(1.1); }
+    .btn { cursor: pointer; width: 100%; border: none; border-radius: 10px; padding: 13px 18px; font: 800 13px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #4ade80, #22c55e); color: #05160c; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.ghost { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16); }
+    .p-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.07); margin-bottom: 6px; font-size: 12px; }
+    .p-row.active { border-color: #4ade80; background: rgba(74,222,128,0.09); }
+    .msg { font-size: 12px; color: #cbd5e1; text-align: center; min-height: 32px; }
+
+    .overlay { position: fixed; inset: 0; background: rgba(5,12,9,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+    .overlay.hidden { display: none; }
+    .modal { width: min(420px, 94vw); background: #0e1f19; border: 1px solid rgba(74,222,128,0.4); border-radius: 16px; padding: 24px; text-align: center; }
+    .modal h2 { font-size: 28px; color: #4ade80; margin-bottom: 6px; }
+    .modal p { font-size: 13px; color: #94a3b8; margin-bottom: 16px; }
+    .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .mode-btn { cursor: pointer; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #e2e8f0; font: 700 12px/1 ui-monospace, monospace; }
+    .mode-btn.sel { border-color: #4ade80; background: rgba(74,222,128,0.14); color: #4ade80; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>LADDERS &amp; VIPERS</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="newBtn">NEW GAME</button><button class="chip" id="muteBtn">SFX ON</button></div>
+  </div>
+
+  <div class="layout">
+    <div class="board-stage">
+      <div class="grid" id="grid"></div>
+      <svg class="svg-layer" id="svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="tok-layer" id="tokLayer"></div>
+    </div>
+    <div class="sidebar">
+      <div class="panel dice-box">
+        <div class="die" id="die">1</div>
+        <button class="btn" id="rollBtn" disabled>ROLL DICE</button>
+        <div class="msg" id="msg">Roll a 6 for a bonus roll! First to square 100 wins.</div>
+      </div>
+      <div class="panel">
+        <h3>PLAYERS</h3>
+        <div id="pList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="setupModal">
+    <div class="modal">
+      <h2>LADDERS &amp; VIPERS</h2>
+      <p>Climb golden ladders to leap ahead and avoid the crimson vipers. Play solo vs AI or locally with friends!</p>
+      <div class="modes">
+        <button class="mode-btn sel" data-mode="ai2">YOU vs 1 AI</button>
+        <button class="mode-btn" data-mode="ai4">YOU vs 3 AI</button>
+        <button class="mode-btn" data-mode="local2">2P LOCAL</button>
+        <button class="mode-btn" data-mode="local4">4P LOCAL</button>
+      </div>
+      <button class="btn" id="startBtn">START RACE</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="winModal">
+    <div class="modal">
+      <h2 id="winTitle">VICTORY!</h2>
+      <p id="winDesc">Reached square 100 first!</p>
+      <button class="btn" id="againBtn" style="margin-bottom:8px;">PLAY AGAIN</button>
+      <button class="btn ghost" id="shareBtn">SHARE RESULT</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const LADDERS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
+  const VIPERS = { 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41 };
+  const COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#a3ff33'];
+  const BADGES = ['1', '2', '3', '4'];
+
+  let audioCtx = null, muted = false;
+  function beep(f = 440, d = 0.08, t = 'triangle', v = 0.07) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+    } catch (e) {}
+  }
+
+  function cellCenter(n) {
+    const idx = n - 1;
+    const rowFromBottom = Math.floor(idx / 10);
+    const colInRow = idx % 10;
+    const col = rowFromBottom % 2 === 0 ? colInRow : 9 - colInRow;
+    const row = 9 - rowFromBottom;
+    return { x: col * 10 + 5, y: row * 10 + 5 };
+  }
+
+  // Build 10x10 grid
+  const gridEl = document.getElementById('grid');
+  for (let r = 9; r >= 0; r--) {
+    for (let c = 0; c < 10; c++) {
+      const n = r % 2 === 0 ? r * 10 + c + 1 : r * 10 + (9 - c) + 1;
+      const cell = document.createElement('div');
+      cell.className = 'cell' + ((r + c) % 2 === 0 ? ' alt' : '') + (n === 100 ? ' goal' : '');
+      cell.textContent = n;
+      gridEl.appendChild(cell);
+    }
+  }
+
+  // Draw SVG ladders and vipers
+  const svg = document.getElementById('svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  for (const [from, to] of Object.entries(LADDERS)) {
+    const a = cellCenter(Number(from)), b = cellCenter(to);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    const nx = (-dy / len) * 1.4, ny = (dx / len) * 1.4;
+    for (const s of [-1, 1]) {
+      const l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', a.x + nx * s); l.setAttribute('y1', a.y + ny * s);
+      l.setAttribute('x2', b.x + nx * s); l.setAttribute('y2', b.y + ny * s);
+      l.setAttribute('stroke', '#fbbf24'); l.setAttribute('stroke-width', '0.8'); l.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(l);
+    }
+    const rungs = Math.max(3, Math.floor(len / 5));
+    for (let i = 1; i < rungs; i++) {
+      const t = i / rungs, px = a.x + dx * t, py = a.y + dy * t;
+      const l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', px - nx); l.setAttribute('y1', py - ny);
+      l.setAttribute('x2', px + nx); l.setAttribute('y2', py + ny);
+      l.setAttribute('stroke', '#fde68a'); l.setAttribute('stroke-width', '0.55');
+      svg.appendChild(l);
+    }
+  }
+  for (const [from, to] of Object.entries(VIPERS)) {
+    const a = cellCenter(Number(from)), b = cellCenter(to);
+    const mx = (a.x + b.x) / 2 + (a.x < b.x ? 5 : -5), my = (a.y + b.y) / 2;
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`);
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#f43f5e'); p.setAttribute('stroke-width', '1.35');
+    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('opacity', '0.85');
+    svg.appendChild(p);
+    const head = document.createElementNS(ns, 'circle');
+    head.setAttribute('cx', a.x); head.setAttribute('cy', a.y); head.setAttribute('r', '1.8'); head.setAttribute('fill', '#fb7185');
+    svg.appendChild(head);
+  }
+
+  let mode = 'ai2', players = [], cur = 0, busy = false;
+  const rollBtn = document.getElementById('rollBtn');
+  const msgEl = document.getElementById('msg');
+  const tokLayer = document.getElementById('tokLayer');
+
+  function startGame(m) {
+    mode = m;
+    const is4 = m.endsWith('4'), ai = m.startsWith('ai');
+    players = Array.from({ length: is4 ? 4 : 2 }, (_, i) => ({
+      name: ai ? (i === 0 ? 'YOU' : `BOT ${i}`) : `PLAYER ${i + 1}`,
+      isAI: ai && i > 0, color: COLORS[i], badge: BADGES[i], pos: 1
+    }));
+    cur = 0; busy = false;
+    tokLayer.innerHTML = '';
+    players.forEach((p, i) => {
+      const el = document.createElement('div');
+      el.className = 'tok'; el.id = `tok-${i}`; el.style.background = p.color; el.textContent = p.badge;
+      tokLayer.appendChild(el);
+    });
+    document.getElementById('setupModal').classList.add('hidden');
+    document.getElementById('winModal').classList.add('hidden');
+    msgEl.textContent = `${players[0].name}'s turn!`;
+    render();
+    if (window.gtag) gtag('event', 'ladders_start', { mode });
+  }
+
+  function render() {
+    players.forEach((p, i) => {
+      const pt = cellCenter(p.pos);
+      const offX = ((i % 2) - 0.5) * 3.2, offY = (Math.floor(i / 2) - 0.5) * 3.2;
+      const el = document.getElementById(`tok-${i}`);
+      if (el) { el.style.left = `${pt.x + offX}%`; el.style.top = `${pt.y + offY}%`; }
+    });
+    document.getElementById('pList').innerHTML = players.map((p, i) =>
+      `<div class="p-row ${i === cur ? 'active' : ''}"><span style="display:flex;align-items:center;gap:8px;"><b style="width:12px;height:12px;border-radius:50%;background:${p.color};display:inline-block;"></b>${p.name}</span><b style="font-family:monospace;color:#fff;">SQ ${p.pos}</b></div>`
+    ).join('');
+    rollBtn.disabled = busy || players[cur].isAI;
+  }
+
+  function roll() {
+    if (busy) return;
+    const p = players[cur];
+    busy = true;
+    const d = 1 + Math.floor(Math.random() * 6);
+    const die = document.getElementById('die');
+    die.textContent = d; die.classList.add('roll');
+    setTimeout(() => die.classList.remove('roll'), 180);
+    beep(300 + d * 45, 0.08, 'square', 0.05);
+
+    const target = p.pos + d <= 100 ? p.pos + d : p.pos;
+    p.pos = target;
+    let note = `${p.name} rolled ${d} → square ${p.pos}.`;
+    render();
+
+    setTimeout(() => {
+      if (LADDERS[p.pos]) {
+        const dest = LADDERS[p.pos];
+        note = `${p.name} climbed a LADDER! ${p.pos} → ${dest}`;
+        p.pos = dest; beep(680, 0.16, 'triangle', 0.09); render();
+      } else if (VIPERS[p.pos]) {
+        const dest = VIPERS[p.pos];
+        note = `${p.name} bit by a VIPER! ${p.pos} → ${dest}`;
+        p.pos = dest; beep(160, 0.22, 'sawtooth', 0.08); render();
+      }
+      msgEl.textContent = note;
+
+      if (p.pos === 100) {
+        document.getElementById('winTitle').textContent = `${p.name} WINS!`;
+        document.getElementById('winDesc').textContent = `First to reach square 100!`;
+        document.getElementById('winModal').classList.remove('hidden');
+        beep(880, 0.28, 'triangle', 0.11);
+        return;
+      }
+      if (d !== 6) cur = (cur + 1) % players.length;
+      else msgEl.textContent += ' (Bonus roll!)';
+      busy = false;
+      render();
+      if (players[cur].isAI) setTimeout(roll, 700);
+    }, 340);
+  }
+
+  rollBtn.onclick = roll;
+  document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
+  document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
+  document.querySelectorAll('.mode-btn').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode-btn').forEach((x) => x.classList.toggle('sel', x === b)); };
+  });
+  document.getElementById('startBtn').onclick = () => startGame(mode);
+  document.getElementById('againBtn').onclick = () => startGame(mode);
+  document.getElementById('shareBtn').onclick = async () => {
+    const txt = `Playing Ladders & Vipers on VALIXIS Games! https://games.valixis.tech/ladders-of-fate/`;
+    try { if (navigator.share) { await navigator.share({ title: 'Ladders & Vipers', text: txt, url: 'https://games.valixis.tech/ladders-of-fate/' }); return; } } catch (e) {}
+    try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; } catch (e) {}
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0a1020">
+  <title>Quad Connect — 4-in-a-Row Strategy Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Quad Connect free in your browser. Classic 7x6 gravity disc-drop strategy game vs smart AI or 2-player local pass-and-play with win highlights and sound effects.">
+  <link rel="canonical" href="https://games.valixis.tech/quad-connect/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Quad Connect — 4-in-a-Row Strategy Game">
+  <meta property="og:description" content="Drop glowing discs and line up four in a row before your rival or AI does.">
+  <meta property="og:url" content="https://games.valixis.tech/quad-connect/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Quad Connect",
+    "url": "https://games.valixis.tech/quad-connect/",
+    "genre": ["Board Game", "Strategy"],
+    "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+    "applicationCategory": "Game",
+    "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9SGCBYSRYB');
+    gtag('config', 'GTM-KTXSRLWK');
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #070d1a; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(11,18,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #38bdf8; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 680px; margin: 0 auto; padding: 18px 14px; text-align: center; }
+    h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: 2px; background: linear-gradient(90deg, #fbbf24, #f43f5e); -webkit-background-clip: text; color: transparent; margin-bottom: 6px; }
+    .status { font: 800 13px/1 ui-monospace, monospace; letter-spacing: 1px; padding: 9px 16px; display: inline-block; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); margin-bottom: 14px; }
+    .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .mode { cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #cbd5e1; font: 700 11px/1 ui-monospace, monospace; }
+    .mode.active { border-color: #38bdf8; color: #38bdf8; background: rgba(56,189,248,0.12); }
+    .board { background: #132544; border: 3px solid #254a84; border-radius: 16px; padding: 10px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); max-width: 520px; margin: 0 auto; }
+    .cell { aspect-ratio: 1 / 1; border-radius: 50%; background: #070d1a; border: 2px solid rgba(255,255,255,0.06); cursor: pointer; transition: transform .15s, background .2s, box-shadow .2s; }
+    .cell:hover { transform: scale(1.06); border-color: rgba(255,255,255,0.28); }
+    .cell.p1 { background: radial-gradient(circle at 35% 30%, #fde047, #f59e0b); border-color: #fef08a; box-shadow: 0 0 12px rgba(251,191,36,0.5); }
+    .cell.p2 { background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48); border-color: #fecdd3; box-shadow: 0 0 12px rgba(244,63,94,0.5); }
+    .cell.win { animation: pulse .6s infinite alternate; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); box-shadow: 0 0 22px #fff; } }
+    .scores { display: flex; justify-content: center; gap: 18px; margin-top: 14px; font: 800 12px/1 ui-monospace, monospace; color: #94a3b8; }
+    .more { margin-top: 18px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>QUAD CONNECT</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="resetBtn">NEW GAME</button><button class="chip" id="muteBtn">SFX ON</button></div>
+  </div>
+  <main>
+    <h1>QUAD CONNECT</h1>
+    <div class="status" id="status">YELLOW'S TURN</div>
+    <div class="controls">
+      <button class="mode active" data-mode="ai">VS SMART AI</button>
+      <button class="mode" data-mode="pvp">2P LOCAL</button>
+      <button class="mode" id="shareBtn">SHARE</button>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="scores">
+      <span style="color:#fbbf24;">YELLOW: <b id="s1">0</b></span>
+      <span style="color:#fb7185;">RED: <b id="s2">0</b></span>
+      <span>DRAWS: <b id="sd">0</b></span>
+    </div>
+    <div class="more">
+      <a href="../skyline-baron/">SKYLINE BARON</a>
+      <a href="../ladders-of-fate/">LADDERS &amp; VIPERS</a>
+      <a href="../tile-merge/">TILE MERGE 2048</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const ROWS = 6, COLS = 7;
+  let grid, turn, over, mode = 'ai', history = [], s1 = 0, s2 = 0, sd = 0, audioCtx = null, muted = false;
+  const boardEl = document.getElementById('board'), statusEl = document.getElementById('status');
+
+  function beep(f = 400, d = 0.06, t = 'triangle') {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = t; o.frequency.value = f; g.gain.setValueAtTime(0.07, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+    } catch (e) {}
+  }
+
+  function reset() {
+    grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    turn = 1; over = false; history = [];
+    render();
+    statusEl.textContent = "YELLOW'S TURN";
+    if (window.gtag) gtag('event', 'quad_start', { mode });
+  }
+
+  function getRow(col) {
+    for (let r = ROWS - 1; r >= 0; r--) if (grid[r][col] === 0) return r;
+    return -1;
+  }
+
+  function checkWin(p) {
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r][c] !== p) continue;
+        for (const [dr, dc] of dirs) {
+          const line = [[r, c]];
+          for (let k = 1; k < 4; k++) {
+            const nr = r + dr * k, nc = c + dc * k;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] === p) line.push([nr, nc]);
+          }
+          if (line.length === 4) return line;
+        }
+      }
+    }
+    return null;
+  }
+
+  function render(winLine = null) {
+    const winSet = new Set((winLine || []).map(([r, c]) => `${r},${c}`));
+    boardEl.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const d = document.createElement('div');
+        d.className = 'cell' + (grid[r][c] === 1 ? ' p1' : grid[r][c] === 2 ? ' p2' : '') + (winSet.has(`${r},${c}`) ? ' win' : '');
+        d.onclick = () => { if (!over && (mode === 'pvp' || turn === 1)) drop(c); };
+        boardEl.appendChild(d);
+      }
+    }
+    document.getElementById('s1').textContent = s1;
+    document.getElementById('s2').textContent = s2;
+    document.getElementById('sd').textContent = sd;
+  }
+
+  function drop(col) {
+    const r = getRow(col);
+    if (r < 0 || over) return;
+    grid[r][col] = turn;
+    history.push([r, col, turn]);
+    beep(turn === 1 ? 360 : 290, 0.06);
+
+    const w = checkWin(turn);
+    if (w) {
+      over = true;
+      if (turn === 1) s1++; else s2++;
+      statusEl.textContent = (turn === 1 ? 'YELLOW' : 'RED') + ' WINS!';
+      beep(680, 0.25, 'triangle');
+      render(w);
+      return;
+    }
+    if (history.length === ROWS * COLS) {
+      over = true; sd++; statusEl.textContent = 'DRAW!'; render(); return;
+    }
+    turn = turn === 1 ? 2 : 1;
+    statusEl.textContent = turn === 1 ? "YELLOW'S TURN" : (mode === 'ai' ? 'AI THINKING...' : "RED'S TURN");
+    render();
+    if (mode === 'ai' && turn === 2 && !over) setTimeout(aiMove, 360);
+  }
+
+  function aiMove() {
+    // 1. Take immediate win
+    for (let c = 0; c < COLS; c++) {
+      const r = getRow(c); if (r < 0) continue;
+      grid[r][c] = 2; const w = checkWin(2); grid[r][c] = 0;
+      if (w) return drop(c);
+    }
+    // 2. Block player win
+    for (let c = 0; c < COLS; c++) {
+      const r = getRow(c); if (r < 0) continue;
+      grid[r][c] = 1; const w = checkWin(1); grid[r][c] = 0;
+      if (w) return drop(c);
+    }
+    // 3. Prefer center columns
+    const order = [3, 2, 4, 1, 5, 0, 6].filter((c) => getRow(c) >= 0);
+    if (order.length) drop(order[Math.floor(Math.random() * Math.min(3, order.length))]);
+  }
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!history.length || over) return;
+    const steps = mode === 'ai' && history.length >= 2 ? 2 : 1;
+    for (let i = 0; i < steps; i++) {
+      const [r, c] = history.pop(); grid[r][c] = 0;
+    }
+    turn = 1; statusEl.textContent = "YELLOW'S TURN"; render();
+  };
+  document.getElementById('resetBtn').onclick = reset;
+  document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
+  document.querySelectorAll('.mode[data-mode]').forEach((b) => {
+    b.onclick = () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll('.mode[data-mode]').forEach((x) => x.classList.toggle('active', x === b));
+      reset();
+    };
+  });
+  document.getElementById('shareBtn').onclick = async () => {
+    const txt = `Play Quad Connect free on VALIXIS Games! https://games.valixis.tech/quad-connect/`;
+    try { if (navigator.share) { await navigator.share({ title: 'Quad Connect', text: txt, url: 'https://games.valixis.tech/quad-connect/' }); return; } } catch (e) {}
+    try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; } catch (e) {}
+  };
+  reset();
+})();
+</script>
+</body>
+</html>

@@ -4540,6 +4540,7 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   document.body.classList.add('in-run');
 
   updateVitalsHud();
+  trackAnalyticsEvent('run_start', { mode: game.endlessMode ? 'endless' : 'standard', class_id: game.selectedClass || 'enforcer', start_wave: jumpTo || 1 });
   updateAmmoHud();
   updateWaveHud();
   showBanner('OUTBREAK', 'DEAD SIGNAL', 'Hold the relay. They are already coming.', 2600);
@@ -4681,6 +4682,7 @@ function endRun(victory = false) {
     ? `New personal best. You held until wave ${game.wave}.`
     : `You held until wave ${game.wave}. The relay kept transmitting without you.`) + challengeLine + ladderLine;
   hud.over.classList.remove('hidden');
+  trackAnalyticsEvent('run_end', { victory: !!victory, wave: game.wave, kills: game.kills, score });
 }
 
 function loadBest() {
@@ -6832,6 +6834,37 @@ if (overBunkerBtn) {
     if (bunkerPanel) {
       bunkerPanel.open = true;
     }
+  });
+}
+
+function trackAnalyticsEvent(name, paramsObj = {}) {
+  try {
+    if (typeof window.gtag === 'function') window.gtag('event', name, paramsObj);
+  } catch (err) { /* ignore analytics errors */ }
+}
+
+const shareScoreBtn = el('shareScoreBtn');
+if (shareScoreBtn) {
+  shareScoreBtn.addEventListener('click', async () => {
+    const text = `I reached Wave ${game.wave} with ${game.kills} kills (${game.score} pts) in Dead Signal: Night Siege! Think you can beat it? https://games.valixis.tech/dead-signal/`;
+    trackAnalyticsEvent('share_score', { wave: game.wave, kills: game.kills, score: game.score });
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Dead Signal: Night Siege', text, url: 'https://games.valixis.tech/dead-signal/' });
+        return;
+      }
+    } catch (err) { /* user cancelled or share unavailable */ }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        shareScoreBtn.textContent = 'COPIED!';
+        setTimeout(() => { shareScoreBtn.textContent = 'SHARE SCORE'; }, 1800);
+        return;
+      }
+    } catch (err) { /* fallback below */ }
+    try {
+      window.prompt('Copy and share your score:', text);
+    } catch (err) { /* ignore */ }
   });
 }
 

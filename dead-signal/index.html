@@ -10,12 +10,49 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self';">
-<title>Dead Signal | VALIXIS Games</title>
-<meta name="description" content="Dead Signal - a first-person zombie survival shooter. Hold the relay station through endless waves of the infected with three weapons, a flashlight and your last magazines. Runs in your browser on WebGL.">
+<title>Dead Signal: Night Siege — Free 3D Zombie FPS | VALIXIS Games</title>
+<meta name="description" content="Play Dead Signal: Night Siege free in your browser. A 3D WebGL first-person zombie survival shooter with 5 weapons, multi-phase bosses, Supply Depot upgrades, auto-adaptive FPS, and full PC & mobile landscape controls.">
+<meta name="keywords" content="Dead Signal, zombie FPS, browser game, free 3D shooter, WebGL FPS, online zombie survival, VALIXIS Games, mobile browser game">
 <meta name="theme-color" content="#07090a">
 <link rel="canonical" href="https://games.valixis.tech/dead-signal/">
+<link rel="manifest" href="./manifest.json">
 <link rel="icon" href="../favicon-32x32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VALIXIS Games">
+<meta property="og:title" content="Dead Signal: Night Siege — Free 3D Browser Zombie FPS">
+<meta property="og:description" content="Zero downloads. Hold Relay 09 through escalating zombie waves, unlock weapons & upgrades, and beat multi-phase bosses on PC or mobile.">
+<meta property="og:url" content="https://games.valixis.tech/dead-signal/">
+<meta property="og:image" content="https://games.valixis.tech/dead-signal/assets/dead-signal-title.jpg">
+<meta property="og:image:alt" content="Dead Signal: Night Siege — 3D Zombie Survival FPS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dead Signal: Night Siege — Free 3D Browser Zombie FPS">
+<meta name="twitter:description" content="Zero downloads. Scavenge weapons, fight multi-phase bosses, and survive the night siege on PC or mobile.">
+<meta name="twitter:image" content="https://games.valixis.tech/dead-signal/assets/dead-signal-title.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Dead Signal: Night Siege",
+  "url": "https://games.valixis.tech/dead-signal/",
+  "image": "https://games.valixis.tech/dead-signal/assets/dead-signal-title.jpg",
+  "description": "Free 3D first-person zombie survival shooter built in WebGL/Three.js with instant desktop and mobile landscape play.",
+  "genre": ["Action", "First-person shooter", "Survival horror"],
+  "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
+  "applicationCategory": "Game",
+  "operatingSystem": "Any (WebGL Browser)",
+  "author": { "@type": "Organization", "name": "VALIXIS Games", "url": "https://games.valixis.tech/" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-9SGCBYSRYB');
+  gtag('config', 'GTM-KTXSRLWK');
+</script>
 <style>
   /* Vendored from Google Fonts (SIL Open Font License): no third-party
      request at runtime, and the type is thick enough for a dark shooter UI. */
@@ -1143,8 +1180,15 @@
     </div>
     <div class="row">
       <button class="btn" id="againBtn">REDEPLOY</button>
+      <button class="btn ghost" id="shareScoreBtn">SHARE SCORE</button>
       <button class="btn ghost" id="overBunkerBtn">BUNKER TECH TREE</button>
       <button class="btn ghost" id="menuBtn">ARCADE HUB</button>
+    </div>
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.08); display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; font:700 9px/1 var(--mono); letter-spacing:1.2px; color:#8d9a8c;">
+      <span>MORE FROM VALIXIS:</span>
+      <a href="../soul-ember/" style="color:#ff9d42; text-decoration:none; border:1px solid rgba(255,157,66,0.3); padding:5px 9px; border-radius:999px;">SOUL EMBER</a>
+      <a href="../road-riot/" style="color:#00e5ff; text-decoration:none; border:1px solid rgba(0,229,255,0.3); padding:5px 9px; border-radius:999px;">ROAD RIOT 3D</a>
+      <a href="../dev-tycoon/" style="color:#9dff4d; text-decoration:none; border:1px solid rgba(157,255,77,0.3); padding:5px 9px; border-radius:999px;">DEV TYCOON</a>
     </div>
   </div>
 </div>

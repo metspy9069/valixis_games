@@ -1,0 +1,26 @@
+{
+  "name": "Dead Signal: Night Siege",
+  "short_name": "Dead Signal",
+  "description": "3D first-person zombie survival shooter built for instant browser play on desktop and mobile landscape.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07090a",
+  "theme_color": "#07090a",
+  "categories": ["games", "action"],
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -28,7 +28,7 @@ if (existsSync(out)) {
 }
 writeFileSync(join(out, ".generated-arcade"), "Generated arcade build");
 for (const f of readdirSync(root))
-  if (/\.(html|png|ico|txt)$/.test(f) || ["CNAME", ".nojekyll"].includes(f))
+  if (/\.(html|png|ico|txt|xml)$/.test(f) || ["CNAME", ".nojekyll"].includes(f))
     cpSync(join(root, f), join(out, f));
 cpSync(join(root, "soul-ember/dist"), join(out, "soul-ember"), {
   recursive: true,
@@ -80,7 +80,7 @@ if (existsSync(dsSwPath)) {
   const vendorFiles = existsSync(dsVendorDir)
     ? readdirSync(dsVendorDir).filter((f) => f.endsWith(".js")).map((f) => `./vendor/three/${f}`)
     : [];
-  const precache = ["./", "./index.html", ...jsFiles, ...vendorFiles];
+  const precache = ["./", "./index.html", "./manifest.json", ...jsFiles, ...vendorFiles];
   const hash = createHash("sha256").update(precache.join("|")).digest("hex").slice(0, 12);
   let sw = readFileSync(dsSwPath, "utf8");
   sw = sw.replace("__BUILD_HASH__", hash).replace("__PRECACHE_ASSETS__", JSON.stringify(precache));

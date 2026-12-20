@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b1512">
+  <title>Dice Poker — Classic 5-Dice Scoring Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Dice Poker free in your browser. Classic public-domain 5-dice scoring board game with hold toggles, 3 rolls per turn, 13 categories, upper bonus, and persistent high score.">
+  <link rel="canonical" href="https://games.valixis.tech/dice-poker/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Dice Poker — Classic 5-Dice Scoring Game">
+  <meta property="og:description" content="Roll, hold, and score Full Houses, Straights, and Five-of-a-Kind across 13 rounds.">
+  <meta property="og:url" content="https://games.valixis.tech/dice-poker/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Dice Poker","url":"https://games.valixis.tech/dice-poker/","genre":["Board Game","Dice","Strategy"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #07120e; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(11,24,18,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fbbf24; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    main { max-width: 720px; margin: 0 auto; padding: 16px 12px; }
+    .head { text-align: center; margin-bottom: 14px; }
+    h1 { font-size: clamp(26px, 5vw, 36px); letter-spacing: 2px; background: linear-gradient(90deg, #fbbf24, #4ade80); -webkit-background-clip: text; color: transparent; margin-bottom: 6px; }
+    .stats { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .dice-tray { display: flex; gap: 10px; justify-content: center; margin: 16px 0 12px; flex-wrap: wrap; }
+    .die { width: 62px; height: 62px; border-radius: 14px; background: #f8fafc; color: #0b1512; display: grid; place-items: center; font: 900 32px/1 ui-monospace, monospace; cursor: pointer; box-shadow: 0 8px 18px rgba(0,0,0,0.45); border: 3px solid transparent; transition: transform .15s, border-color .15s; }
+    .die.held { border-color: #fbbf24; background: #fef3c7; transform: translateY(-6px); }
+    .die.roll { transform: rotate(18deg) scale(1.06); }
+    .btn { display: block; margin: 0 auto 14px; cursor: pointer; border: none; border-radius: 10px; padding: 13px 32px; font: 800 13px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #07120e; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 560px) { .sheet { grid-template-columns: 1fr; } }
+    .cat { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: #0d1f18; border: 1px solid rgba(255,255,255,0.09); font: 700 12px/1 ui-monospace, monospace; cursor: pointer; transition: border-color .12s; }
+    .cat:hover:not(.used):not(.locked) { border-color: #4ade80; background: #132c22; }
+    .cat.used { opacity: 0.58; cursor: default; border-color: rgba(74,222,128,0.28); }
+    .cat .val { color: #fbbf24; font-weight: 900; }
+    .cat.used .val { color: #4ade80; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>DICE POKER</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="shareBtn">SHARE</button><button class="chip" id="newBtn">NEW GAME</button></div>
+  </div>
+  <main>
+    <div class="head">
+      <h1>DICE POKER</h1>
+      <div class="stats">
+        <span class="pill">TOTAL <b id="total" style="color:#4ade80">0</b></span>
+        <span class="pill">BEST <b id="best" style="color:#fbbf24">0</b></span>
+        <span class="pill">ROLLS <b id="rollsLeft">3</b></span>
+        <span class="pill" id="bonusPill">UPPER 0/63</span>
+      </div>
+    </div>
+    <div class="dice-tray" id="diceTray"></div>
+    <button class="btn" id="rollBtn">ROLL DICE</button>
+    <div style="text-align:center;font-size:11px;color:#94a3b8;margin-bottom:10px;">Tap a die after rolling to HOLD it. Then pick a category to score.</div>
+    <div class="sheet" id="sheet"></div>
+    <div class="more">
+      <a href="../skyline-baron/">SKYLINE BARON</a>
+      <a href="../crown-cross/">CROWN &amp; CROSS</a>
+      <a href="../five-stone/">FIVE STONE</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const KEY = 'valixisDicePokerBest';
+  const CATS = [
+    { id: 'ones', name: 'ONES (1s)', upper: true },
+    { id: 'twos', name: 'TWOS (2s)', upper: true },
+    { id: 'threes', name: 'THREES (3s)', upper: true },
+    { id: 'fours', name: 'FOURS (4s)', upper: true },
+    { id: 'fives', name: 'FIVES (5s)', upper: true },
+    { id: 'sixes', name: 'SIXES (6s)', upper: true },
+    { id: 'threeK', name: '3 OF A KIND' },
+    { id: 'fourK', name: '4 OF A KIND' },
+    { id: 'full', name: 'FULL HOUSE (25)' },
+    { id: 'smStr', name: 'SMALL STRAIGHT (30)' },
+    { id: 'lgStr', name: 'LARGE STRAIGHT (40)' },
+    { id: 'fiveK', name: 'FIVE OF A KIND (50)' },
+    { id: 'chance', name: 'CHANCE (SUM)' },
+  ];
+  let best = 0; try { best = Number(localStorage.getItem(KEY) || '0') || 0; } catch (e) {}
+  let dice = [1,2,3,4,5], held = [false,false,false,false,false], rolls = 3, scores = {};
+
+  function counts(d) {
+    const c = [0,0,0,0,0,0,0];
+    d.forEach((v) => c[v]++);
+    return c;
+  }
+  function calc(id, d) {
+    const c = counts(d), sum = d.reduce((a, b) => a + b, 0);
+    const maxC = Math.max(...c);
+    const uniq = Array.from(new Set(d)).sort((a, b) => a - b).join('');
+    if (id === 'ones') return c[1] * 1;
+    if (id === 'twos') return c[2] * 2;
+    if (id === 'threes') return c[3] * 3;
+    if (id === 'fours') return c[4] * 4;
+    if (id === 'fives') return c[5] * 5;
+    if (id === 'sixes') return c[6] * 6;
+    if (id === 'threeK') return maxC >= 3 ? sum : 0;
+    if (id === 'fourK') return maxC >= 4 ? sum : 0;
+    if (id === 'full') return (c.includes(3) && c.includes(2)) ? 25 : 0;
+    if (id === 'smStr') return /1234|2345|3456/.test(uniq) ? 30 : 0;
+    if (id === 'lgStr') return /12345|23456/.test(uniq) ? 40 : 0;
+    if (id === 'fiveK') return maxC === 5 ? 50 : 0;
+    if (id === 'chance') return sum;
+    return 0;
+  }
+
+  function totals() {
+    let upper = 0, total = 0;
+    CATS.forEach((cat) => {
+      if (scores[cat.id] !== undefined) {
+        total += scores[cat.id];
+        if (cat.upper) upper += scores[cat.id];
+      }
+    });
+    const bonus = upper >= 63 ? 35 : 0;
+    return { upper, bonus, total: total + bonus };
+  }
+
+  function init() {
+    dice = [1,2,3,4,5]; held = [false,false,false,false,false]; rolls = 3; scores = {};
+    render();
+    if (window.gtag) gtag('event', 'dicepoker_start');
+  }
+
+  function roll() {
+    if (rolls <= 0) return;
+    dice = dice.map((v, i) => held[i] ? v : 1 + Math.floor(Math.random() * 6));
+    rolls--;
+    render(true);
+  }
+
+  function pick(id) {
+    if (scores[id] !== undefined || rolls === 3) return;
+    scores[id] = calc(id, dice);
+    rolls = 3; held = [false,false,false,false,false];
+    const t = totals();
+    if (Object.keys(scores).length === CATS.length && t.total > best) {
+      best = t.total;
+      try { localStorage.setItem(KEY, String(best)); } catch (e) {}
+    }
+    render();
+  }
+
+  function render(anim = false) {
+    const tray = document.getElementById('diceTray'); tray.innerHTML = '';
+    dice.forEach((v, i) => {
+      const el = document.createElement('div');
+      el.className = 'die' + (held[i] ? ' held' : '') + (anim && !held[i] ? ' roll' : '');
+      el.textContent = v;
+      el.onclick = () => { if (rolls < 3 && rolls > 0) { held[i] = !held[i]; render(); } };
+      tray.appendChild(el);
+    });
+    if (anim) setTimeout(() => { tray.querySelectorAll('.die').forEach((d) => d.classList.remove('roll')); }, 160);
+
+    const t = totals();
+    document.getElementById('total').textContent = t.total;
+    document.getElementById('best').textContent = best;
+    document.getElementById('rollsLeft').textContent = rolls;
+    document.getElementById('bonusPill').textContent = `UPPER ${t.upper}/63${t.bonus ? ' (+35!)' : ''}`;
+    const done = Object.keys(scores).length === CATS.length;
+    document.getElementById('rollBtn').disabled = rolls <= 0 || done;
+    document.getElementById('rollBtn').textContent = done ? `FINAL: ${t.total} PTS` : (rolls === 3 ? 'ROLL DICE' : `ROLL AGAIN (${rolls})`);
+
+    const sh = document.getElementById('sheet'); sh.innerHTML = '';
+    CATS.forEach((cat) => {
+      const used = scores[cat.id] !== undefined;
+      const el = document.createElement('div');
+      el.className = 'cat' + (used ? ' used' : (rolls === 3 ? ' locked' : ''));
+      const val = used ? scores[cat.id] : (rolls < 3 ? `+${calc(cat.id, dice)}` : '—');
+      el.innerHTML = `<span>${cat.name}</span><span class="val">${val}</span>`;
+      el.onclick = () => pick(cat.id);
+      sh.appendChild(el);
+    });
+  }
+
+  document.getElementById('rollBtn').onclick = roll;
+  document.getElementById('newBtn').onclick = init;
+  document.getElementById('shareBtn').onclick = async () => {
+    const t = totals();
+    const txt = `I scored ${t.total} in Dice Poker on VALIXIS Games! https://games.valixis.tech/dice-poker/`;
+    try { if (navigator.share) { await navigator.share({ title: 'Dice Poker', text: txt, url: 'https://games.valixis.tech/dice-poker/' }); return; } } catch (e) {}
+    try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; setTimeout(() => { document.getElementById('shareBtn').textContent = 'SHARE'; }, 1500); } catch (e) {}
+  };
+  init();
+})();
+</script>
+</body>
+</html>

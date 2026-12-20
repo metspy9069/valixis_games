@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/a4c219de2d399b2f0b0bede9f92bfac2"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/63bcaa7db1ed661f5ae3d9f5b8beb9fd"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#140f08">
+  <title>Five Stone — 15×15 Gomoku Strategy Board Game | VALIXIS Games</title>
+  <meta name="description" content="Play Five Stone (Gomoku) free in your browser. Classic 15x15 five-in-a-row strategy board game against smart AI or 2-player local with undo and winning-line highlight.">
+  <link rel="canonical" href="https://games.valixis.tech/five-stone/">
+  <link rel="icon" href="../favicon-32x32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="VALIXIS Games">
+  <meta property="og:title" content="Five Stone — 15×15 Gomoku Strategy Game">
+  <meta property="og:description" content="Place stones and align five in a row before your rival or AI does.">
+  <meta property="og:url" content="https://games.valixis.tech/five-stone/">
+  <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"VideoGame","name":"Five Stone","url":"https://games.valixis.tech/five-stone/","genre":["Board Game","Strategy"],"gamePlatform":["Web Browser","Desktop","Mobile"],"applicationCategory":"Game","author":{"@type":"Organization","name":"VALIXIS Games","url":"https://games.valixis.tech/"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; background: #120d08; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(24,18,12,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #f59e0b; }
+    .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
+    .chip.active { border-color: #f59e0b; color: #f59e0b; background: rgba(245,158,11,0.14); }
+    main { max-width: 660px; margin: 0 auto; padding: 14px 10px; text-align: center; }
+    h1 { font-size: clamp(26px, 5vw, 36px); letter-spacing: 2px; color: #fbbf24; margin-bottom: 8px; }
+    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 12px/1 ui-monospace, monospace; }
+    .pill { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 540px; margin: 0 auto; background: #c49a6c; border: 4px solid #785028; border-radius: 10px; padding: 6px; display: grid; grid-template-columns: repeat(15, 1fr); grid-template-rows: repeat(15, 1fr); box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .cell { position: relative; cursor: pointer; display: grid; place-items: center; }
+    .cell::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(45,28,12,0.45); }
+    .cell::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(45,28,12,0.45); }
+    .cell:hover .ghost { opacity: 0.35; }
+    .stone { width: 82%; height: 82%; border-radius: 50%; position: relative; z-index: 2; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+    .stone.b { background: radial-gradient(circle at 35% 30%, #475569, #090d16); }
+    .stone.w { background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1); }
+    .stone.last { box-shadow: 0 0 0 2px #fbbf24, 0 2px 5px rgba(0,0,0,0.5); }
+    .stone.win { box-shadow: 0 0 0 3px #4ade80, 0 0 14px #4ade80; }
+    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand"><a href="../">← ARCADE</a><span>FIVE STONE</span></div>
+    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">NEW GAME</button></div>
+  </div>
+  <main>
+    <h1>FIVE STONE</h1>
+    <div class="bar">
+      <span class="pill" id="status">BLACK TO MOVE</span>
+      <button class="chip active" data-mode="ai">VS AI</button>
+      <button class="chip" data-mode="pvp">2P LOCAL</button>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="more">
+      <a href="../valixis-chess/">VALIXIS CHESS</a>
+      <a href="../reversi-flip/">REVERSI FLIP</a>
+      <a href="../quad-connect/">QUAD CONNECT</a>
+      <a href="../dice-poker/">DICE POKER</a>
+      <a href="../dead-signal/">DEAD SIGNAL</a>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const N = 15, DIRS = [[1,0],[0,1],[1,1],[1,-1]];
+  let grid, turn, over = false, mode = 'ai', hist = [], winSet = new Set();
+
+  function init() {
+    grid = Array.from({ length: N }, () => Array(N).fill(0));
+    turn = 1; over = false; hist = []; winSet = new Set();
+    document.getElementById('status').textContent = 'BLACK TO MOVE';
+    render();
+    if (window.gtag) gtag('event', 'fivestone_start', { mode });
+  }
+
+  function checkWin(r, c, p) {
+    for (const [dr, dc] of DIRS) {
+      const line = [[r, c]];
+      for (const s of [-1, 1]) {
+        let nr = r + dr * s, nc = c + dc * s;
+        while (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] === p) {
+          line.push([nr, nc]); nr += dr * s; nc += dc * s;
+        }
+      }
+      if (line.length >= 5) return line;
+    }
+    return null;
+  }
+
+  function scorePoint(r, c, p) {
+    let total = 0;
+    for (const [dr, dc] of DIRS) {
+      let count = 1, open = 0;
+      for (const s of [-1, 1]) {
+        let nr = r + dr * s, nc = c + dc * s;
+        while (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] === p) {
+          count++; nr += dr * s; nc += dc * s;
+        }
+        if (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] === 0) open++;
+      }
+      if (count >= 5) total += 100000;
+      else if (count === 4 && open === 2) total += 12000;
+      else if (count === 4 && open === 1) total += 2500;
+      else if (count === 3 && open === 2) total += 1200;
+      else if (count === 3 && open === 1) total += 200;
+      else if (count === 2 && open === 2) total += 80;
+    }
+    return total;
+  }
+
+  function aiMove() {
+    let bestScore = -1, bestPt = [7, 7];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (grid[r][c] !== 0) continue;
+      // quick locality check
+      let near = false;
+      for (let dr = -2; dr <= 2 && !near; dr++) for (let dc = -2; dc <= 2 && !near; dc++) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] !== 0) near = true;
+      }
+      if (!near && hist.length > 0) continue;
+      const sc = scorePoint(r, c, 2) * 1.1 + scorePoint(r, c, 1) + (7 - Math.abs(7 - r)) * 0.5 + (7 - Math.abs(7 - c)) * 0.5;
+      if (sc > bestScore) { bestScore = sc; bestPt = [r, c]; }
+    }
+    place(bestPt[0], bestPt[1]);
+  }
+
+  function place(r, c) {
+    if (over || grid[r][c] !== 0) return;
+    grid[r][c] = turn;
+    hist.push([r, c, turn]);
+    const w = checkWin(r, c, turn);
+    if (w) {
+      over = true;
+      winSet = new Set(w.map(([wr, wc]) => `${wr},${wc}`));
+      document.getElementById('status').textContent = (turn === 1 ? 'BLACK' : 'WHITE') + ' WINS!';
+      render(); return;
+    }
+    turn = turn === 1 ? 2 : 1;
+    document.getElementById('status').textContent = turn === 1 ? 'BLACK TO MOVE' : (mode === 'ai' ? 'AI THINKING...' : 'WHITE TO MOVE');
+    render();
+    if (mode === 'ai' && turn === 2 && !over) setTimeout(aiMove, 220);
+  }
+
+  function render() {
+    const bEl = document.getElementById('board'); bEl.innerHTML = '';
+    const last = hist.length ? hist[hist.length - 1] : null;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      const v = grid[r][c];
+      if (v) {
+        const s = document.createElement('div');
+        s.className = 'stone ' + (v === 1 ? 'b' : 'w')
+          + (last && last[0] === r && last[1] === c ? ' last' : '')
+          + (winSet.has(`${r},${c}`) ? ' win' : '');
+        cell.appendChild(s);
+      }
+      cell.onclick = () => { if (!over && (mode === 'pvp' || turn === 1)) place(r, c); };
+      bEl.appendChild(cell);
+    }
+  }
+
+  document.getElementById('undoBtn').onclick = () => {
+    if (!hist.length || over) return;
+    const steps = mode === 'ai' && hist.length >= 2 ? 2 : 1;
+    for (let i = 0; i < steps; i++) {
+      const [r, c] = hist.pop(); grid[r][c] = 0;
+    }
+    turn = 1; winSet = new Set(); document.getElementById('status').textContent = 'BLACK TO MOVE'; render();
+  };
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('[data-mode]').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
+  init();
+})();
+</script>
+</body>
+</html>

@@ -63,11 +63,14 @@
     .board-stage { position: relative; aspect-ratio: 1 / 1; width: 100%; max-width: 600px; margin: 0 auto; border-radius: 14px; overflow: hidden; border: 2px solid rgba(74,222,128,0.3); box-shadow: 0 24px 60px rgba(0,0,0,0.55); background: #0d1f19; }
     .grid { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr); width: 100%; height: 100%; }
     .cell { position: relative; display: flex; align-items: flex-start; justify-content: flex-start; padding: 3px 4px; font: 700 clamp(8px, 1.1vw, 11px)/1 ui-monospace, monospace; color: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.04); }
-    .cell.alt { background: rgba(255,255,255,0.035); }
-    .cell.goal { background: linear-gradient(135deg, rgba(251,191,36,0.35), rgba(74,222,128,0.35)); color: #fbbf24; }
-    .svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    .cell.alt { background: rgba(255,255,255,0.045); }
+    .cell.lad-sq { background: rgba(251,191,36,0.12); color: #fde68a; }
+    .cell.vip-sq { background: rgba(244,63,94,0.12); color: #fecdd3; }
+    .cell.goal { background: linear-gradient(135deg, rgba(251,191,36,0.42), rgba(74,222,128,0.42)); color: #fbbf24; font-weight: 900; }
+    .svg-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55)); }
     .tok-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-    .tok { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); transition: left .28s ease, top .28s ease; display: grid; place-items: center; font: 900 10px/1 sans-serif; color: #050810; box-shadow: 0 4px 10px rgba(0,0,0,0.6); }
+    .tok { position: absolute; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); transition: left .21s cubic-bezier(.22,1,.36,1), top .21s cubic-bezier(.22,1,.36,1), transform .15s; display: grid; place-items: center; font: 900 10px/1 sans-serif; color: #050810; box-shadow: inset 0 3px 5px rgba(255,255,255,0.45), 0 5px 12px rgba(0,0,0,0.7); }
+    .tok.hop { transform: translate(-50%, -72%) scale(1.16); }
 
     .sidebar { display: grid; gap: 12px; }
     .panel { background: #0c1b15; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 14px; }
@@ -95,7 +98,7 @@
 <body>
   <div class="topbar">
     <div class="brand"><a href="../">← ARCADE</a><span>LADDERS &amp; VIPERS</span></div>
-    <div style="display:flex;gap:8px;"><button class="chip" id="newBtn">NEW GAME</button><button class="chip" id="muteBtn">SFX ON</button></div>
+    <button class="chip" id="newBtn">NEW GAME</button>
   </div>
 
   <div class="layout">
@@ -152,25 +155,19 @@
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
   const LADDERS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
   const VIPERS = { 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41 };
-  const COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#a3ff33'];
+  const COLORS = [
+    'radial-gradient(circle at 35% 30%, #fde68a, #d97706)',
+    'radial-gradient(circle at 35% 30%, #bae6fd, #0284c7)',
+    'radial-gradient(circle at 35% 30%, #fecdd3, #e11d48)',
+    'radial-gradient(circle at 35% 30%, #d9f99d, #65a30d)'
+  ];
+  const SOLID_COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#a3ff33'];
   const BADGES = ['1', '2', '3', '4'];
-
-  let audioCtx = null, muted = false;
-  function beep(f = 440, d = 0.08, t = 'triangle', v = 0.07) {
-    if (muted) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
-      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
-    } catch (e) {}
-  }
 
   function cellCenter(n) {
     const idx = n - 1;
@@ -187,8 +184,11 @@
     for (let c = 0; c < 10; c++) {
       const n = r % 2 === 0 ? r * 10 + c + 1 : r * 10 + (9 - c) + 1;
       const cell = document.createElement('div');
-      cell.className = 'cell' + ((r + c) % 2 === 0 ? ' alt' : '') + (n === 100 ? ' goal' : '');
-      cell.textContent = n;
+      cell.className = 'cell' + ((r + c) % 2 === 0 ? ' alt' : '')
+        + (LADDERS[n] ? ' lad-sq' : '')
+        + (VIPERS[n] ? ' vip-sq' : '')
+        + (n === 100 ? ' goal' : '');
+      cell.textContent = n + (LADDERS[n] ? ' ▲' : VIPERS[n] ? ' ▼' : n === 100 ? ' ★' : '');
       gridEl.appendChild(cell);
     }
   }
@@ -219,28 +219,35 @@
   }
   for (const [from, to] of Object.entries(VIPERS)) {
     const a = cellCenter(Number(from)), b = cellCenter(to);
-    const mx = (a.x + b.x) / 2 + (a.x < b.x ? 5 : -5), my = (a.y + b.y) / 2;
+    const mx1 = a.x + (b.x - a.x) * 0.35 + (a.x < b.x ? 7 : -7), my1 = a.y + (b.y - a.y) * 0.35;
+    const mx2 = a.x + (b.x - a.x) * 0.7 - (a.x < b.x ? 7 : -7), my2 = a.y + (b.y - a.y) * 0.7;
     const p = document.createElementNS(ns, 'path');
-    p.setAttribute('d', `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`);
-    p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#f43f5e'); p.setAttribute('stroke-width', '1.35');
-    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('opacity', '0.85');
+    p.setAttribute('d', `M ${a.x} ${a.y} C ${mx1} ${my1}, ${mx2} ${my2}, ${b.x} ${b.y}`);
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#e11d48'); p.setAttribute('stroke-width', '1.65');
+    p.setAttribute('stroke-linecap', 'round'); p.setAttribute('opacity', '0.9');
     svg.appendChild(p);
     const head = document.createElementNS(ns, 'circle');
-    head.setAttribute('cx', a.x); head.setAttribute('cy', a.y); head.setAttribute('r', '1.8'); head.setAttribute('fill', '#fb7185');
+    head.setAttribute('cx', a.x); head.setAttribute('cy', a.y); head.setAttribute('r', '2.1'); head.setAttribute('fill', '#fb7185');
     svg.appendChild(head);
+    [-0.7, 0.7].forEach((ex) => {
+      const eye = document.createElementNS(ns, 'circle');
+      eye.setAttribute('cx', a.x + ex); eye.setAttribute('cy', a.y - 0.5); eye.setAttribute('r', '0.45'); eye.setAttribute('fill', '#fff');
+      svg.appendChild(eye);
+    });
   }
 
   let mode = 'ai2', players = [], cur = 0, busy = false;
   const rollBtn = document.getElementById('rollBtn');
   const msgEl = document.getElementById('msg');
   const tokLayer = document.getElementById('tokLayer');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function startGame(m) {
     mode = m;
     const is4 = m.endsWith('4'), ai = m.startsWith('ai');
     players = Array.from({ length: is4 ? 4 : 2 }, (_, i) => ({
       name: ai ? (i === 0 ? 'YOU' : `BOT ${i}`) : `PLAYER ${i + 1}`,
-      isAI: ai && i > 0, color: COLORS[i], badge: BADGES[i], pos: 1
+      isAI: ai && i > 0, color: COLORS[i], solid: SOLID_COLORS[i], badge: BADGES[i], pos: 1
     }));
     cur = 0; busy = false;
     tokLayer.innerHTML = '';
@@ -264,56 +271,82 @@
       if (el) { el.style.left = `${pt.x + offX}%`; el.style.top = `${pt.y + offY}%`; }
     });
     document.getElementById('pList').innerHTML = players.map((p, i) =>
-      `<div class="p-row ${i === cur ? 'active' : ''}"><span style="display:flex;align-items:center;gap:8px;"><b style="width:12px;height:12px;border-radius:50%;background:${p.color};display:inline-block;"></b>${p.name}</span><b style="font-family:monospace;color:#fff;">SQ ${p.pos}</b></div>`
+      `<div class="p-row ${i === cur ? 'active' : ''}"><span style="display:flex;align-items:center;gap:8px;"><b style="width:12px;height:12px;border-radius:50%;background:${p.solid};display:inline-block;"></b>${p.name}</span><b style="font-family:monospace;color:#fff;">SQ ${p.pos}</b></div>`
     ).join('');
     rollBtn.disabled = busy || players[cur].isAI;
   }
 
-  function roll() {
+  async function roll() {
     if (busy) return;
     const p = players[cur];
+    const pIdx = cur;
     busy = true;
-    const d = 1 + Math.floor(Math.random() * 6);
+    render();
     const die = document.getElementById('die');
-    die.textContent = d; die.classList.add('roll');
-    setTimeout(() => die.classList.remove('roll'), 180);
-    beep(300 + d * 45, 0.08, 'square', 0.05);
+    const d = 1 + Math.floor(Math.random() * 6);
+    msgEl.textContent = `${p.name} is rolling...`;
+
+    for (let k = 0; k < 8; k++) {
+      die.textContent = k < 7 ? (1 + Math.floor(Math.random() * 6)) : d;
+      die.classList.toggle('roll', k % 2 === 0);
+      if (window.ValixisAudio) window.ValixisAudio.play('dice');
+      await wait(90);
+    }
+    die.classList.remove('roll');
+    die.textContent = d;
 
     const target = p.pos + d <= 100 ? p.pos + d : p.pos;
-    p.pos = target;
-    let note = `${p.name} rolled ${d} → square ${p.pos}.`;
-    render();
-
-    setTimeout(() => {
-      if (LADDERS[p.pos]) {
-        const dest = LADDERS[p.pos];
-        note = `${p.name} climbed a LADDER! ${p.pos} → ${dest}`;
-        p.pos = dest; beep(680, 0.16, 'triangle', 0.09); render();
-      } else if (VIPERS[p.pos]) {
-        const dest = VIPERS[p.pos];
-        note = `${p.name} bit by a VIPER! ${p.pos} → ${dest}`;
-        p.pos = dest; beep(160, 0.22, 'sawtooth', 0.08); render();
+    if (target === p.pos) {
+      msgEl.textContent = `${p.name} rolled ${d} — needs exact ${100 - p.pos} to finish!`;
+      await wait(500);
+    } else {
+      msgEl.textContent = `${p.name} rolled ${d}! Moving...`;
+      const tokEl = document.getElementById(`tok-${pIdx}`);
+      for (let sq = p.pos + 1; sq <= target; sq++) {
+        p.pos = sq;
+        if (tokEl) tokEl.classList.add('hop');
+        render();
+        if (window.ValixisAudio) window.ValixisAudio.play('step');
+        await wait(140);
+        if (tokEl) tokEl.classList.remove('hop');
+        await wait(90);
       }
-      msgEl.textContent = note;
+    }
 
-      if (p.pos === 100) {
-        document.getElementById('winTitle').textContent = `${p.name} WINS!`;
-        document.getElementById('winDesc').textContent = `First to reach square 100!`;
-        document.getElementById('winModal').classList.remove('hidden');
-        beep(880, 0.28, 'triangle', 0.11);
-        return;
-      }
-      if (d !== 6) cur = (cur + 1) % players.length;
-      else msgEl.textContent += ' (Bonus roll!)';
-      busy = false;
+    await wait(260);
+    if (LADDERS[p.pos]) {
+      const dest = LADDERS[p.pos];
+      msgEl.textContent = `${p.name} climbs the LADDER! ${p.pos} → ${dest}`;
+      p.pos = dest;
+      if (window.ValixisAudio) window.ValixisAudio.play('ladder');
       render();
-      if (players[cur].isAI) setTimeout(roll, 700);
-    }, 340);
+      await wait(460);
+    } else if (VIPERS[p.pos]) {
+      const dest = VIPERS[p.pos];
+      msgEl.textContent = `${p.name} bit by a VIPER! ${p.pos} → ${dest}`;
+      p.pos = dest;
+      if (window.ValixisAudio) window.ValixisAudio.play('viper');
+      render();
+      await wait(460);
+    }
+
+    if (p.pos === 100) {
+      document.getElementById('winTitle').textContent = `${p.name} WINS!`;
+      document.getElementById('winDesc').textContent = `First to reach square 100!`;
+      document.getElementById('winModal').classList.remove('hidden');
+      if (window.ValixisAudio) window.ValixisAudio.play(pIdx === 0 ? 'win' : 'lose');
+      return;
+    }
+
+    if (d !== 6) cur = (cur + 1) % players.length;
+    else msgEl.textContent += ' (Rolled 6 — Bonus Roll!)';
+    busy = false;
+    render();
+    if (players[cur].isAI) setTimeout(roll, 850);
   }
 
   rollBtn.onclick = roll;
   document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
-  document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
   document.querySelectorAll('.mode-btn').forEach((b) => {
     b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode-btn').forEach((x) => x.classList.toggle('sel', x === b)); };
   });
@@ -324,6 +357,21 @@
     try { if (navigator.share) { await navigator.share({ title: 'Ladders & Vipers', text: txt, url: 'https://games.valixis.tech/ladders-of-fate/' }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; } catch (e) {}
   };
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'ladders-of-fate',
+      title: 'Ladders & Vipers',
+      about: 'Classic 100-square race board game. Roll the dice, climb golden ladders, dodge crimson vipers, and reach square 100 first!',
+      rules: [
+        'Take turns rolling the die and hopping forward square by square.',
+        'Land at the base of a golden ladder (▲) to climb up!',
+        'Land on a crimson viper head (▼) and slide down to its tail.',
+        'Roll a 6 for an immediate bonus roll! You must land on 100 or under to finish.'
+      ],
+      controls: 'Tap ROLL DICE on your turn.',
+      tips: 'Watch out for square 99 — a viper waits right before the finish line!'
+    });
+  }
 })();
 </script>
 

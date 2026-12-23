@@ -59,6 +59,10 @@
     .sq.hint::after { content: ''; width: 26%; height: 26%; border-radius: 50%; background: rgba(16, 185, 129, 0.72); }
     .sq.cap { box-shadow: inset 0 0 0 4px rgba(244, 63, 94, 0.85); }
     .sq.last { background: rgba(251, 191, 36, 0.35) !important; }
+    .sq.check { background: rgba(244, 63, 94, 0.45) !important; box-shadow: inset 0 0 0 3px #fb7185; }
+    .sq span { transition: transform .18s ease; }
+    .sq.land span { animation: pieceLand .24s cubic-bezier(.22,1,.36,1); }
+    @keyframes pieceLand { 0% { transform: scale(1.28) translateY(-6px); } 100% { transform: scale(1) translateY(0); } }
     .piece-w { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.85), 0 0 1px #000; }
     .piece-b { color: #0b1120; text-shadow: 0 1px 2px rgba(255,255,255,0.35); }
     .panel { background: #0f1724; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
@@ -92,6 +96,10 @@
         <button class="mode active" data-mode="ai">VS AI (BLACK)</button>
         <button class="mode" data-mode="pvp">2P LOCAL</button>
       </div>
+      <div class="modes" id="diffRow">
+        <button class="mode" data-depth="2">AI: CASUAL</button>
+        <button class="mode active" data-depth="3">AI: MASTER</button>
+      </div>
       <div style="font:800 10px/1 ui-monospace,monospace;letter-spacing:1.4px;color:#64748b;">MOVE LOG</div>
       <div class="moves" id="moves">—</div>
       <div class="more">
@@ -115,10 +123,23 @@
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
   const GLYPH = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-  const VAL = { p: 10, n: 32, b: 33, r: 50, q: 90, k: 900 };
+  const VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+  const PST_P = [
+    0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5,
+    0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0
+  ];
+  const PST_N = [
+    -50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30,
+    -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50
+  ];
+  const PST_C = [
+    -20,-10,-10,-5,-5,-10,-10,-20, -10,0,5,0,0,0,0,-10, -10,5,5,10,10,5,5,-10, -5,0,10,12,12,10,0,-5,
+    0,0,10,12,12,10,0,0, -10,5,5,10,10,5,5,-10, -10,0,0,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20
+  ];
   const START = [
     ['r','n','b','q','k','b','n','r'],
     ['p','p','p','p','p','p','p','p'],
@@ -129,7 +150,7 @@
     ['P','P','P','P','P','P','P','P'],
     ['R','N','B','Q','K','B','N','R'],
   ];
-  let board, turn, sel, legal, hist, mode = 'ai', over = false, lastMove = null, castling;
+  let board, turn, sel, legal, hist, mode = 'ai', aiDepth = 3, over = false, lastMove = null, castling;
   const isW = (p) => p && p === p.toUpperCase();
   const isB = (p) => p && p === p.toLowerCase();
   const side = (p) => !p ? null : isW(p) ? 'w' : 'b';
@@ -244,44 +265,78 @@
   function sqName(r, c) { return 'abcdefgh'[c] + (8 - r); }
 
   function doMove(r1, c1, r2, c2) {
+    const captured = !!board[r2][c2];
     const snap = { board: clone(board), turn, castling: { ...castling }, lastMove, piece: board[r1][c1], move: `${sqName(r1,c1)}→${sqName(r2,c2)}` };
     hist.push(snap);
     const { nb, nc } = applyMove(board, r1, c1, r2, c2, castling);
     board = nb; castling = nc; lastMove = [r1, c1, r2, c2];
     turn = turn === 'w' ? 'b' : 'w';
     sel = null; legal = [];
+    if (window.ValixisAudio) window.ValixisAudio.play(captured ? 'capture' : 'move');
     render(); updateStatus();
-    if (!over && mode === 'ai' && turn === 'b') setTimeout(aiMove, 260);
+    if (!over && mode === 'ai' && turn === 'b') setTimeout(aiMove, 240);
   }
 
   function evalBoard(b) {
     let sc = 0;
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const p = b[r][c]; if (!p) continue;
-      const v = VAL[p.toLowerCase()] || 0;
-      const center = (3.5 - Math.abs(3.5 - r)) * 0.4 + (3.5 - Math.abs(3.5 - c)) * 0.4;
-      sc += isB(p) ? (v + center) : -(v + center);
+      const t = p.toLowerCase();
+      const v = VAL[t] || 0;
+      const idx = isW(p) ? r * 8 + c : (7 - r) * 8 + c;
+      let pst = 0;
+      if (t === 'p') pst = PST_P[idx];
+      else if (t === 'n') pst = PST_N[idx];
+      else pst = PST_C[idx];
+      sc += isB(p) ? (v + pst) : -(v + pst);
     }
     return sc;
   }
 
+  function orderMoves(b, moves) {
+    return moves.sort((m1, m2) => (b[m2[2]][m2[3]] ? 1 : 0) - (b[m1[2]][m1[3]] ? 1 : 0));
+  }
+
+  function alphabeta(b, cr, depth, alpha, beta, maximizing) {
+    const sideToMove = maximizing ? 'b' : 'w';
+    const moves = orderMoves(b, allLegalMoves(b, sideToMove, cr));
+    if (!moves.length) {
+      if (inCheck(b, sideToMove)) return maximizing ? (-100000 - depth) : (100000 + depth);
+      return 0;
+    }
+    if (depth === 0) return evalBoard(b);
+
+    if (maximizing) {
+      let best = -Infinity;
+      for (const [r1, c1, r2, c2] of moves) {
+        const { nb, nc } = applyMove(b, r1, c1, r2, c2, cr);
+        const val = alphabeta(nb, nc, depth - 1, alpha, beta, false);
+        if (val > best) best = val;
+        if (val > alpha) alpha = val;
+        if (beta <= alpha) break;
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (const [r1, c1, r2, c2] of moves) {
+        const { nb, nc } = applyMove(b, r1, c1, r2, c2, cr);
+        const val = alphabeta(nb, nc, depth - 1, alpha, beta, true);
+        if (val < best) best = val;
+        if (val < beta) beta = val;
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+  }
+
   function aiMove() {
-    const moves = allLegalMoves(board, 'b', castling);
+    const moves = orderMoves(board, allLegalMoves(board, 'b', castling));
     if (!moves.length) return;
-    let best = -99999, chosen = moves[0];
+    let best = -Infinity, chosen = moves[0];
     for (const [r1, c1, r2, c2] of moves) {
       const { nb, nc } = applyMove(board, r1, c1, r2, c2, castling);
-      const replies = allLegalMoves(nb, 'w', nc);
-      let worst = evalBoard(nb);
-      if (replies.length) {
-        let minR = 99999;
-        for (const [wr1, wc1, wr2, wc2] of replies) {
-          const ev = evalBoard(applyMove(nb, wr1, wc1, wr2, wc2, nc).nb);
-          if (ev < minR) minR = ev;
-        }
-        worst = minR;
-      } else if (inCheck(nb, 'w')) worst = 99999;
-      if (worst + Math.random() * 0.6 > best) { best = worst; chosen = [r1, c1, r2, c2]; }
+      const val = alphabeta(nb, nc, aiDepth - 1, -Infinity, Infinity, false) + Math.random() * 2;
+      if (val > best) { best = val; chosen = [r1, c1, r2, c2]; }
     }
     doMove(...chosen);
   }
@@ -293,6 +348,7 @@
     if (!moves.length) {
       over = true;
       st.textContent = chk ? `CHECKMATE! ${(turn === 'w' ? 'BLACK' : 'WHITE')} WINS` : 'STALEMATE — DRAW';
+      if (window.ValixisAudio) window.ValixisAudio.play(chk && turn === 'b' ? 'win' : 'lose');
     } else {
       st.textContent = `${turn === 'w' ? 'WHITE' : 'BLACK'} TO MOVE${chk ? ' · CHECK!' : ''}`;
     }
@@ -303,13 +359,18 @@
 
   function render() {
     const el = document.getElementById('board'); el.innerHTML = '';
+    const kingChk = inCheck(board, turn) ? findKing(board, turn) : null;
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const sq = document.createElement('div');
       const isLast = lastMove && ((lastMove[0] === r && lastMove[1] === c) || (lastMove[2] === r && lastMove[3] === c));
+      const isLand = lastMove && lastMove[2] === r && lastMove[3] === c;
       const isHint = legal.some(([mr, mc]) => mr === r && mc === c);
+      const isChkSq = kingChk && kingChk[0] === r && kingChk[1] === c;
       sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark')
         + (sel && sel[0] === r && sel[1] === c ? ' sel' : '')
         + (isLast ? ' last' : '')
+        + (isLand ? ' land' : '')
+        + (isChkSq ? ' check' : '')
         + (isHint ? (board[r][c] ? ' cap' : ' hint') : '');
       const p = board[r][c];
       if (p) {
@@ -337,9 +398,26 @@
     render(); updateStatus();
   };
   document.getElementById('newBtn').onclick = init;
-  document.querySelectorAll('.mode').forEach((b) => {
-    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  document.querySelectorAll('.mode[data-mode]').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode[data-mode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
   });
+  document.querySelectorAll('.mode[data-depth]').forEach((b) => {
+    b.onclick = () => { aiDepth = Number(b.dataset.depth); document.querySelectorAll('.mode[data-depth]').forEach((x) => x.classList.toggle('active', x === b)); };
+  });
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'valixis-chess',
+      title: 'VALIXIS Chess',
+      about: 'Full 8×8 tournament chess with castling, pawn promotion, check detection, and a 3-ply Alpha-Beta AI opponent.',
+      rules: [
+        'White moves first. Tap a piece to see legal moves (green dots) and captures (red rings).',
+        'Includes King-side & Queen-side castling and automatic Queen promotion.',
+        'Switch between Casual (2-ply) and Master (3-ply) AI difficulty anytime.'
+      ],
+      controls: 'Tap a piece then tap a highlighted target square.',
+      tips: 'Control the center 4 squares early, develop knights before bishops, and castle your King to safety.'
+    });
+  }
   init();
 })();
 </script>

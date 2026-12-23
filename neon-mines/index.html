@@ -211,5 +211,7 @@
       window.ValixisTelemetry.init({ gameId: 'neon-mines', gameName: 'Neon Mines' });
     }
   </script>
+<script src="../assets/js/valixis-arcade-shell.js"></script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'neon-mines',title:'Neon Mines',about:'Classic Minesweeper logic puzzle across 9×9, 12×12, and 14×12 grids.',rules:['First tap is always safe and opens a clear zone.','Numbers tell you how many mines touch that tile (all 8 directions).','Flag suspected mines using FLAG mode (mobile) or Right-Click (desktop).'],controls:'Tap a tile to reveal. Toggle FLAG: ON in the top bar to place flags on mobile.',tips:'Start from corners where 1s and 2s give guaranteed safe neighbor reveals.'});</script>
 </body>
 </html>

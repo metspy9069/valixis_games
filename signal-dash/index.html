@@ -82,7 +82,7 @@
   <canvas id="c"></canvas>
   <div class="hud">
     <div class="pill"><a href="../">← ARCADE</a><span>DIST <b id="dist" style="color:#a3ff33">0</b>m</span><span>SCORE <b id="score">0</b></span></div>
-    <div class="pill"><span id="shieldHud" style="color:#00e5ff"></span><span>BEST <b id="bestHud">0</b></span><button id="muteBtn">SFX ON</button></div>
+    <div class="pill"><span id="multHud" style="color:#fbbf24">x1</span><span id="shieldHud" style="color:#00e5ff"></span><span>BEST <b id="bestHud">0</b></span></div>
   </div>
 
   <div class="overlay" id="menu">
@@ -138,15 +138,16 @@
     </div>
   </div>
 
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
   const c = document.getElementById('c');
   const ctx = c.getContext('2d');
   const KEY = 'valixisSignalDashBest';
-  let W = innerWidth, H = innerHeight, groundY = Math.round(H * 0.78);
+  let W = innerWidth, H = innerHeight, groundY = Math.round(H * 0.72);
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight; groundY = Math.round(H * 0.78);
+    W = innerWidth; H = innerHeight; groundY = Math.round(H * 0.72);
     c.width = Math.floor(W * dpr); c.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -178,9 +179,9 @@
     return b;
   }
 
-  let running = false, score = 0, dist = 0, speed = 420, spawnCd = 1.0, orbCd = 1.4, shake = 0;
+  let running = false, score = 0, dist = 0, mult = 1, multTimer = 0, speed = 440, spawnCd = 1.0, orbCd = 1.2, shake = 0, gridScroll = 0;
   let player = { x: Math.min(180, W * 0.22), y: groundY, vy: 0, jumps: 0, shield: false };
-  let obstacles = [], orbs = [], particles = [], buildings = [];
+  let obstacles = [], orbs = [], particles = [], popups = [], trail = [], buildings = [];
   for (let i = 0; i < 18; i++) buildings.push({ x: i * 95, w: 60 + Math.random() * 50, h: 80 + Math.random() * 190 });
 
   function burst(x, y, color, n = 12) {
@@ -193,17 +194,17 @@
   function jump() {
     if (!running) return;
     if (player.jumps < 2) {
-      player.vy = player.jumps === 0 ? -640 : -560;
+      player.vy = player.jumps === 0 ? -650 : -570;
       player.jumps++;
       burst(player.x, player.y + 18, player.jumps === 1 ? '#a3ff33' : '#00e5ff', 8);
-      beep(player.jumps === 1 ? 380 : 560, 0.08, 'triangle', 0.08);
+      if (window.ValixisAudio) window.ValixisAudio.play('jump');
     }
   }
 
   function start() {
-    running = true; score = 0; dist = 0; speed = 420; spawnCd = 1.0; orbCd = 1.2; shake = 0;
+    running = true; score = 0; dist = 0; mult = 1; multTimer = 0; speed = 440; spawnCd = 0.9; orbCd = 1.1; shake = 0;
     player = { x: Math.min(180, W * 0.22), y: groundY, vy: 0, jumps: 0, shield: false };
-    obstacles = []; orbs = []; particles = [];
+    obstacles = []; orbs = []; particles = []; popups = []; trail = [];
     document.getElementById('menu').classList.add('hidden');
     document.getElementById('over').classList.add('hidden');
     syncHud();
@@ -219,46 +220,57 @@
     document.getElementById('finalBest').textContent = b.score;
     document.getElementById('bestHud').textContent = b.score;
     document.getElementById('over').classList.remove('hidden');
+    if (window.ValixisAudio) window.ValixisAudio.play('hit');
     if (window.gtag) gtag('event', 'dash_end', { score: sInt, dist: dInt });
   }
 
   function syncHud() {
     document.getElementById('dist').textContent = Math.floor(dist);
     document.getElementById('score').textContent = Math.floor(score);
-    document.getElementById('shieldHud').textContent = player.shield ? 'SHIELD ON' : '';
+    document.getElementById('multHud').textContent = 'x' + mult;
+    document.getElementById('shieldHud').textContent = player.shield ? 'SHIELD' : '';
   }
 
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.033, (now - last) / 1000); last = now;
     if (running) {
-      speed = Math.min(920, speed + 14 * dt);
-      dist += (speed * dt) / 28;
-      score += (speed * dt) / 14;
+      speed = Math.min(960, speed + 15 * dt);
+      gridScroll = (gridScroll + speed * dt) % 48;
+      const dDist = (speed * dt) / 28;
+      dist += dDist;
+      score += dDist * 10 * mult;
+      if (multTimer > 0) { multTimer -= dt; if (multTimer <= 0) mult = 1; }
 
-      player.vy += 1750 * dt;
+      player.vy += 1780 * dt;
       player.y += player.vy * dt;
       if (player.y >= groundY) { player.y = groundY; player.vy = 0; player.jumps = 0; }
+      trail.push({ x: player.x, y: player.y - 18, life: 0.22 });
+      for (let i = trail.length - 1; i >= 0; i--) {
+        trail[i].x -= speed * dt; trail[i].life -= dt;
+        if (trail[i].life <= 0) trail.splice(i, 1);
+      }
 
       spawnCd -= dt;
       if (spawnCd <= 0) {
         const tall = Math.random() < 0.35;
-        const flying = Math.random() < 0.25 && dist > 30;
+        const flying = Math.random() < 0.28 && dist > 25;
         obstacles.push({
           x: W + 40,
           y: flying ? groundY - 78 - Math.random() * 55 : groundY - (tall ? 58 : 36),
-          w: 28 + Math.random() * 20,
-          h: flying ? 26 : (tall ? 58 : 36),
-          color: flying ? '#c084fc' : '#ff3b6b'
+          w: flying ? 36 : (26 + Math.random() * 18),
+          h: flying ? 22 : (tall ? 58 : 36),
+          kind: flying ? 'drone' : (tall ? 'gate' : 'spike'),
+          color: flying ? '#c084fc' : (tall ? '#fb7185' : '#ff3b6b')
         });
-        spawnCd = Math.max(0.55, 1.35 - speed / 1200) + Math.random() * 0.45;
+        spawnCd = Math.max(0.55, 1.3 - speed / 1200) + Math.random() * 0.42;
       }
 
       orbCd -= dt;
       if (orbCd <= 0) {
-        const shield = !player.shield && Math.random() < 0.22;
-        orbs.push({ x: W + 40, y: groundY - 40 - Math.random() * 110, shield });
-        orbCd = 1.1 + Math.random() * 1.1;
+        const shield = !player.shield && Math.random() < 0.2;
+        orbs.push({ x: W + 40, y: groundY - 40 - Math.random() * 110, shield, phase: Math.random() * 6 });
+        orbCd = 1.0 + Math.random() * 1.0;
       }
 
       for (const b of buildings) {
@@ -267,13 +279,25 @@
       }
 
       for (let i = orbs.length - 1; i >= 0; i--) {
-        const o = orbs[i]; o.x -= speed * dt;
+        const o = orbs[i]; o.x -= speed * dt; o.phase += dt * 5;
         if (o.x < -30) { orbs.splice(i, 1); continue; }
-        if (Math.hypot(o.x - player.x, o.y - (player.y - 16)) < 30) {
-          if (o.shield) { player.shield = true; burst(o.x, o.y, '#00e5ff', 14); beep(720, 0.14, 'sine', 0.1); }
-          else { score += 120; burst(o.x, o.y, '#a3ff33', 10); beep(620, 0.08, 'triangle', 0.08); }
+        if (Math.hypot(o.x - player.x, o.y - (player.y - 16)) < 32) {
+          if (o.shield) {
+            player.shield = true; burst(o.x, o.y, '#00e5ff', 14);
+            popups.push({ x: o.x, y: o.y, txt: 'SHIELD!', color: '#00e5ff', life: 0.7 });
+          } else {
+            mult = Math.min(4, mult + 1); multTimer = 5.0;
+            const pts = 50 * mult; score += pts;
+            burst(o.x, o.y, '#a3ff33', 10);
+            popups.push({ x: o.x, y: o.y, txt: `+${pts} (x${mult})`, color: '#a3ff33', life: 0.7 });
+          }
+          if (window.ValixisAudio) window.ValixisAudio.play('collect');
           orbs.splice(i, 1);
         }
+      }
+      for (let i = popups.length - 1; i >= 0; i--) {
+        popups[i].y -= 45 * dt; popups[i].life -= dt;
+        if (popups[i].life <= 0) popups.splice(i, 1);
       }
 
       for (let i = obstacles.length - 1; i >= 0; i--) {
@@ -308,8 +332,10 @@
     ctx.fillStyle = '#110c26';
     for (const b of buildings) ctx.fillRect(b.x, groundY - b.h, b.w, b.h);
 
-    // Neon floor
+    // Neon floor with scrolling grid
     ctx.fillStyle = '#0e0a22'; ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.strokeStyle = 'rgba(163, 255, 51, 0.15)'; ctx.lineWidth = 1;
+    for (let gx = -gridScroll; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, groundY); ctx.lineTo(gx - 28, H); ctx.stroke(); }
     ctx.strokeStyle = '#a3ff33'; ctx.lineWidth = 2; ctx.shadowColor = '#a3ff33'; ctx.shadowBlur = 12;
     ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(W, groundY); ctx.stroke();
     ctx.shadowBlur = 0;
@@ -317,26 +343,50 @@
     // Obstacles
     for (const ob of obstacles) {
       ctx.fillStyle = ob.color; ctx.shadowColor = ob.color; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 5); ctx.fill();
+      if (ob.kind === 'spike') {
+        ctx.beginPath(); ctx.moveTo(ob.x, ob.y + ob.h); ctx.lineTo(ob.x + ob.w / 2, ob.y); ctx.lineTo(ob.x + ob.w, ob.y + ob.h); ctx.closePath(); ctx.fill();
+      } else if (ob.kind === 'drone') {
+        ctx.beginPath(); ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 8); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ob.x + 10, ob.y + ob.h / 2, 4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 5); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(ob.x + ob.w * 0.35, ob.y + 4, ob.w * 0.3, ob.h - 8);
+      }
     }
     ctx.shadowBlur = 0;
 
-    // Orbs
+    // Orbs (diamonds for energy, spheres for shield)
     for (const o of orbs) {
       ctx.fillStyle = o.shield ? '#00e5ff' : '#a3ff33';
       ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 14;
-      ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, Math.PI * 2); ctx.fill();
+      if (o.shield) {
+        ctx.beginPath(); ctx.arc(o.x, o.y, 11, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.phase);
+        ctx.fillRect(-8, -8, 16, 16); ctx.restore();
+      }
     }
     ctx.shadowBlur = 0;
 
-    // Player runner
+    // Runner trail & character
+    for (const tr of trail) {
+      ctx.globalAlpha = tr.life * 1.6; ctx.fillStyle = player.shield ? '#00e5ff' : '#a3ff33';
+      ctx.beginPath(); ctx.roundRect(tr.x - 10, tr.y - 12, 20, 24, 5); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#fff'; ctx.shadowColor = player.shield ? '#00e5ff' : '#a3ff33'; ctx.shadowBlur = 16;
     ctx.beginPath(); ctx.roundRect(player.x - 14, player.y - 36, 28, 36, 7); ctx.fill();
+    ctx.fillStyle = '#070512'; ctx.fillRect(player.x + 2, player.y - 29, 8, 6);
     if (player.shield) {
       ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(player.x, player.y - 18, 28, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.shadowBlur = 0;
+    for (const pp of popups) {
+      ctx.globalAlpha = Math.max(0, pp.life * 1.4); ctx.fillStyle = pp.color;
+      ctx.font = 'bold 13px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(pp.txt, pp.x, pp.y);
+    }
 
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.color;
@@ -350,12 +400,27 @@
   document.addEventListener('pointerdown', (e) => { if (running && !e.target.closest('.hud, .overlay')) jump(); });
   document.getElementById('playBtn').onclick = start;
   document.getElementById('retryBtn').onclick = start;
-  document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
   document.getElementById('shareBtn').onclick = async () => {
     const txt = `I ran ${Math.floor(dist)}m (${Math.floor(score)} pts) in Signal Dash on VALIXIS Games! https://games.valixis.tech/signal-dash/`;
     try { if (navigator.share) { await navigator.share({ title: 'Signal Dash', text: txt, url: 'https://games.valixis.tech/signal-dash/' }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; setTimeout(() => { document.getElementById('shareBtn').textContent = 'SHARE SCORE'; }, 1600); } catch (e) {}
   };
+
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'signal-dash',
+      title: 'Signal Dash',
+      fullscreen: true,
+      about: 'High-speed cyberpunk endless runner. Jump and double-jump past spikes, laser gates, and hovering drones!',
+      rules: [
+        'Score increases with distance (10 pts/m) and Energy Diamonds (+50 × multiplier).',
+        'Collect Energy Diamonds to stack your score multiplier up to x4.',
+        'Grab cyan Shield Orbs to survive one collision.'
+      ],
+      controls: 'Mobile: Tap anywhere to Jump / Double-Jump. Desktop: SPACE, UP Arrow, or Click.',
+      tips: 'Save your second mid-air jump for tall laser gates and floating drones!'
+    });
+  }
 
   const b = loadBest();
   document.getElementById('bestVal').textContent = b.score;

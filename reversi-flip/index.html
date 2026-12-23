@@ -58,10 +58,20 @@
     .board { aspect-ratio: 1 / 1; width: 100%; max-width: 500px; margin: 0 auto; background: #0f3d2e; border: 3px solid #1e6b52; border-radius: 12px; padding: 6px; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: 3px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
     .cell { background: #14533e; border-radius: 4px; display: grid; place-items: center; cursor: pointer; position: relative; }
     .cell:hover { background: #19664d; }
-    .disc { width: 82%; height: 82%; border-radius: 50%; transition: transform .2s; box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
+    .disc { width: 82%; height: 82%; border-radius: 50%; transition: transform .25s ease; box-shadow: 0 3px 8px rgba(0,0,0,0.45); }
     .disc.b { background: radial-gradient(circle at 35% 30%, #475569, #0f172a); border: 1px solid #64748b; }
     .disc.w { background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1); border: 1px solid #fff; }
-    .dot { width: 24%; height: 24%; border-radius: 50%; background: rgba(251, 191, 36, 0.72); }
+    .disc.flipped { animation: discFlip .34s ease; }
+    @keyframes discFlip { 0% { transform: scale(1) rotateY(0deg); } 50% { transform: scale(1.12) rotateY(90deg); } 100% { transform: scale(1) rotateY(0deg); } }
+    .dot { width: 26%; height: 26%; border-radius: 50%; background: rgba(251, 191, 36, 0.78); animation: dotPulse 1.4s infinite ease-in-out; }
+    @keyframes dotPulse { 0%, 100% { transform: scale(0.85); opacity: 0.65; } 50% { transform: scale(1.12); opacity: 1; } }
+    .modal-bg { position: fixed; inset: 0; background: rgba(4,12,9,0.85); backdrop-filter: blur(8px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.hidden { display: none; }
+    .modal-card { width: min(430px, 94vw); background: #0a1f18; border: 1px solid rgba(52,211,153,0.45); border-radius: 18px; padding: 22px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.7); }
+    .modal-card h2 { font-size: 26px; color: #34d399; margin-bottom: 6px; }
+    .modal-card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 12px; }
+    .rules-box { text-align: left; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; color: #cbd5e1; display: grid; gap: 6px; }
+    .start-btn { cursor: pointer; width: 100%; border: none; border-radius: 10px; padding: 12px 20px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #34d399, #10b981); color: #04140e; }
     .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
     .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     @media (max-width: 600px) {
@@ -96,6 +106,35 @@
     </div>
   </main>
 
+  <div class="modal-bg" id="startModal">
+    <div class="modal-card">
+      <h2>REVERSI FLIP</h2>
+      <p>Outflank your opponent to flip their discs to your color!</p>
+      <div class="rules-box">
+        <div>• Place a disc on any <b>yellow dot</b> to trap opponent discs in a straight line (horizontal, vertical, or diagonal).</div>
+        <div>• Every trapped enemy disc flips to your color!</div>
+        <div>• <b>Corners</b> cannot be flipped — control them to win.</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+        <button class="mode active" data-start-mode="ai" style="padding:11px;">VS SMART AI</button>
+        <button class="mode" data-start-mode="pvp" style="padding:11px;">2P LOCAL</button>
+      </div>
+      <button class="start-btn" id="startMatchBtn">START MATCH</button>
+    </div>
+  </div>
+
+  <div class="modal-bg hidden" id="endModal">
+    <div class="modal-card">
+      <h2 id="endTitle">MATCH COMPLETE</h2>
+      <p id="endSub">Final disc count</p>
+      <div style="display:flex;justify-content:center;gap:20px;font:900 22px/1 ui-monospace,monospace;margin-bottom:16px;">
+        <span>⚫ <b id="endB">0</b></span>
+        <span>⚪ <b id="endW">0</b></span>
+      </div>
+      <button class="start-btn" id="againBtn">PLAY AGAIN</button>
+    </div>
+  </div>
+
 
   <!-- Policy-Compliant Responsive Game Ad Banner -->
   <div class="valixis-game-ad-slot" style="margin: 18px auto 24px; max-width: 760px; width: calc(100% - 28px); min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; background: rgba(10, 16, 28, 0.65); padding: 8px 12px;" aria-label="Advertisement">
@@ -108,6 +147,7 @@
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
   const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
@@ -121,7 +161,7 @@
     -20,-40,-5,-5,-5,-5,-40,-20,
     120,-20,20,5,5,20,-20,120,
   ];
-  let board, turn, mode = 'ai', hist = [], over = false;
+  let board, turn, mode = 'ai', hist = [], over = false, flippedSet = new Set();
   const clone = (b) => b.map((r) => r.slice());
   const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 
@@ -148,7 +188,8 @@
   function init() {
     board = Array.from({ length: 8 }, () => Array(8).fill(0));
     board[3][3] = 2; board[3][4] = 1; board[4][3] = 1; board[4][4] = 2;
-    turn = 1; hist = []; over = false;
+    turn = 1; hist = []; over = false; flippedSet.clear();
+    document.getElementById('endModal').classList.add('hidden');
     render();
     if (window.gtag) gtag('event', 'reversi_start', { mode });
   }
@@ -158,7 +199,9 @@
     if (!f.length || over) return;
     hist.push({ board: clone(board), turn });
     board[r][c] = turn;
+    flippedSet = new Set([`${r},${c}`, ...f.map(([fr, fc]) => `${fr},${fc}`)]);
     for (const [fr, fc] of f) board[fr][fc] = turn;
+    if (window.ValixisAudio) window.ValixisAudio.play('flip');
     turn = turn === 1 ? 2 : 1;
     if (!validMoves(board, turn).length) {
       const other = turn === 1 ? 2 : 1;
@@ -166,7 +209,19 @@
       else over = true;
     }
     render();
-    if (!over && mode === 'ai' && turn === 2) setTimeout(aiMove, 360);
+    if (over) {
+      let cb = 0, cw = 0;
+      board.flat().forEach((v) => { if (v === 1) cb++; if (v === 2) cw++; });
+      document.getElementById('endB').textContent = cb;
+      document.getElementById('endW').textContent = cw;
+      const win = cb > cw ? 'BLACK WINS!' : cw > cb ? 'WHITE WINS!' : 'DRAW MATCH!';
+      document.getElementById('endTitle').textContent = win;
+      document.getElementById('endSub').textContent = cb > cw ? 'Great flanking strategy!' : 'Corner control decides the match!';
+      document.getElementById('endModal').classList.remove('hidden');
+      if (window.ValixisAudio) window.ValixisAudio.play(cb >= cw ? 'win' : 'lose');
+      return;
+    }
+    if (mode === 'ai' && turn === 2) setTimeout(aiMove, 420);
   }
 
   function aiMove() {
@@ -185,7 +240,9 @@
       const v = board[r][c]; if (v === 1) cb++; if (v === 2) cw++;
       const cell = document.createElement('div'); cell.className = 'cell';
       if (v) {
-        const d = document.createElement('div'); d.className = 'disc ' + (v === 1 ? 'b' : 'w'); cell.appendChild(d);
+        const d = document.createElement('div');
+        d.className = 'disc ' + (v === 1 ? 'b' : 'w') + (flippedSet.has(`${r},${c}`) ? ' flipped' : '');
+        cell.appendChild(d);
       } else if (!over && (mode === 'pvp' || turn === 1) && hintSet.has(`${r},${c}`)) {
         const dot = document.createElement('div'); dot.className = 'dot'; cell.appendChild(dot);
       }
@@ -203,12 +260,39 @@
     if (!hist.length) return;
     const steps = mode === 'ai' && hist.length >= 2 ? 2 : 1;
     let s; for (let i = 0; i < steps; i++) s = hist.pop();
-    board = s.board; turn = s.turn; over = false; render();
+    board = s.board; turn = s.turn; over = false; flippedSet.clear(); render();
   };
   document.getElementById('newBtn').onclick = init;
-  document.querySelectorAll('.mode').forEach((b) => {
-    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  document.getElementById('againBtn').onclick = init;
+  document.querySelectorAll('.mode[data-mode]').forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode[data-mode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
   });
+  document.querySelectorAll('[data-start-mode]').forEach((b) => {
+    b.onclick = () => {
+      mode = b.dataset.startMode;
+      document.querySelectorAll('[data-start-mode]').forEach((x) => x.classList.toggle('active', x === b));
+      document.querySelectorAll('.mode[data-mode]').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
+    };
+  });
+  document.getElementById('startMatchBtn').onclick = () => {
+    document.getElementById('startModal').classList.add('hidden');
+    if (window.ValixisAudio) window.ValixisAudio.play('click');
+    init();
+  };
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'reversi-flip',
+      title: 'Reversi Flip',
+      about: 'Classic 8×8 territory strategy board game. Trap opponent discs between yours to flip them!',
+      rules: [
+        'Place a disc on any glowing yellow dot.',
+        'All enemy discs trapped in a straight line between your new disc and another of yours flip to your color.',
+        'The player with the most discs when no moves remain wins.'
+      ],
+      controls: 'Tap any valid yellow-dot square on mobile or desktop.',
+      tips: 'Corners can never be flipped — prioritize capturing corners and avoid squares next to empty corners!'
+    });
+  }
   init();
 })();
 </script>

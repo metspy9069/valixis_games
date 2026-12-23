@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0f0a19">
-  <title>Tile Merge 2048 — Neon Number Puzzle | VALIXIS Games</title>
+  <title>Tile Merger 2048 — Neon Number Puzzle | VALIXIS Games</title>
   <meta name="description" content="Play Tile Merge 2048 free in your browser. Slide and merge glowing tiles with keyboard or swipe controls, undo support, high scores, and zero downloads.">
   <link rel="canonical" href="https://games.valixis.tech/tile-merge/">
   <link rel="icon" href="../favicon-32x32.png">
@@ -56,7 +56,19 @@
     .stat span { display: block; font-size: 9px; color: #94a3b8; letter-spacing: 1.4px; margin-bottom: 4px; }
     .stat b { font-size: 20px; color: #fff; }
     .grid { aspect-ratio: 1 / 1; width: 100%; background: #19102c; border: 2px solid rgba(192,132,252,0.3); border-radius: 14px; padding: 10px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px; touch-action: none; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
-    .tile { border-radius: 10px; display: grid; place-items: center; font: 900 clamp(22px, 6vw, 34px)/1 ui-monospace, monospace; background: rgba(255,255,255,0.05); color: #fff; transition: transform .12s; }
+    .tile { border-radius: 10px; display: grid; place-items: center; font: 900 clamp(22px, 6vw, 34px)/1 ui-monospace, monospace; background: rgba(255,255,255,0.05); color: #fff; transition: transform .14s ease, background .16s ease; }
+    .tile.spawn { animation: tileSpawn .22s cubic-bezier(.22,1,.36,1); }
+    .tile.merged { animation: tileMerge .26s cubic-bezier(.22,1,.36,1); }
+    @keyframes tileSpawn { 0% { transform: scale(0.35); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes tileMerge { 0% { transform: scale(0.85); } 50% { transform: scale(1.16); filter: brightness(1.25); } 100% { transform: scale(1); } }
+    .end-overlay { position: fixed; inset: 0; background: rgba(7,4,14,0.84); backdrop-filter: blur(8px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .end-overlay.hidden { display: none; }
+    .end-card { width: min(400px, 94vw); background: #140d24; border: 1px solid rgba(192,132,252,0.45); border-radius: 18px; padding: 24px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.7); }
+    .end-card h2 { font-size: 28px; background: linear-gradient(90deg, #c084fc, #38bdf8, #4ade80); -webkit-background-clip: text; color: transparent; margin-bottom: 6px; }
+    .end-card p { font-size: 13px; color: #94a3b8; margin-bottom: 14px; }
+    .end-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .end-btn { cursor: pointer; border: none; border-radius: 10px; padding: 11px 20px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.2px; background: linear-gradient(90deg, #c084fc, #38bdf8); color: #070412; }
+    .end-btn.ghost { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16); }
     .t-2 { background: #261b47; color: #e2e8f0; }
     .t-4 { background: #31235c; color: #f8fafc; }
     .t-8 { background: #0284c7; color: #fff; }
@@ -86,11 +98,11 @@
 </head>
 <body>
   <div class="topbar">
-    <div class="brand"><a href="../">← ARCADE</a><span>TILE MERGE 2048</span></div>
+    <div class="brand"><a href="../">← ARCADE</a><span>TILE MERGER 2048</span></div>
     <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">NEW</button><button class="chip" id="shareBtn">SHARE</button></div>
   </div>
   <main>
-    <h1>TILE MERGE</h1>
+    <h1>TILE MERGER</h1>
     <div class="stats">
       <div class="stat"><span>SCORE</span><b id="score">0</b></div>
       <div class="stat"><span>BEST</span><b id="best">0</b></div>
@@ -106,6 +118,23 @@
     </div>
   </main>
 
+  <div class="end-overlay hidden" id="endModal">
+    <div class="end-card">
+      <h2 id="endTitle">GAME OVER</h2>
+      <p id="endSub">No more merges available!</p>
+      <div class="stats" style="margin-bottom:16px;">
+        <div class="stat"><span>SCORE</span><b id="endScore">0</b></div>
+        <div class="stat"><span>BEST</span><b id="endBest">0</b></div>
+        <div class="stat"><span>MAX TILE</span><b id="endMax">0</b></div>
+      </div>
+      <div class="end-btns">
+        <button class="end-btn hidden" id="keepBtn">KEEP GOING</button>
+        <button class="end-btn" id="againBtn">PLAY AGAIN</button>
+        <button class="end-btn ghost" id="endShareBtn">SHARE</button>
+      </div>
+    </div>
+  </div>
+
 
   <!-- Policy-Compliant Responsive Game Ad Banner -->
   <div class="valixis-game-ad-slot" style="margin: 18px auto 24px; max-width: 760px; width: calc(100% - 28px); min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; background: rgba(10, 16, 28, 0.65); padding: 8px 12px;" aria-label="Advertisement">
@@ -118,10 +147,11 @@
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
   const KEY = 'valixisTileMergeBest';
-  let board, score, best = 0, prev = null, sx = 0, sy = 0;
+  let board, score, best = 0, prev = null, sx = 0, sy = 0, won2048 = false, spawnPos = null, mergedSet = new Set();
   try { best = Number(localStorage.getItem(KEY) || '0') || 0; } catch (e) {}
 
   function spawn() {
@@ -130,11 +160,25 @@
     if (!empty.length) return;
     const [r, c] = empty[Math.floor(Math.random() * empty.length)];
     board[r][c] = Math.random() < 0.9 ? 2 : 4;
+    spawnPos = `${r},${c}`;
+  }
+
+  function showEnd(isWin) {
+    const mx = Math.max(...board.flat());
+    document.getElementById('endTitle').textContent = isWin ? '2048 REACHED!' : 'GAME OVER';
+    document.getElementById('endSub').textContent = isWin ? 'You forged the 2048 neon tile! Keep pushing for 4096 or start fresh.' : 'No more merges available on the board.';
+    document.getElementById('endScore').textContent = score;
+    document.getElementById('endBest').textContent = best;
+    document.getElementById('endMax').textContent = mx;
+    document.getElementById('keepBtn').classList.toggle('hidden', !isWin);
+    document.getElementById('endModal').classList.remove('hidden');
+    if (window.ValixisAudio) window.ValixisAudio.play(isWin ? 'win' : 'lose');
   }
 
   function init() {
     board = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
-    score = 0; prev = null;
+    score = 0; prev = null; won2048 = false; spawnPos = null; mergedSet.clear();
+    document.getElementById('endModal').classList.add('hidden');
     spawn(); spawn(); render();
     document.getElementById('hint').textContent = 'Use Arrow Keys, WASD, or swipe to merge matching tiles!';
     if (window.gtag) gtag('event', 'tilemerge_start');
@@ -142,29 +186,57 @@
 
   function slide(row) {
     const arr = row.filter((v) => v !== 0);
+    const mergedIndices = [];
     for (let i = 0; i < arr.length - 1; i++) {
-      if (arr[i] === arr[i + 1]) { arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1); }
+      if (arr[i] === arr[i + 1]) {
+        arr[i] *= 2; score += arr[i]; arr.splice(i + 1, 1);
+        mergedIndices.push(i);
+      }
     }
     while (arr.length < 4) arr.push(0);
-    return arr;
+    return { arr, mergedIndices };
   }
 
   function move(dir) {
     const snap = JSON.stringify(board), prevScore = score;
-    if (dir === 'left') board = board.map(slide);
-    else if (dir === 'right') board = board.map((r) => slide(r.slice().reverse()).reverse());
-    else if (dir === 'up' || dir === 'down') {
+    mergedSet.clear();
+    let anyMerge = false;
+    if (dir === 'left') {
+      board = board.map((r, ri) => {
+        const res = slide(r);
+        res.mergedIndices.forEach((ci) => { mergedSet.add(`${ri},${ci}`); anyMerge = true; });
+        return res.arr;
+      });
+    } else if (dir === 'right') {
+      board = board.map((r, ri) => {
+        const res = slide(r.slice().reverse());
+        res.mergedIndices.forEach((ci) => { mergedSet.add(`${ri},${3 - ci}`); anyMerge = true; });
+        return res.arr.reverse();
+      });
+    } else if (dir === 'up' || dir === 'down') {
       for (let c = 0; c < 4; c++) {
         let col = [board[0][c], board[1][c], board[2][c], board[3][c]];
-        col = dir === 'up' ? slide(col) : slide(col.reverse()).reverse();
-        for (let r = 0; r < 4; r++) board[r][c] = col[r];
+        if (dir === 'down') col.reverse();
+        const res = slide(col);
+        res.mergedIndices.forEach((idx) => {
+          const rr = dir === 'up' ? idx : 3 - idx;
+          mergedSet.add(`${rr},${c}`); anyMerge = true;
+        });
+        const out = dir === 'up' ? res.arr : res.arr.reverse();
+        for (let r = 0; r < 4; r++) board[r][c] = out[r];
       }
     }
     if (JSON.stringify(board) === snap) return;
     prev = { board: JSON.parse(snap), score: prevScore };
     if (score > best) { best = score; try { localStorage.setItem(KEY, String(best)); } catch (e) {} }
+    if (window.ValixisAudio) window.ValixisAudio.play(anyMerge ? 'merge' : 'move');
     spawn(); render();
-    if (!canMove()) document.getElementById('hint').textContent = 'No moves left! Tap NEW to play again.';
+    const mx = Math.max(...board.flat());
+    if (!won2048 && mx >= 2048) { won2048 = true; showEnd(true); return; }
+    if (!canMove()) {
+      document.getElementById('hint').textContent = 'No moves left!';
+      setTimeout(() => showEnd(false), 320);
+    }
   }
 
   function canMove() {
@@ -185,8 +257,9 @@
     for (let r = 0; r < 4; r++) {
       for (let c = 0; c < 4; c++) {
         const v = board[r][c]; if (v > mx) mx = v;
+        const k = `${r},${c}`;
         const d = document.createElement('div');
-        d.className = 'tile' + (v ? ` t-${Math.min(2048, v)}` : '');
+        d.className = 'tile' + (v ? ` t-${Math.min(2048, v)}` : '') + (spawnPos === k ? ' spawn' : '') + (mergedSet.has(k) ? ' merged' : '');
         d.textContent = v || '';
         g.appendChild(d);
       }
@@ -207,13 +280,31 @@
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
     move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
   });
-  document.getElementById('undoBtn').onclick = () => { if (!prev) return; board = prev.board; score = prev.score; prev = null; render(); };
+  document.getElementById('undoBtn').onclick = () => { if (!prev) return; board = prev.board; score = prev.score; prev = null; spawnPos = null; mergedSet.clear(); render(); };
   document.getElementById('newBtn').onclick = init;
-  document.getElementById('shareBtn').onclick = async () => {
-    const txt = `I scored ${score} in Tile Merge 2048 on VALIXIS Games! https://games.valixis.tech/tile-merge/`;
-    try { if (navigator.share) { await navigator.share({ title: 'Tile Merge 2048', text: txt, url: 'https://games.valixis.tech/tile-merge/' }); return; } } catch (e) {}
+  document.getElementById('againBtn').onclick = init;
+  document.getElementById('keepBtn').onclick = () => document.getElementById('endModal').classList.add('hidden');
+  const shareFn = async () => {
+    const txt = `I scored ${score} in Tile Merger 2048 on VALIXIS Games! https://games.valixis.tech/tile-merge/`;
+    try { if (navigator.share) { await navigator.share({ title: 'Tile Merger 2048', text: txt, url: 'https://games.valixis.tech/tile-merge/' }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; } catch (e) {}
   };
+  document.getElementById('shareBtn').onclick = shareFn;
+  document.getElementById('endShareBtn').onclick = shareFn;
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'tile-merge',
+      title: 'Tile Merger 2048',
+      about: 'Slide glowing number tiles across the 4×4 grid to combine matching powers of 2 until you forge 2048 and beyond.',
+      rules: [
+        'Every swipe or arrow press slides all tiles in that direction.',
+        'Two matching tiles that collide merge into their sum (2+2=4, 4+4=8...).',
+        'A new tile (2 or 4) spawns after every valid move. Reach 2048 to win!'
+      ],
+      controls: 'Mobile: Swipe anywhere on the board. Desktop: Arrow keys or WASD.',
+      tips: 'Keep your highest-value tile anchored in one corner and build chains toward it.'
+    });
+  }
   init();
 })();
 </script>

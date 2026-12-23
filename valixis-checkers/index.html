@@ -55,15 +55,26 @@
     .pill { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
     .mode { cursor: pointer; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: #cbd5e1; font: 700 11px/1 ui-monospace, monospace; }
     .mode.active { border-color: #fb923c; color: #fb923c; background: rgba(251,146,60,0.12); }
-    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 500px; margin: 0 auto; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 3px solid #7c4a2d; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
-    .sq { display: grid; place-items: center; cursor: pointer; position: relative; }
-    .sq.light { background: #e7d3b3; }
-    .sq.dark { background: #5a3825; }
+    .board { aspect-ratio: 1 / 1; width: 100%; max-width: 500px; margin: 0 auto; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 4px solid #6b3f23; border-radius: 12px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+    .sq { display: grid; place-items: center; cursor: pointer; position: relative; transition: background .15s; }
+    .sq.light { background: #e6d5b8; }
+    .sq.dark { background: #2d4739; }
+    .sq.last { background: #3b5f4b !important; }
     .sq.sel { box-shadow: inset 0 0 0 4px #fbbf24; }
-    .sq.hint::after { content: ''; width: 28%; height: 28%; border-radius: 50%; background: rgba(74,222,128,0.85); }
-    .piece { width: 78%; height: 78%; border-radius: 50%; display: grid; place-items: center; font-size: clamp(14px, 3vw, 22px); font-weight: 900; box-shadow: 0 4px 10px rgba(0,0,0,0.55); border: 3px solid rgba(255,255,255,0.35); }
+    .sq.hint::after { content: ''; width: 30%; height: 30%; border-radius: 50%; background: rgba(74,222,128,0.88); box-shadow: 0 0 10px rgba(74,222,128,0.8); }
+    .sq.cap::after { content: ''; width: 38%; height: 38%; border-radius: 50%; background: rgba(251,191,36,0.95); box-shadow: 0 0 14px #fbbf24; }
+    .piece { width: 80%; height: 80%; border-radius: 50%; display: grid; place-items: center; font-size: clamp(14px, 3vw, 22px); font-weight: 900; box-shadow: inset 0 3px 6px rgba(255,255,255,0.35), 0 5px 12px rgba(0,0,0,0.65); border: 3px solid rgba(255,255,255,0.38); transition: transform .16s ease; }
+    .piece.land { animation: chkLand .22s cubic-bezier(.22,1,.36,1); }
+    @keyframes chkLand { 0% { transform: scale(1.22); } 100% { transform: scale(1); } }
     .piece.r { background: radial-gradient(circle at 35% 30%, #fb7185, #be123c); color: #fde047; }
-    .piece.b { background: radial-gradient(circle at 35% 30%, #475569, #0f172a); color: #fbbf24; }
+    .piece.b { background: radial-gradient(circle at 35% 30%, #64748b, #0f172a); color: #fbbf24; }
+    .piece.king { border-color: #fbbf24; box-shadow: inset 0 0 0 2px rgba(251,191,36,0.65), 0 5px 14px rgba(0,0,0,0.75); }
+    .end-overlay { position: fixed; inset: 0; background: rgba(8,6,4,0.84); backdrop-filter: blur(8px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .end-overlay.hidden { display: none; }
+    .end-card { width: min(390px, 94vw); background: #18100c; border: 1px solid rgba(251,146,60,0.45); border-radius: 18px; padding: 24px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.7); }
+    .end-card h2 { font-size: 28px; color: #fb923c; margin-bottom: 6px; }
+    .end-card p { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; }
+    .end-btn { cursor: pointer; border: none; border-radius: 10px; padding: 12px 24px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #fb923c, #f59e0b); color: #100b08; }
     .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
     .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     @media (max-width: 600px) {
@@ -82,10 +93,11 @@
     <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">NEW GAME</button></div>
   </div>
   <main>
-    <h1>CHECKERS</h1>
+    <h1>CHECKERS PRO</h1>
     <div class="bar">
       <span class="pill" id="status">RED TO MOVE</span>
-      <button class="mode active" data-mode="ai">VS AI</button>
+      <span class="pill">🔴 <b id="cr">12</b> &nbsp; ⚫ <b id="cb">12</b></span>
+      <button class="mode active" data-mode="ai">VS PRO AI</button>
       <button class="mode" data-mode="pvp">2P LOCAL</button>
     </div>
     <div class="board" id="board"></div>
@@ -96,6 +108,14 @@
       <a href="../dead-signal/">DEAD SIGNAL</a>
     </div>
   </main>
+
+  <div class="end-overlay hidden" id="endModal">
+    <div class="end-card">
+      <h2 id="endTitle">VICTORY!</h2>
+      <p id="endSub">Match complete!</p>
+      <button class="end-btn" id="againBtn">PLAY AGAIN</button>
+    </div>
+  </div>
 
 
   <!-- Policy-Compliant Responsive Game Ad Banner -->
@@ -109,10 +129,11 @@
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
 
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
   // 0 empty, 1 red, 2 red king, 3 black, 4 black king
-  let b, turn, sel, moves, mode = 'ai', hist = [], over = false;
+  let b, turn, sel, moves, mode = 'ai', hist = [], over = false, lastDest = null;
   const side = (v) => v === 0 ? 0 : (v <= 2 ? 1 : 2);
   const isKing = (v) => v === 2 || v === 4;
   const inB = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -122,7 +143,8 @@
     b = Array.from({ length: 8 }, () => Array(8).fill(0));
     for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = 3;
     for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) b[r][c] = 1;
-    turn = 1; sel = null; moves = []; hist = []; over = false;
+    turn = 1; sel = null; moves = []; hist = []; over = false; lastDest = null;
+    document.getElementById('endModal').classList.add('hidden');
     render();
     if (window.gtag) gtag('event', 'checkers_start', { mode });
   }
@@ -153,49 +175,117 @@
     return caps.length ? caps : all;
   }
 
+  function applySim(board, m) {
+    const nb = clone(board);
+    let v = nb[m.r1][m.c1]; nb[m.r1][m.c1] = 0;
+    if (m.cap) nb[m.cap[0]][m.cap[1]] = 0;
+    if (v === 1 && m.r2 === 0) v = 2;
+    if (v === 3 && m.r2 === 7) v = 4;
+    nb[m.r2][m.c2] = v;
+    return nb;
+  }
+
+  function evalCheckers(board) {
+    let sc = 0;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const v = board[r][c]; if (!v) continue;
+      const edge = (c === 0 || c === 7) ? 0.4 : 0;
+      if (v === 1) sc -= 10 + (7 - r) * 0.4 + edge;
+      else if (v === 2) sc -= 18 + edge;
+      else if (v === 3) sc += 10 + r * 0.4 + edge;
+      else if (v === 4) sc += 18 + edge;
+    }
+    return sc;
+  }
+
+  function alphabeta(board, depth, alpha, beta, maxing) {
+    const s = maxing ? 2 : 1;
+    const ms = allMoves(board, s);
+    if (!ms.length) return maxing ? -9999 - depth : 9999 + depth;
+    if (depth === 0) return evalCheckers(board);
+    if (maxing) {
+      let best = -Infinity;
+      for (const m of ms) {
+        const val = alphabeta(applySim(board, m), depth - 1, alpha, beta, false);
+        if (val > best) best = val;
+        if (val > alpha) alpha = val;
+        if (beta <= alpha) break;
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (const m of ms) {
+        const val = alphabeta(applySim(board, m), depth - 1, alpha, beta, true);
+        if (val < best) best = val;
+        if (val < beta) beta = val;
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+  }
+
   function execMove(m) {
     hist.push({ b: clone(b), turn });
     let v = b[m.r1][m.c1];
     b[m.r1][m.c1] = 0;
     if (m.cap) b[m.cap[0]][m.cap[1]] = 0;
+    const promoted = (v === 1 && m.r2 === 0) || (v === 3 && m.r2 === 7);
     if (v === 1 && m.r2 === 0) v = 2;
     if (v === 3 && m.r2 === 7) v = 4;
     b[m.r2][m.c2] = v;
+    lastDest = [m.r2, m.c2];
+    if (window.ValixisAudio) window.ValixisAudio.play(m.cap ? 'capture' : promoted ? 'merge' : 'move');
 
-    if (m.cap) {
+    if (m.cap && !promoted) {
       const moreJumps = pieceMoves(b, m.r2, m.c2).filter((x) => x.cap);
       if (moreJumps.length) {
         sel = [m.r2, m.c2]; moves = moreJumps; render();
-        if (mode === 'ai' && turn === 2) setTimeout(() => execMove(moreJumps[0]), 320);
+        if (mode === 'ai' && turn === 2) setTimeout(() => execMove(moreJumps[0]), 360);
         return;
       }
     }
     turn = turn === 1 ? 2 : 1; sel = null; moves = [];
-    if (!allMoves(b, turn).length) over = true;
+    if (!allMoves(b, turn).length) {
+      over = true;
+      const winner = turn === 1 ? 'BLACK' : 'RED';
+      document.getElementById('endTitle').textContent = `${winner} WINS!`;
+      document.getElementById('endSub').textContent = winner === 'RED' ? 'Superior diagonal tactics!' : 'The Pro AI outmaneuvered you!';
+      document.getElementById('endModal').classList.remove('hidden');
+      if (window.ValixisAudio) window.ValixisAudio.play(winner === 'RED' || mode === 'pvp' ? 'win' : 'lose');
+    }
     render();
-    if (!over && mode === 'ai' && turn === 2) setTimeout(aiMove, 360);
+    if (!over && mode === 'ai' && turn === 2) setTimeout(aiMove, 380);
   }
 
   function aiMove() {
     const list = allMoves(b, 2);
     if (!list.length) { over = true; render(); return; }
-    list.sort((a, c) => (c.cap ? 10 : 0) + (c.r2 - a.r2) * 0.2 + (Math.random() - 0.5));
-    execMove(list[0]);
+    let best = -Infinity, chosen = list[0];
+    for (const m of list) {
+      const val = alphabeta(applySim(b, m), 3, -Infinity, Infinity, false) + Math.random() * 0.25;
+      if (val > best) { best = val; chosen = m; }
+    }
+    execMove(chosen);
   }
 
   function render() {
     const el = document.getElementById('board'); el.innerHTML = '';
     const legal = allMoves(b, turn);
-    const hintSet = new Set(moves.map((m) => `${m.r2},${m.c2}`));
+    const hintMap = new Map(moves.map((m) => [`${m.r2},${m.c2}`, m]));
+    let cr = 0, cb = 0;
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const v = b[r][c];
+      if (side(v) === 1) cr++; else if (side(v) === 2) cb++;
+      const mHint = hintMap.get(`${r},${c}`);
+      const isLand = lastDest && lastDest[0] === r && lastDest[1] === c;
       const sq = document.createElement('div');
       sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark')
+        + (isLand ? ' last' : '')
         + (sel && sel[0] === r && sel[1] === c ? ' sel' : '')
-        + (hintSet.has(`${r},${c}`) ? ' hint' : '');
-      const v = b[r][c];
+        + (mHint ? (mHint.cap ? ' cap' : ' hint') : '');
       if (v) {
         const p = document.createElement('div');
-        p.className = 'piece ' + (side(v) === 1 ? 'r' : 'b');
+        p.className = 'piece ' + (side(v) === 1 ? 'r' : 'b') + (isKing(v) ? ' king' : '') + (isLand ? ' land' : '');
         p.textContent = isKing(v) ? '♛' : '';
         sq.appendChild(p);
       }
@@ -211,6 +301,8 @@
       };
       el.appendChild(sq);
     }
+    document.getElementById('cr').textContent = cr;
+    document.getElementById('cb').textContent = cb;
     const st = document.getElementById('status');
     if (over) st.textContent = (turn === 1 ? 'BLACK' : 'RED') + ' WINS!';
     else st.textContent = turn === 1 ? 'RED TO MOVE' : (mode === 'ai' ? 'AI THINKING...' : 'BLACK TO MOVE');
@@ -220,12 +312,29 @@
     if (!hist.length) return;
     const steps = mode === 'ai' && hist.length >= 2 ? 2 : 1;
     let s; for (let i = 0; i < steps; i++) s = hist.pop();
-    b = s.b; turn = s.turn; sel = null; moves = []; over = false; render();
+    b = s.b; turn = s.turn; sel = null; moves = []; over = false; lastDest = null;
+    document.getElementById('endModal').classList.add('hidden');
+    render();
   };
   document.getElementById('newBtn').onclick = init;
+  document.getElementById('againBtn').onclick = init;
   document.querySelectorAll('.mode').forEach((btn) => {
     btn.onclick = () => { mode = btn.dataset.mode; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('active', x === btn)); init(); };
   });
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'valixis-checkers',
+      title: 'VALIXIS Checkers Pro',
+      about: 'Classic 8×8 tournament Checkers with forced captures, multi-jumps, crowned Kings, and a 4-ply Alpha-Beta Pro AI.',
+      rules: [
+        'Move diagonally forward one square onto dark tiles.',
+        'Captures are mandatory! Jump over an adjacent enemy piece to capture it — chain multi-jumps in one turn!',
+        'Reach the opposite back row to crown a King (♛), which can move & capture backward too.'
+      ],
+      controls: 'Tap a piece to highlight legal moves/jumps, then tap the target square.',
+      tips: 'Keep your back-row guard intact as long as possible to stop your opponent from crowning Kings!'
+    });
+  }
   init();
 })();
 </script>

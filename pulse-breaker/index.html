@@ -84,7 +84,7 @@
   <canvas id="c"></canvas>
   <div class="hud">
     <div class="pill"><a href="../">← ARCADE</a><span>LVL <b id="lvl" class="accent">1</b></span><span>SCORE <b id="score">0</b></span></div>
-    <div class="pill"><span>COMBO <b id="combo" class="gold">x1</b></span><span>LIVES <b id="lives">3</b></span><button id="muteBtn" title="Toggle Sound">SFX ON</button></div>
+    <div class="pill"><span>COMBO <b id="combo" class="gold">x1</b></span><span>LIVES <b id="lives">3</b></span><button id="spdDown" title="Slower">−</button><span id="spdVal" class="accent">1.2x</span><button id="spdUp" title="Faster">+</button></div>
   </div>
 
   <div class="overlay" id="menu">
@@ -142,6 +142,7 @@
     </div>
   </div>
 
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
   const c = document.getElementById('c');
@@ -182,9 +183,9 @@
     return b;
   }
 
-  let running = false, score = 0, level = 1, lives = 3, combo = 1, shake = 0;
+  let running = false, score = 0, level = 1, lives = 3, combo = 1, shake = 0, speedScale = 1.2;
   let paddle = { x: W / 2, w: 120, h: 14, wideTimer: 0, laserTimer: 0, laserCd: 0 };
-  let balls = [], bricks = [], particles = [], powerups = [], lasers = [];
+  let balls = [], bricks = [], particles = [], powerups = [], lasers = [], ballTrail = [];
   const keys = {};
 
   const COLORS = ['#00e5ff', '#38bdf8', '#a855f7', '#ff4d94', '#ffc857'];
@@ -207,10 +208,10 @@
     }
   }
 
-  function paddleY() { return Math.round(H - (W < 640 ? 78 : 48)); }
+  function paddleY() { return Math.round(H - (W < 640 ? 116 : 96)); }
 
   function spawnBall(x = paddle.x, y = paddleY() - 24, speedMul = 1) {
-    const spd = Math.min(620, (370 + level * 22) * speedMul);
+    const spd = Math.min(760, (410 + level * 24) * speedMul);
     const ang = -Math.PI / 2 + (Math.random() - 0.5) * 0.7;
     balls.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 7 });
   }
@@ -321,19 +322,20 @@
 
       for (let i = balls.length - 1; i >= 0; i--) {
         const b = balls[i];
-        b.x += b.vx * dt; b.y += b.vy * dt;
-        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); beep(320, 0.03); }
-        if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); beep(320, 0.03); }
-        if (b.y < b.r + 50) { b.y = b.r + 50; b.vy = Math.abs(b.vy); beep(320, 0.03); }
+        b.x += b.vx * speedScale * dt; b.y += b.vy * speedScale * dt;
+        ballTrail.push({ x: b.x, y: b.y, r: b.r, life: 0.16 });
+        if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); if (window.ValixisAudio) window.ValixisAudio.play('click'); }
+        if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); if (window.ValixisAudio) window.ValixisAudio.play('click'); }
+        if (b.y < b.r + 50) { b.y = b.r + 50; b.vy = Math.abs(b.vy); if (window.ValixisAudio) window.ValixisAudio.play('click'); }
         const py = paddleY();
         if (b.vy > 0 && b.y + b.r >= py && b.y - b.r <= py + 18 && Math.abs(b.x - paddle.x) <= effW / 2 + b.r) {
           const hit = (b.x - paddle.x) / (effW / 2);
-          const spd = Math.hypot(b.vx, b.vy);
+          const spd = Math.min(780, Math.hypot(b.vx, b.vy) * 1.015);
           const ang = -Math.PI / 2 + hit * 1.1;
           b.vx = Math.cos(ang) * spd; b.vy = Math.sin(ang) * spd;
           b.y = py - b.r;
           combo = 1; syncHud();
-          beep(420, 0.05, 'triangle', 0.07);
+          if (window.ValixisAudio) window.ValixisAudio.play('move');
         }
         for (let j = bricks.length - 1; j >= 0; j--) {
           const br = bricks[j];
@@ -361,6 +363,10 @@
       }
     }
 
+    for (let i = ballTrail.length - 1; i >= 0; i--) {
+      ballTrail[i].life -= dt;
+      if (ballTrail[i].life <= 0) ballTrail.splice(i, 1);
+    }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
       if (p.life <= 0) particles.splice(i, 1);
@@ -400,6 +406,11 @@
     ctx.fillStyle = '#ff4d94';
     for (const l of lasers) ctx.fillRect(l.x - 2, l.y, 4, 14);
 
+    for (const t of ballTrail) {
+      ctx.globalAlpha = t.life * 2.4; ctx.fillStyle = '#00e5ff';
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.r * 0.72, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     ctx.fillStyle = '#fff'; ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 14;
     for (const b of balls) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); }
     ctx.shadowBlur = 0;
@@ -420,12 +431,31 @@
 
   document.getElementById('playBtn').onclick = start;
   document.getElementById('retryBtn').onclick = start;
-  document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
+  const syncSpd = () => { document.getElementById('spdVal').textContent = speedScale.toFixed(1) + 'x'; };
+  document.getElementById('spdDown').onclick = () => { speedScale = Math.max(0.7, +(speedScale - 0.2).toFixed(1)); syncSpd(); };
+  document.getElementById('spdUp').onclick = () => { speedScale = Math.min(2.2, +(speedScale + 0.2).toFixed(1)); syncSpd(); };
+  syncSpd();
   document.getElementById('shareBtn').onclick = async () => {
     const txt = `I scored ${score} (Level ${level}) in Pulse Breaker on VALIXIS Games! https://games.valixis.tech/pulse-breaker/`;
     try { if (navigator.share) { await navigator.share({ title: 'Pulse Breaker', text: txt, url: 'https://games.valixis.tech/pulse-breaker/' }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; setTimeout(() => { document.getElementById('shareBtn').textContent = 'SHARE SCORE'; }, 1600); } catch (e) {}
   };
+
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'pulse-breaker',
+      title: 'Pulse Breaker',
+      fullscreen: true,
+      about: 'Fast-paced neon brick breaker with Multi-Ball, Wide Paddle, Laser cannons, and live ball speed control!',
+      rules: [
+        'Bounce the ball off your paddle to shatter all neon bricks.',
+        'Chain brick hits without dropping the ball to build up to a x12 score combo.',
+        'Use the − / + speed buttons in the HUD anytime to tune ball speed from 0.7x to 2.2x.'
+      ],
+      controls: 'Mobile: Drag or tap anywhere to move paddle. Desktop: Mouse or A/D / Arrow keys.',
+      tips: 'Aim for the corners of the paddle to angle shots behind the top brick rows!'
+    });
+  }
 
   const b = loadBest();
   document.getElementById('bestVal').textContent = b.score;

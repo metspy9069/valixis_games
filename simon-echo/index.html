@@ -161,5 +161,7 @@
   document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
 })();
 </script>
+<script src="../assets/js/valixis-arcade-shell.js"></script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'simon-echo',title:'Simon Echo',about:'Classic 4-pad audio & visual memory sequence challenge.',rules:['Watch and listen to the glowing sequence of pads.','Repeat the exact sequence back. Each round adds one more step!'],controls:'Tap START, then tap the colored pads in order.',tips:'Say the colors or rhythm aloud to lock longer 10+ round sequences into memory!'});</script>
 </body>
 </html>

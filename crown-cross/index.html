@@ -75,7 +75,10 @@
     .mini-tok { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #fff; z-index: 2; }
 
     .panel { background: #0f172a; border: 1px solid rgba(255,255,255,0.09); border-radius: 12px; padding: 14px; display: grid; gap: 10px; text-align: center; }
-    .die { width: 58px; height: 58px; margin: 0 auto; border-radius: 12px; background: #f8fafc; color: #070b17; display: grid; place-items: center; font: 900 32px/1 ui-monospace, monospace; box-shadow: 0 8px 20px rgba(0,0,0,0.45); }
+    .die { width: 58px; height: 58px; margin: 0 auto; border-radius: 12px; background: #f8fafc; color: #070b17; display: grid; place-items: center; font: 900 32px/1 ui-monospace, monospace; box-shadow: 0 8px 20px rgba(0,0,0,0.45); transition: transform .15s; }
+    .die.roll { transform: rotate(22deg) scale(1.12); }
+    .pip.movable { box-shadow: 0 0 0 3px #fde047, 0 0 14px #fde047; animation: pipPulse 1s infinite alternate; }
+    @keyframes pipPulse { from { transform: translate(-50%,-50%) scale(1); } to { transform: translate(-50%,-50%) scale(1.18); } }
     .btn { cursor: pointer; width: 100%; border: none; border-radius: 10px; padding: 12px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #070b17; }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .tok-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -209,7 +212,7 @@
     });
 
     const p = players[cur];
-    document.getElementById('turnTitle').textContent = `${p.name}'S TURN`;
+    document.getElementById('turnTitle').textContent = p.isAI ? `${p.name} THINKING...` : `YOUR TURN — ${p.name}`;
     document.getElementById('turnTitle').style.color = p.color;
     document.getElementById('rollBtn').disabled = over || dice !== null || p.isAI;
 
@@ -226,23 +229,33 @@
     }
   }
 
-  function roll() {
+  async function roll() {
     if (over || dice !== null) return;
     const p = players[cur];
-    dice = 1 + Math.floor(Math.random() * 6);
-    document.getElementById('die').textContent = dice;
+    document.getElementById('rollBtn').disabled = true;
+    const finalD = 1 + Math.floor(Math.random() * 6);
+    const dieEl = document.getElementById('die');
+    for (let k = 0; k < 7; k++) {
+      dieEl.textContent = k < 6 ? (1 + Math.floor(Math.random() * 6)) : finalD;
+      dieEl.classList.toggle('roll', k % 2 === 0);
+      if (window.ValixisAudio) window.ValixisAudio.play('dice');
+      await new Promise((r) => setTimeout(r, 85));
+    }
+    dieEl.classList.remove('roll');
+    dice = finalD;
+    dieEl.textContent = dice;
     const valid = [0,1,2,3].filter((i) => canMove(p, i, dice));
     if (!valid.length) {
-      document.getElementById('msg').textContent = `${p.name} rolled ${dice} — no legal moves.`;
+      document.getElementById('msg').textContent = `${p.name} rolled ${dice} — need a 6 to leave BASE!`;
       dice = null;
-      setTimeout(nextTurn, 600);
+      setTimeout(nextTurn, 750);
       return;
     }
-    document.getElementById('msg').textContent = `${p.name} rolled ${dice}! Choose a token.`;
+    document.getElementById('msg').textContent = `${p.name} rolled ${dice}! Tap a glowing token T1–T4 to move.`;
     render();
     if (p.isAI) {
       const best = valid.sort((a, b) => p.toks[b] - p.toks[a])[0];
-      setTimeout(() => moveTok(best), 500);
+      setTimeout(() => moveTok(best), 550);
     }
   }
 
@@ -251,6 +264,7 @@
     if (!canMove(p, ti, d)) return;
     const old = p.toks[ti];
     p.toks[ti] = old === -1 ? 0 : old + d;
+    if (window.ValixisAudio) window.ValixisAudio.play('step');
     let bonus = d === 6;
     const g = globalIdx(p, p.toks[ti]);
     if (g >= 0 && !SAFE.has(g)) {
@@ -259,6 +273,7 @@
         op.toks.forEach((ost, oi) => {
           if (globalIdx(op, ost) === g) {
             op.toks[oi] = -1; bonus = true;
+            if (window.ValixisAudio) window.ValixisAudio.play('capture');
             document.getElementById('msg').textContent = `${p.name} captured ${op.name}'s token! Bonus roll!`;
           }
         });
@@ -268,10 +283,11 @@
     if (p.toks.every((s) => s === 52)) {
       over = true;
       document.getElementById('msg').textContent = `${p.name} WINS THE CROWN!`;
+      if (window.ValixisAudio) window.ValixisAudio.play(p.isAI ? 'lose' : 'win');
       render(); return;
     }
     if (!bonus) nextTurn();
-    else { render(); if (p.isAI) setTimeout(roll, 550); }
+    else { render(); if (p.isAI) setTimeout(roll, 650); }
   }
 
   function nextTurn() {

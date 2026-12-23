@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#09111d">
-  <title>Skyline Baron — Original Business &amp; Property Board Game | VALIXIS Games</title>
+  <title>City Tycoon — Original Business &amp; Property Board Game | VALIXIS Games</title>
   <meta name="description" content="Play Skyline Baron free in your browser. An original property-trading business board game for 1–4 players (vs AI or local pass-and-play). Buy districts, upgrade towers, collect rent, and outlast rival tycoons.">
   <link rel="canonical" href="https://games.valixis.tech/skyline-baron/">
   <link rel="icon" href="../favicon-32x32.png">
@@ -82,7 +82,9 @@
     .tile .lvl { font-size: 9px; color: #fbbf24; letter-spacing: 1px; min-height: 10px; }
     .tile .owner-dot { position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; border: 1px solid #fff; }
     .tokens { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; pointer-events: none; padding: 2px; }
-    .tok { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; font: 900 8px/10px sans-serif; color: #050810; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+    .tok { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; font: 900 12px/16px sans-serif; color: #050810; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,0.75); transition: transform .18s ease; }
+    .tok.drive { animation: carBounce .2s ease; }
+    @keyframes carBounce { 0% { transform: scale(1) translateY(0); } 50% { transform: scale(1.25) translateY(-4px); } 100% { transform: scale(1) translateY(0); } }
 
     .center-hub { grid-column: 2 / 9; grid-row: 2 / 9; background: radial-gradient(circle at center, #142640 0%, #0b1424 100%); border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; text-align: center; gap: 10px; }
     .center-hub h1 { font-size: clamp(22px, 3.6vw, 36px); letter-spacing: 2px; background: linear-gradient(90deg, #fbbf24, #38bdf8); -webkit-background-clip: text; color: transparent; }
@@ -135,7 +137,7 @@
   <div class="layout">
     <div class="board-wrap" id="board">
       <div class="center-hub">
-        <h1>SKYLINE BARON</h1>
+        <h1>CITY TYCOON</h1>
         <div class="turn-banner" id="turnBanner">SELECT MODE TO PLAY</div>
         <div class="dice-row"><div class="die" id="die1">1</div><div class="die" id="die2">1</div></div>
         <div class="action-row">
@@ -165,7 +167,7 @@
 
   <div class="overlay" id="setupModal">
     <div class="modal">
-      <h2>SKYLINE BARON</h2>
+      <h2>CITY TYCOON</h2>
       <p>100% original city-building business board game. Roll dice, acquire districts, build towers, survive Market News &amp; Audit Hold, and bankrupt your rivals!</p>
       <div class="mode-grid">
         <button class="mode-btn sel" data-mode="ai2">YOU vs 1 AI</button>
@@ -253,21 +255,13 @@
   ];
 
   const P_COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#4ade80'];
-  const P_BADGES = ['A', 'B', 'C', 'D'];
+  const P_BADGES = ['🚗', '🚙', '🚕', '🏎'];
 
-  let audioCtx = null, muted = false;
   function beep(freq = 440, dur = 0.08, type = 'triangle', vol = 0.07) {
-    if (muted) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = type; o.frequency.value = freq;
-      g.gain.setValueAtTime(vol, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + dur);
-    } catch (e) {}
+    if (!window.ValixisAudio) return;
+    if (type === 'sawtooth') window.ValixisAudio.play('hit');
+    else if (freq >= 520) window.ValixisAudio.play('collect');
+    else window.ValixisAudio.play('click');
   }
 
   function tileGridPos(i) {
@@ -429,11 +423,14 @@
     render();
   }
 
-  function rollDice() {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function rollDice() {
     const p = players[cur];
     if (rolled || p.bankrupt) return;
+    rolled = true;
+    rollBtn.disabled = true;
     if (p.skip > 0) {
-      p.skip--; rolled = true;
+      p.skip--;
       log(`${p.name} serves 1 turn in Audit Hold.`);
       render();
       if (p.isAI) setTimeout(nextTurn, 700);
@@ -441,17 +438,36 @@
     }
     const d1 = 1 + Math.floor(Math.random() * 6);
     const d2 = 1 + Math.floor(Math.random() * 6);
-    document.getElementById('die1').textContent = d1;
-    document.getElementById('die2').textContent = d2;
-    document.getElementById('die1').classList.add('roll');
-    document.getElementById('die2').classList.add('roll');
-    setTimeout(() => { document.getElementById('die1').classList.remove('roll'); document.getElementById('die2').classList.remove('roll'); }, 220);
-    beep(320 + (d1 + d2) * 20, 0.08, 'square', 0.05);
+    const el1 = document.getElementById('die1'), el2 = document.getElementById('die2');
+    for (let k = 0; k < 7; k++) {
+      el1.textContent = k < 6 ? (1 + Math.floor(Math.random() * 6)) : d1;
+      el2.textContent = k < 6 ? (1 + Math.floor(Math.random() * 6)) : d2;
+      el1.classList.toggle('roll', k % 2 === 0);
+      el2.classList.toggle('roll', k % 2 === 1);
+      if (window.ValixisAudio) window.ValixisAudio.play('dice');
+      await wait(85);
+    }
+    el1.classList.remove('roll'); el2.classList.remove('roll');
+    el1.textContent = d1; el2.textContent = d2;
 
-    const oldPos = p.pos;
-    p.pos = (p.pos + d1 + d2) % TILES.length;
-    if (p.pos < oldPos) { p.cash += 250; log(`${p.name} passed START (+$250)!`); }
-    rolled = true;
+    const steps = d1 + d2;
+    log(`${p.name} rolled ${d1} + ${d2} = ${steps}! Driving...`);
+    for (let s = 0; s < steps; s++) {
+      const oldPos = p.pos;
+      p.pos = (p.pos + 1) % TILES.length;
+      if (p.pos < oldPos) {
+        p.cash += 250;
+        log(`${p.name} passed START (+$250)!`);
+        if (window.ValixisAudio) window.ValixisAudio.play('collect');
+      } else if (window.ValixisAudio) {
+        window.ValixisAudio.play('car');
+      }
+      render();
+      const box = document.getElementById(`tok-${p.pos}`);
+      const lastTok = box && box.lastElementChild;
+      if (lastTok) lastTok.classList.add('drive');
+      await wait(165);
+    }
 
     const tile = TILES[p.pos], st = state[p.pos];
     if (tile.type === 'prop') {
@@ -459,13 +475,14 @@
         log(`${p.name} landed on ${tile.name} ($${tile.price}).`);
         if (p.isAI && p.cash >= tile.price + 120) {
           p.cash -= tile.price; st.owner = p.id;
-          beep(520, 0.08); log(`${p.name} bought ${tile.name}!`);
+          if (window.ValixisAudio) window.ValixisAudio.play('collect');
+          log(`${p.name} bought ${tile.name}!`);
         }
       } else if (st.owner !== p.id) {
         const rent = Math.round(tile.rent * (1 + st.level * 0.9));
         const owner = players[st.owner];
         adjustCash(p, -rent); owner.cash += rent;
-        beep(180, 0.14, 'sawtooth', 0.06);
+        if (window.ValixisAudio) window.ValixisAudio.play('hit');
         log(`${p.name} paid $${rent} rent to ${owner.name} at ${tile.name}.`);
       } else {
         log(`${p.name} visited own district ${tile.name}.`);
@@ -479,7 +496,8 @@
     } else if (tile.type === 'tax') {
       adjustCash(p, -tile.amount); log(`${p.name} paid $${tile.amount} ${tile.name}.`);
     } else if (tile.type === 'gotoaudit') {
-      p.pos = 8; p.skip = 1; beep(140, 0.2, 'sawtooth', 0.08);
+      p.pos = 8; p.skip = 1;
+      if (window.ValixisAudio) window.ValixisAudio.play('capture');
       log(`${p.name} sent to AUDIT HOLD (1 turn)!`);
     } else {
       log(`${p.name} landed on ${tile.name}.`);
@@ -515,7 +533,6 @@
   buyBtn.onclick = buyCurrent;
   endBtn.onclick = nextTurn;
   document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
-  document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };
   document.querySelectorAll('.mode-btn').forEach((b) => {
     b.onclick = () => {
       mode = b.dataset.mode;
@@ -540,6 +557,6 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'skyline-baron',title:'Skyline Baron',about:'Original property-trading business board game for 1–4 players.',rules:['Roll dice to move around the city districts.','Buy unowned districts, build sky towers, and collect rent from rivals.','Survive Market News & Audit Hold events and bankrupt all opponents to win!'],controls:'Tap ROLL DICE, BUY, and END TURN buttons.',tips:'Complete full color sets to unlock sky tower upgrades and massive rent!'});</script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'skyline-baron',title:'City Tycoon',about:'Drive your car token around the city, buy districts, build sky towers, collect rent, and bankrupt rival tycoons!',rules:['Roll dice to move around the city districts.','Buy unowned districts, build sky towers, and collect rent from rivals.','Survive Market News & Audit Hold events and bankrupt all opponents to win!'],controls:'Tap ROLL DICE, BUY, and END TURN buttons.',tips:'Complete full color sets to unlock sky tower upgrades and massive rent!'});</script>
 </body>
 </html>

@@ -74,10 +74,14 @@
     <div class="head">
       <h1>DICE POKER</h1>
       <div class="stats">
-        <span class="pill">TOTAL <b id="total" style="color:#4ade80">0</b></span>
-        <span class="pill">BEST <b id="best" style="color:#fbbf24">0</b></span>
+        <span class="pill">YOU <b id="total" style="color:#4ade80">0</b></span>
+        <span class="pill" id="oppPill">BOT <b id="oppTotal" style="color:#38bdf8">0</b></span>
         <span class="pill">ROLLS <b id="rollsLeft">3</b></span>
         <span class="pill" id="bonusPill">UPPER 0/63</span>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:8px;">
+        <button class="chip active" data-dmode="ai">VS AI</button>
+        <button class="chip" data-dmode="pvp">2P LOCAL</button>
       </div>
     </div>
     <div class="dice-tray" id="diceTray"></div>
@@ -111,7 +115,7 @@
     { id: 'chance', name: 'CHANCE (SUM)' },
   ];
   let best = 0; try { best = Number(localStorage.getItem(KEY) || '0') || 0; } catch (e) {}
-  let dice = [1,2,3,4,5], held = [false,false,false,false,false], rolls = 3, scores = {};
+  let dice = [1,2,3,4,5], held = [false,false,false,false,false], rolls = 3, scores = [{}, {}], curP = 0, dMode = 'ai', busyAI = false;
 
   function counts(d) {
     const c = [0,0,0,0,0,0,0];
@@ -138,12 +142,13 @@
     return 0;
   }
 
-  function totals() {
+  function totals(pIdx = curP) {
     let upper = 0, total = 0;
+    const sc = scores[pIdx];
     CATS.forEach((cat) => {
-      if (scores[cat.id] !== undefined) {
-        total += scores[cat.id];
-        if (cat.upper) upper += scores[cat.id];
+      if (sc[cat.id] !== undefined) {
+        total += sc[cat.id];
+        if (cat.upper) upper += sc[cat.id];
       }
     });
     const bonus = upper >= 63 ? 35 : 0;
@@ -151,28 +156,55 @@
   }
 
   function init() {
-    dice = [1,2,3,4,5]; held = [false,false,false,false,false]; rolls = 3; scores = {};
+    dice = [1,2,3,4,5]; held = [false,false,false,false,false]; rolls = 3; scores = [{}, {}]; curP = 0; busyAI = false;
     render();
     if (window.gtag) gtag('event', 'dicepoker_start');
   }
 
-  function roll() {
+  async function roll() {
     if (rolls <= 0) return;
+    if (window.ValixisAudio) window.ValixisAudio.play('dice');
     dice = dice.map((v, i) => held[i] ? v : 1 + Math.floor(Math.random() * 6));
     rolls--;
     render(true);
   }
 
-  function pick(id) {
-    if (scores[id] !== undefined || rolls === 3) return;
-    scores[id] = calc(id, dice);
+  function aiTurn() {
+    if (busyAI || dMode !== 'ai' || curP !== 1) return;
+    busyAI = true;
+    const avail = CATS.filter((c) => scores[1][c.id] === undefined);
+    if (!avail.length) { busyAI = false; return; }
+    roll();
+    setTimeout(() => {
+      // Keep highest matching dice
+      const c = counts(dice);
+      let bestFace = 1;
+      for (let f = 2; f <= 6; f++) if (c[f] >= c[bestFace]) bestFace = f;
+      held = dice.map((v) => v === bestFace);
+      roll();
+      setTimeout(() => {
+        const bestCat = avail.reduce((a, b) => calc(b.id, dice) > calc(a.id, dice) ? b : a, avail[0]);
+        busyAI = false;
+        pick(bestCat.id, true);
+      }, 450);
+    }, 450);
+  }
+
+  function pick(id, isAI = false) {
+    if (scores[curP][id] !== undefined || rolls === 3) return;
+    if (busyAI && !isAI) return;
+    scores[curP][id] = calc(id, dice);
+    if (window.ValixisAudio) window.ValixisAudio.play('collect');
     rolls = 3; held = [false,false,false,false,false];
-    const t = totals();
-    if (Object.keys(scores).length === CATS.length && t.total > best) {
-      best = t.total;
-      try { localStorage.setItem(KEY, String(best)); } catch (e) {}
+    curP = curP === 0 ? 1 : 0;
+    const done = Object.keys(scores[0]).length === CATS.length && Object.keys(scores[1]).length === CATS.length;
+    if (done) {
+      const t0 = totals(0).total, t1 = totals(1).total;
+      if (t0 > best) { best = t0; try { localStorage.setItem(KEY, String(best)); } catch (e) {} }
+      if (window.ValixisAudio) window.ValixisAudio.play(t0 >= t1 ? 'win' : 'lose');
     }
     render();
+    if (!done && dMode === 'ai' && curP === 1) setTimeout(aiTurn, 520);
   }
 
   function render(anim = false) {
@@ -181,34 +213,42 @@
       const el = document.createElement('div');
       el.className = 'die' + (held[i] ? ' held' : '') + (anim && !held[i] ? ' roll' : '');
       el.textContent = v;
-      el.onclick = () => { if (rolls < 3 && rolls > 0) { held[i] = !held[i]; render(); } };
+      el.onclick = () => { if (!busyAI && rolls < 3 && rolls > 0 && !(dMode === 'ai' && curP === 1)) { held[i] = !held[i]; if (window.ValixisAudio) window.ValixisAudio.play('click'); render(); } };
       tray.appendChild(el);
     });
     if (anim) setTimeout(() => { tray.querySelectorAll('.die').forEach((d) => d.classList.remove('roll')); }, 160);
 
-    const t = totals();
-    document.getElementById('total').textContent = t.total;
-    document.getElementById('best').textContent = best;
+    const t0 = totals(0), t1 = totals(1);
+    document.getElementById('total').textContent = t0.total;
+    document.getElementById('oppTotal').textContent = t1.total;
+    document.getElementById('oppPill').innerHTML = `${dMode === 'ai' ? 'BOT' : 'P2'} <b id="oppTotal" style="color:#38bdf8">${t1.total}</b>`;
     document.getElementById('rollsLeft').textContent = rolls;
-    document.getElementById('bonusPill').textContent = `UPPER ${t.upper}/63${t.bonus ? ' (+35!)' : ''}`;
-    const done = Object.keys(scores).length === CATS.length;
-    document.getElementById('rollBtn').disabled = rolls <= 0 || done;
-    document.getElementById('rollBtn').textContent = done ? `FINAL: ${t.total} PTS` : (rolls === 3 ? 'ROLL DICE' : `ROLL AGAIN (${rolls})`);
+    const tCur = totals(curP);
+    document.getElementById('bonusPill').textContent = `UPPER ${tCur.upper}/63${tCur.bonus ? ' (+35!)' : ''}`;
+    const done = Object.keys(scores[0]).length === CATS.length && Object.keys(scores[1]).length === CATS.length;
+    const aiNow = dMode === 'ai' && curP === 1;
+    document.getElementById('rollBtn').disabled = rolls <= 0 || done || aiNow;
+    document.getElementById('rollBtn').textContent = done
+      ? (t0.total > t1.total ? `YOU WIN ${t0.total}–${t1.total}!` : t1.total > t0.total ? `${dMode==='ai'?'BOT':'P2'} WINS ${t1.total}–${t0.total}` : `TIE ${t0.total}–${t1.total}`)
+      : aiNow ? 'BOT TURN...' : `${curP===0?'P1':'P2'}: ${rolls === 3 ? 'ROLL DICE' : `ROLL (${rolls})`}`;
 
     const sh = document.getElementById('sheet'); sh.innerHTML = '';
     CATS.forEach((cat) => {
-      const used = scores[cat.id] !== undefined;
+      const used = scores[curP][cat.id] !== undefined;
       const el = document.createElement('div');
-      el.className = 'cat' + (used ? ' used' : (rolls === 3 ? ' locked' : ''));
-      const val = used ? scores[cat.id] : (rolls < 3 ? `+${calc(cat.id, dice)}` : '—');
+      el.className = 'cat' + (used ? ' used' : (rolls === 3 || aiNow ? ' locked' : ''));
+      const val = used ? scores[curP][cat.id] : (rolls < 3 && !aiNow ? `+${calc(cat.id, dice)}` : '—');
       el.innerHTML = `<span>${cat.name}</span><span class="val">${val}</span>`;
-      el.onclick = () => pick(cat.id);
+      el.onclick = () => { if (!aiNow) pick(cat.id); };
       sh.appendChild(el);
     });
   }
 
   document.getElementById('rollBtn').onclick = roll;
   document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('[data-dmode]').forEach((b) => {
+    b.onclick = () => { dMode = b.dataset.dmode; document.querySelectorAll('[data-dmode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
+  });
   document.getElementById('shareBtn').onclick = async () => {
     const t = totals();
     const txt = `I scored ${t.total} in Dice Poker on VALIXIS Games! https://games.valixis.tech/dice-poker/`;

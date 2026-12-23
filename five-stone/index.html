@@ -44,6 +44,14 @@
     .cell::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(45,28,12,0.45); }
     .cell:hover .ghost { opacity: 0.35; }
     .stone { width: 82%; height: 82%; border-radius: 50%; position: relative; z-index: 2; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+    .stone.last { box-shadow: 0 0 0 2px #fbbf24, 0 2px 5px rgba(0,0,0,0.5); animation: stonePop .2s ease; }
+    @keyframes stonePop { 0% { transform: scale(0.4); } 100% { transform: scale(1); } }
+    .fs-modal { position: fixed; inset: 0; background: rgba(10,6,3,0.82); backdrop-filter: blur(8px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .fs-modal.hidden { display: none; }
+    .fs-card { width: min(360px, 94vw); background: #1e150d; border: 1px solid rgba(251,191,36,0.5); border-radius: 16px; padding: 24px 20px; text-align: center; }
+    .fs-card h2 { color: #fbbf24; font-size: 26px; margin-bottom: 8px; }
+    .fs-card p { color: #cbd5e1; font-size: 13px; margin-bottom: 16px; }
+    .fs-btn { cursor: pointer; border: none; border-radius: 10px; padding: 12px 24px; font: 800 12px/1 ui-monospace, monospace; background: linear-gradient(90deg,#fbbf24,#f59e0b); color: #120d08; }
     .stone.b { background: radial-gradient(circle at 35% 30%, #475569, #090d16); }
     .stone.w { background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1); }
     .stone.last { box-shadow: 0 0 0 2px #fbbf24, 0 2px 5px rgba(0,0,0,0.5); }
@@ -73,6 +81,7 @@
       <button class="chip" data-mode="pvp">2P LOCAL</button>
     </div>
     <div class="board" id="board"></div>
+    <div class="fs-modal hidden" id="endModal"><div class="fs-card"><h2 id="endTitle">VICTORY!</h2><p id="endSub">5 stones connected in a row!</p><button class="fs-btn" id="againBtn">PLAY AGAIN</button></div></div>
     <div class="more">
       <a href="../valixis-chess/">VALIXIS CHESS</a>
       <a href="../reversi-flip/">REVERSI FLIP</a>
@@ -91,6 +100,7 @@
     grid = Array.from({ length: N }, () => Array(N).fill(0));
     turn = 1; over = false; hist = []; winSet = new Set();
     document.getElementById('status').textContent = 'BLACK TO MOVE';
+    document.getElementById('endModal').classList.add('hidden');
     render();
     if (window.gtag) gtag('event', 'fivestone_start', { mode });
   }
@@ -151,11 +161,17 @@
     if (over || grid[r][c] !== 0) return;
     grid[r][c] = turn;
     hist.push([r, c, turn]);
+    if (window.ValixisAudio) window.ValixisAudio.play('move');
     const w = checkWin(r, c, turn);
     if (w) {
       over = true;
       winSet = new Set(w.map(([wr, wc]) => `${wr},${wc}`));
-      document.getElementById('status').textContent = (turn === 1 ? 'BLACK' : 'WHITE') + ' WINS!';
+      const winName = turn === 1 ? 'BLACK' : 'WHITE';
+      document.getElementById('status').textContent = `${winName} WINS!`;
+      document.getElementById('endTitle').textContent = `${winName} WINS!`;
+      document.getElementById('endSub').textContent = 'Connected 5 stones in a row!';
+      document.getElementById('endModal').classList.remove('hidden');
+      if (window.ValixisAudio) window.ValixisAudio.play(turn === 1 || mode === 'pvp' ? 'win' : 'lose');
       render(); return;
     }
     turn = turn === 1 ? 2 : 1;
@@ -191,6 +207,7 @@
     turn = 1; winSet = new Set(); document.getElementById('status').textContent = 'BLACK TO MOVE'; render();
   };
   document.getElementById('newBtn').onclick = init;
+  document.getElementById('againBtn').onclick = init;
   document.querySelectorAll('[data-mode]').forEach((b) => {
     b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
   });

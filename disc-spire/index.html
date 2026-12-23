@@ -7,15 +7,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#0a0f1f">
-  <title>Disc Spire — Classic Tower of Hanoi Puzzle | VALIXIS Games</title>
-  <meta name="description" content="Play Disc Spire free in your browser. Classic Tower of Hanoi logic puzzle with 3 to 7 discs, move counter, optimal target, undo, timer, and instant mobile controls.">
+  <meta name="theme-color" content="#070b16">
+  <title>Disc Spire — 50-Level Color Sort Peg Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Disc Spire free in your browser. 50 escalating color-sorting peg levels with increasing pegs, colors, and move challenges.">
   <link rel="canonical" href="https://games.valixis.tech/disc-spire/">
   <link rel="icon" href="../favicon-32x32.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="VALIXIS Games">
-  <meta property="og:title" content="Disc Spire — Tower of Hanoi Logic Puzzle">
+  <meta property="og:title" content="Disc Spire — 50-Level Color Sort Puzzle">
   <meta property="og:url" content="https://games.valixis.tech/disc-spire/">
   <meta property="og:image" content="https://games.valixis.tech/icon-512.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -28,134 +28,209 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body { min-height: 100dvh; background: #070b16; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: manipulation; }
     a, button, .peg { touch-action: manipulation; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,18,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #38bdf8; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(12,18,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.4px; color: #38bdf8; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
-    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
-    .chip.active { border-color: #38bdf8; color: #38bdf8; background: rgba(56,189,248,0.14); }
-    main { max-width: 780px; margin: 0 auto; padding: 20px 12px; text-align: center; }
-    h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: 2px; background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6); -webkit-background-clip: text; color: transparent; margin-bottom: 8px; }
-    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 16px; font: 800 12px/1 ui-monospace, monospace; }
-    .pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
-    .stage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #0f172a; border: 2px solid rgba(56,189,248,0.25); border-radius: 16px; padding: 24px 12px 14px; min-height: 290px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
-    .peg { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; position: relative; cursor: pointer; padding-bottom: 14px; border-radius: 10px; transition: background .15s; }
-    .peg:hover { background: rgba(56,189,248,0.06); }
-    .peg.sel { background: rgba(251,191,36,0.12); box-shadow: inset 0 0 0 2px #fbbf24; }
-    .rod { position: absolute; bottom: 14px; width: 10px; height: 210px; background: #334155; border-radius: 6px; z-index: 1; }
-    .base { position: absolute; bottom: 4px; left: 8%; right: 8%; height: 10px; background: #475569; border-radius: 6px; }
-    .disc { height: 24px; border-radius: 8px; z-index: 2; margin-bottom: 3px; transition: transform .15s; display: grid; place-items: center; font: 800 10px/1 ui-monospace, monospace; color: #050810; box-shadow: 0 4px 10px rgba(0,0,0,0.4); }
-    .note { margin-top: 14px; font-size: 12px; color: #94a3b8; }
-    .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
+    .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 10px; font: 700 11px/1 ui-monospace, monospace; min-height: 32px; }
+    .chip:hover { border-color: #38bdf8; color: #fff; }
+    main { max-width: 780px; margin: 0 auto; padding: 14px 10px; text-align: center; }
+    h1 { font-size: clamp(24px, 5vw, 36px); letter-spacing: 2px; background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6); -webkit-background-clip: text; color: transparent; margin-bottom: 6px; }
+    .bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 11px/1 ui-monospace, monospace; }
+    .pill { padding: 7px 11px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .stage { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; background: #0f172a; border: 2px solid rgba(56,189,248,0.28); border-radius: 16px; padding: 20px 10px 14px; min-height: 230px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .peg { width: clamp(56px, 14vw, 76px); height: 185px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; position: relative; cursor: pointer; padding-bottom: 14px; border-radius: 12px; background: rgba(255,255,255,0.02); border: 2px solid rgba(255,255,255,0.06); transition: border-color .15s, background .15s; }
+    .peg.sel { border-color: #fbbf24; background: rgba(251,191,36,0.1); }
+    .peg.done { border-color: #4ade80; box-shadow: 0 0 14px rgba(74,222,128,0.3); }
+    .rod { position: absolute; bottom: 14px; width: 8px; height: 148px; background: #334155; border-radius: 6px; z-index: 1; }
+    .base { position: absolute; bottom: 4px; left: 10%; right: 10%; height: 9px; background: #475569; border-radius: 6px; }
+    .disc { width: 82%; height: 24px; border-radius: 8px; z-index: 2; margin-bottom: 3px; border: 2px solid rgba(255,255,255,0.28); box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 3px 8px rgba(0,0,0,0.4); transition: transform .15s ease; }
+    .peg.sel .disc:last-child { transform: translateY(-12px) scale(1.06); }
+    .note { margin-top: 12px; font-size: 12px; color: #94a3b8; }
+    .more { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
     .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
+    .ds-modal { position: fixed; inset: 0; background: rgba(4,8,18,0.85); backdrop-filter: blur(8px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .ds-modal.hidden { display: none; }
+    .ds-card { width: min(390px, 94vw); background: #0d1628; border: 1px solid rgba(56,189,248,0.45); border-radius: 16px; padding: 24px 20px; text-align: center; }
+    .ds-card h2 { color: #4ade80; font-size: 26px; margin-bottom: 6px; }
+    .ds-card p { color: #cbd5e1; font-size: 13px; margin-bottom: 14px; }
+    .ds-btn { cursor: pointer; border: none; border-radius: 10px; padding: 12px 22px; font: 800 12px/1 ui-monospace, monospace; background: linear-gradient(90deg, #38bdf8, #4ade80); color: #05101b; }
     @media (max-width: 600px) {
-      .topbar { padding: 8px 10px; }
-      .chip { min-height: 32px; }
-      main { padding: 10px 8px; }
-      h1 { font-size: 24px; }
-      .stage { padding: 18px 8px 12px; gap: 8px; min-height: 240px; }
-      .rod { height: 175px; }
+      .stage { gap: 7px; padding: 14px 6px 10px; }
+      .peg { height: 158px; width: clamp(50px, 19vw, 68px); }
+      .rod { height: 124px; }
+      .disc { height: 21px; }
     }
   </style>
 </head>
 <body>
   <div class="topbar">
     <div class="brand"><a href="../">← ARCADE</a><span>DISC SPIRE</span></div>
-    <div style="display:flex;gap:8px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="newBtn">RESET</button></div>
+    <div style="display:flex;gap:6px;"><button class="chip" id="undoBtn">UNDO</button><button class="chip" id="resetBtn">RESET</button></div>
   </div>
   <main>
     <h1>DISC SPIRE</h1>
     <div class="bar">
-      <button class="chip" data-n="3">3</button>
-      <button class="chip active" data-n="4">4</button>
-      <button class="chip" data-n="5">5</button>
-      <button class="chip" data-n="6">6</button>
-      <button class="chip" data-n="7">7</button>
-      <span class="pill">MOVES <b id="moves">0</b> / <b id="opt" style="color:#38bdf8">15</b></span>
-      <span class="pill" id="status">MOVE TO RIGHT PEG</span>
+      <button class="chip" id="prevLvl">◀</button>
+      <span class="pill">LEVEL <b id="lvl" style="color:#38bdf8">1</b> / 50</span>
+      <button class="chip" id="nextLvl">▶</button>
+      <span class="pill">MOVES <b id="moves">0</b></span>
+      <span class="pill" id="status">SORT ALL COLORS</span>
     </div>
     <div class="stage" id="stage"></div>
-    <div class="note">Tap a peg to pick up its top disc, then tap another peg to place it. Never place a larger disc onto a smaller one!</div>
+    <div class="note">Tap a peg to lift its top disc, then tap a matching color peg or empty peg to sort every color into its own line!</div>
     <div class="more">
       <a href="../nim-arena/">NIM ARENA</a>
+      <a href="../peg-solitaire/">PEG SOLITAIRE</a>
       <a href="../valixis-sudoku/">VALIXIS SUDOKU</a>
-      <a href="../pebble-pit/">PEBBLE PIT</a>
       <a href="../dead-signal/">DEAD SIGNAL</a>
     </div>
   </main>
 
+  <div class="ds-modal hidden" id="winModal">
+    <div class="ds-card">
+      <h2 id="winTitle">LEVEL CLEARED!</h2>
+      <p id="winSub">Every color sorted cleanly!</p>
+      <button class="ds-btn" id="nextBtn">NEXT LEVEL ▶</button>
+    </div>
+  </div>
+
+<script src="../assets/js/valixis-arcade-shell.js"></script>
 <script>
 (() => {
-  const COLORS = ['#38bdf8','#4ade80','#fbbf24','#fb923c','#f472b6','#a78bfa','#2dd4bf'];
-  let n = 4, pegs, sel = null, moves = 0, hist = [], over = false;
+  const MAX_LVL = 50, CAP = 4;
+  const PALETTE = ['#f43f5e', '#38bdf8', '#4ade80', '#fbbf24', '#a855f7', '#fb923c', '#2dd4bf', '#e879f9'];
+  const KEY = 'valixisDiscSpireLvl';
 
-  function init() {
-    pegs = [Array.from({ length: n }, (_, i) => n - i), [], []];
-    sel = null; moves = 0; hist = []; over = false;
-    document.getElementById('opt').textContent = (1 << n) - 1;
-    document.getElementById('status').textContent = 'MOVE TO RIGHT PEG';
-    render();
-    if (window.gtag) gtag('event', 'discspire_start', { n });
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   }
 
-  function clickPeg(i) {
-    if (over) return;
+  function levelConfig(lvl) {
+    if (lvl <= 5) return { colors: 2, empty: 1 };
+    if (lvl <= 15) return { colors: 3, empty: 2 };
+    if (lvl <= 25) return { colors: 4, empty: 2 };
+    if (lvl <= 35) return { colors: 5, empty: 2 };
+    if (lvl <= 45) return { colors: 6, empty: 2 };
+    return { colors: 7, empty: 2 };
+  }
+
+  function genLevel(lvl) {
+    const { colors, empty } = levelConfig(lvl);
+    const r = rng(1000 + lvl * 97);
+    const pegs = [];
+    for (let c = 0; c < colors; c++) pegs.push([c, c, c, c]);
+    for (let e = 0; e < empty; e++) pegs.push([]);
+    // Scramble strictly by legal reverse moves so every level is guaranteed solvable!
+    const shuffles = 14 + lvl * 3;
+    for (let k = 0; k < shuffles; k++) {
+      const froms = [];
+      for (let i = 0; i < pegs.length; i++) if (pegs[i].length > 0) froms.push(i);
+      const fi = froms[Math.floor(r() * froms.length)];
+      const tos = [];
+      for (let j = 0; j < pegs.length; j++) if (j !== fi && pegs[j].length < CAP) tos.push(j);
+      if (!tos.length) continue;
+      const ti = tos[Math.floor(r() * tos.length)];
+      pegs[ti].push(pegs[fi].pop());
+    }
+    return pegs;
+  }
+
+  let level = 1, pegs = [], sel = null, moves = 0, hist = [];
+  try { level = Math.max(1, Math.min(MAX_LVL, Number(localStorage.getItem(KEY) || '1') || 1)); } catch (e) {}
+
+  function isSolvedPeg(p) {
+    return p.length === CAP && p.every((v) => v === p[0]);
+  }
+  function isWon() {
+    return pegs.every((p) => p.length === 0 || isSolvedPeg(p));
+  }
+
+  function loadLevel(lvl) {
+    level = Math.max(1, Math.min(MAX_LVL, lvl));
+    pegs = genLevel(level);
+    sel = null; moves = 0; hist = [];
+    document.getElementById('winModal').classList.add('hidden');
+    document.getElementById('lvl').textContent = level;
+    document.getElementById('moves').textContent = '0';
+    document.getElementById('status').textContent = `${levelConfig(level).colors} COLORS · ${pegs.length} PEGS`;
+    render();
+    if (window.gtag) gtag('event', 'discspire_level', { level });
+  }
+
+  function tapPeg(i) {
     if (sel === null) {
-      if (pegs[i].length) { sel = i; render(); }
-      return;
+      if (!pegs[i].length) return;
+      sel = i;
+      if (window.ValixisAudio) window.ValixisAudio.play('click');
+      render(); return;
     }
     if (sel === i) { sel = null; render(); return; }
-    const from = pegs[sel], to = pegs[i];
-    const disc = from[from.length - 1];
-    if (!to.length || to[to.length - 1] > disc) {
-      hist.push([sel, i]);
-      to.push(from.pop());
+    const src = pegs[sel], dst = pegs[i];
+    const top = src[src.length - 1];
+    if (dst.length < CAP && (dst.length === 0 || dst[dst.length - 1] === top)) {
+      hist.push(pegs.map((p) => p.slice()));
+      dst.push(src.pop());
       moves++;
-      if (pegs[2].length === n) {
-        over = true;
-        const opt = (1 << n) - 1;
-        document.getElementById('status').textContent = moves === opt ? 'PERFECT SOLVE!' : `SOLVED IN ${moves}!`;
+      sel = null;
+      if (window.ValixisAudio) window.ValixisAudio.play(isSolvedPeg(dst) ? 'collect' : 'move');
+      render();
+      if (isWon()) {
+        try { localStorage.setItem(KEY, String(Math.min(MAX_LVL, level + 1))); } catch (e) {}
+        document.getElementById('winTitle').textContent = level >= MAX_LVL ? 'ALL 50 LEVELS CLEARED!' : `LEVEL ${level} CLEARED!`;
+        document.getElementById('winSub').textContent = `Solved in ${moves} moves!`;
+        document.getElementById('nextBtn').textContent = level >= MAX_LVL ? 'REPLAY LVL 1' : 'NEXT LEVEL ▶';
+        document.getElementById('winModal').classList.remove('hidden');
+        if (window.ValixisAudio) window.ValixisAudio.play('win');
       }
+    } else {
+      sel = pegs[i].length ? i : null;
+      if (window.ValixisAudio) window.ValixisAudio.play('error');
+      render();
     }
-    sel = null;
-    render();
   }
 
   function render() {
     const st = document.getElementById('stage'); st.innerHTML = '';
-    pegs.forEach((peg, pi) => {
+    pegs.forEach((p, i) => {
       const el = document.createElement('div');
-      el.className = 'peg' + (sel === pi ? ' sel' : '');
-      el.innerHTML = '<div class="rod"></div><div class="base"></div>';
-      peg.forEach((d, di) => {
-        const disc = document.createElement('div');
-        disc.className = 'disc';
-        const pct = 28 + (d / n) * 66;
-        disc.style.width = `${pct}%`;
-        disc.style.background = COLORS[(d - 1) % COLORS.length];
-        if (sel === pi && di === peg.length - 1) disc.style.transform = 'translateY(-10px)';
-        disc.textContent = d;
-        el.appendChild(disc);
+      el.className = 'peg' + (sel === i ? ' sel' : '') + (isSolvedPeg(p) ? ' done' : '');
+      const rod = document.createElement('div'); rod.className = 'rod'; el.appendChild(rod);
+      const base = document.createElement('div'); base.className = 'base'; el.appendChild(base);
+      p.forEach((c) => {
+        const d = document.createElement('div'); d.className = 'disc';
+        d.style.background = PALETTE[c % PALETTE.length];
+        el.appendChild(d);
       });
-      el.onclick = () => clickPeg(pi);
+      el.onclick = () => tapPeg(i);
       st.appendChild(el);
     });
     document.getElementById('moves').textContent = moves;
   }
 
-  document.getElementById('undoBtn').onclick = () => {
-    if (!hist.length || over) return;
-    const [from, to] = hist.pop();
-    pegs[from].push(pegs[to].pop());
-    moves--; sel = null; render();
-  };
-  document.getElementById('newBtn').onclick = init;
-  document.querySelectorAll('[data-n]').forEach((b) => {
-    b.onclick = () => { n = Number(b.dataset.n); document.querySelectorAll('[data-n]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
-  });
-  init();
+  document.getElementById('undoBtn').onclick = () => { if (!hist.length) return; pegs = hist.pop(); sel = null; moves = Math.max(0, moves - 1); render(); };
+  document.getElementById('resetBtn').onclick = () => loadLevel(level);
+  document.getElementById('prevLvl').onclick = () => loadLevel(level - 1);
+  document.getElementById('nextLvl').onclick = () => loadLevel(level + 1);
+  document.getElementById('nextBtn').onclick = () => loadLevel(level >= MAX_LVL ? 1 : level + 1);
+
+  if (window.ValixisShell) {
+    window.ValixisShell.init({
+      gameId: 'disc-spire',
+      title: 'Disc Spire (50 Levels)',
+      about: 'Sort every colored disc into its own single-color peg across 50 escalating levels!',
+      rules: [
+        'Tap a peg to lift its top colored disc.',
+        'Tap an empty peg OR a peg whose top disc matches the SAME color.',
+        'Complete a level by grouping all 4 discs of each color onto their own peg!',
+        'Difficulty grows from 2 colors (3 pegs) up to 7 colors (9 pegs) across 50 levels.'
+      ],
+      controls: 'Tap a source peg, then tap a target peg.',
+      tips: 'Keep at least one empty peg free to temporarily park blocking colors!'
+    });
+  }
+  loadLevel(level);
 })();
 </script>
-<script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'disc-spire',title:'Disc Spire',about:'Classic Tower of Hanoi logic puzzle with 3 to 7 discs.',rules:['Move the entire stack of discs from the left peg to the right peg.','Only one top disc can be moved at a time.','Never place a larger disc on top of a smaller disc!'],controls:'Tap a peg to pick up its top disc, then tap a destination peg.',tips:'The minimum moves for n discs is 2^n - 1 (15 moves for 4 discs).'});</script>
 </body>
 </html>

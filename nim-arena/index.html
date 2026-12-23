@@ -90,9 +90,11 @@
   function take(hi, keep) {
     if (over || keep >= heaps[hi]) return;
     heaps[hi] = keep;
+    if (window.ValixisAudio) window.ValixisAudio.play('capture');
     if (heaps.every((h) => h === 0)) {
       over = true;
-      document.getElementById('status').textContent = (turn === 1 ? (mode === 'ai' ? 'YOU WIN!' : 'P1 WINS!') : (mode === 'ai' ? 'AI WINS!' : 'P2 WINS!'));
+      document.getElementById('status').textContent = (turn === 1 ? (mode === 'ai' ? 'YOU WIN! (TOOK LAST GEM)' : 'P1 WINS!') : (mode === 'ai' ? 'AI WINS!' : 'P2 WINS!'));
+      if (window.ValixisAudio) window.ValixisAudio.play(turn === 1 || mode === 'pvp' ? 'win' : 'lose');
       render(); return;
     }
     turn = turn === 1 ? 2 : 1;

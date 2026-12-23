@@ -10,6 +10,7 @@
   let bgmOn = true;
   let bgmTimer = null;
   let bgmStep = 0;
+  let activeTheme = 'board';
 
   try {
     const s = localStorage.getItem(KEY_SFX);
@@ -17,6 +18,48 @@
     if (s !== null) sfxOn = s === '1';
     if (b !== null) bgmOn = b === '1';
   } catch (e) {}
+
+  // Distinct per-genre musical tracks (frequencies in Hz, tempo in ms, waveform, gain)
+  const THEMES = {
+    arcade: {
+      bpmMs: 210, wave: 'square', gain: 0.018, bassWave: 'sawtooth', bassGain: 0.014,
+      lead: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46, 523.25, 659.25, 1046.5, 987.77, 880.0, 783.99, 659.25, 587.33],
+      bass: [130.81, 0, 130.81, 0, 146.83, 0, 146.83, 0, 164.81, 0, 164.81, 0, 196.0, 0, 146.83, 0]
+    },
+    board: {
+      bpmMs: 420, wave: 'triangle', gain: 0.028, bassWave: 'sine', bassGain: 0.022,
+      lead: [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 329.63, 293.66, 349.23, 440.0, 523.25, 440.0, 392.0, 329.63, 293.66, 261.63],
+      bass: [130.81, 0, 196.0, 0, 174.61, 0, 130.81, 0, 174.61, 0, 220.0, 0, 196.0, 0, 130.81, 0]
+    },
+    puzzle: {
+      bpmMs: 520, wave: 'sine', gain: 0.026, bassWave: 'triangle', bassGain: 0.014,
+      lead: [392.0, 493.88, 587.33, 493.88, 329.63, 392.0, 493.88, 392.0, 293.66, 369.99, 440.0, 369.99, 329.63, 440.0, 493.88, 587.33],
+      bass: [196.0, 0, 0, 0, 164.81, 0, 0, 0, 146.83, 0, 0, 0, 164.81, 0, 196.0, 0]
+    },
+    tension: {
+      bpmMs: 320, wave: 'triangle', gain: 0.022, bassWave: 'sawtooth', bassGain: 0.014,
+      lead: [220.0, 261.63, 329.63, 261.63, 246.94, 293.66, 349.23, 293.66, 220.0, 261.63, 392.0, 349.23, 329.63, 293.66, 246.94, 220.0],
+      bass: [110.0, 110.0, 0, 110.0, 123.47, 0, 123.47, 0, 98.0, 98.0, 0, 98.0, 110.0, 0, 82.41, 0]
+    },
+    chill: {
+      bpmMs: 600, wave: 'sine', gain: 0.025, bassWave: 'sine', bassGain: 0.018,
+      lead: [293.66, 369.99, 440.0, 587.33, 554.37, 440.0, 369.99, 329.63, 246.94, 329.63, 392.0, 493.88, 440.0, 369.99, 329.63, 293.66],
+      bass: [146.83, 0, 0, 0, 110.0, 0, 0, 0, 123.47, 0, 0, 0, 110.0, 0, 0, 0]
+    }
+  };
+
+  const GAME_THEMES = {
+    'pulse-breaker': 'arcade', 'signal-dash': 'arcade', 'neon-snake': 'arcade',
+    'skyline-baron': 'board', 'ladders-of-fate': 'board', 'crown-cross': 'board',
+    'pebble-pit': 'board', 'dice-poker': 'board', 'nim-arena': 'board',
+    'valixis-chess': 'tension', 'valixis-checkers': 'tension', 'reversi-flip': 'tension',
+    'fleet-grid': 'tension', 'neon-mines': 'tension', 'master-code': 'tension',
+    'quad-connect': 'board', 'five-stone': 'chill', 'tic-tac-arena': 'chill',
+    'valixis-sudoku': 'puzzle', 'tile-merge': 'puzzle', 'word-quest': 'puzzle',
+    'disc-spire': 'puzzle', 'peg-solitaire': 'puzzle', 'hex-slide': 'puzzle',
+    'signal-toggle': 'puzzle', 'memory-vault': 'chill', 'simon-echo': 'arcade',
+    'color-flood': 'chill'
+  };
 
   function ensureCtx() {
     if (!ctx) {
@@ -50,31 +93,35 @@
     } catch (e) {}
   }
 
-  const BGM_NOTES = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23, 261.63, 329.63];
+  function playNote(freq, dur, wave, gain) {
+    const c = ensureCtx();
+    if (!c || c.state !== 'running' || !freq) return;
+    try {
+      const t0 = c.currentTime;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = wave;
+      o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gain, t0 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+
   function startBgm() {
     if (!bgmOn || bgmTimer) return;
-    const c = ensureCtx();
-    if (!c) return;
+    const th = THEMES[activeTheme] || THEMES.board;
     bgmTimer = setInterval(() => {
       if (!bgmOn || document.hidden) return;
-      const c2 = ensureCtx();
-      if (!c2 || c2.state !== 'running') return;
-      try {
-        const f = BGM_NOTES[bgmStep % BGM_NOTES.length];
-        bgmStep++;
-        const o = c2.createOscillator();
-        const g = c2.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f * 0.5, c2.currentTime);
-        g.gain.setValueAtTime(0.0001, c2.currentTime);
-        g.gain.linearRampToValueAtTime(0.022, c2.currentTime + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.0001, c2.currentTime + 0.42);
-        o.connect(g);
-        g.connect(c2.destination);
-        o.start();
-        o.stop(c2.currentTime + 0.44);
-      } catch (e) {}
-    }, 460);
+      const i = bgmStep % th.lead.length;
+      bgmStep++;
+      playNote(th.lead[i], th.bpmMs / 1000 * 0.88, th.wave, th.gain);
+      if (th.bass[i]) playNote(th.bass[i], th.bpmMs / 1000 * 1.4, th.bassWave, th.bassGain);
+    }, th.bpmMs);
   }
 
   function stopBgm() {
@@ -88,6 +135,12 @@
     unlock() {
       ensureCtx();
       if (bgmOn) startBgm();
+    },
+    setTheme(name) {
+      if (THEMES[name]) {
+        activeTheme = name;
+        if (bgmTimer) { stopBgm(); startBgm(); }
+      }
     },
     isSfxOn: () => sfxOn,
     isBgmOn: () => bgmOn,
@@ -105,30 +158,40 @@
     },
     play(kind) {
       switch (kind) {
-        case 'click': tone(540, 0.05, 'triangle', 0.06); break;
-        case 'move': tone(320, 0.06, 'sine', 0.08, 0, 420); break;
-        case 'drop': tone(240, 0.11, 'triangle', 0.09, 0, 140); break;
-        case 'flip': tone(420, 0.08, 'sine', 0.07, 0, 620); break;
-        case 'merge': tone(440, 0.08, 'triangle', 0.09); tone(660, 0.11, 'triangle', 0.08, 0.05); break;
-        case 'capture': tone(210, 0.14, 'sawtooth', 0.08, 0, 110); break;
-        case 'dice': tone(380 + Math.random() * 180, 0.04, 'square', 0.04); break;
-        case 'step': tone(480, 0.045, 'sine', 0.055); break;
+        case 'click': tone(560, 0.045, 'triangle', 0.065); break;
+        case 'move': tone(320, 0.07, 'sine', 0.085, 0, 440); break;
+        case 'car': tone(120, 0.14, 'sawtooth', 0.06, 0, 210); tone(190, 0.1, 'triangle', 0.05, 0.06, 150); break;
+        case 'drop': tone(260, 0.11, 'triangle', 0.095, 0, 130); break;
+        case 'flip': tone(420, 0.08, 'sine', 0.08, 0, 660); break;
+        case 'merge': tone(440, 0.08, 'triangle', 0.09); tone(660, 0.12, 'triangle', 0.085, 0.05); break;
+        case 'capture': tone(240, 0.15, 'sawtooth', 0.085, 0, 95); break;
+        case 'splash': tone(220, 0.14, 'sine', 0.08, 0, 110); tone(540, 0.06, 'sine', 0.04, 0.04, 240); break;
+        case 'sink':
+          tone(180, 0.28, 'sawtooth', 0.1, 0, 55);
+          tone(110, 0.32, 'triangle', 0.09, 0.08, 45);
+          break;
+        case 'dice': tone(360 + Math.random() * 240, 0.04, 'square', 0.045); break;
+        case 'step': tone(500, 0.05, 'sine', 0.06); break;
         case 'ladder':
-          [440, 554, 659, 880].forEach((f, i) => tone(f, 0.11, 'triangle', 0.08, i * 0.07));
+          [440, 554, 659, 880].forEach((f, i) => tone(f, 0.11, 'triangle', 0.085, i * 0.07));
           break;
         case 'viper':
-          tone(520, 0.35, 'sawtooth', 0.07, 0, 140);
+          tone(520, 0.36, 'sawtooth', 0.075, 0, 130);
           break;
-        case 'jump': tone(300, 0.12, 'triangle', 0.09, 0, 620); break;
-        case 'collect': tone(740, 0.07, 'sine', 0.08); tone(980, 0.1, 'sine', 0.07, 0.05); break;
-        case 'hit': tone(140, 0.22, 'sawtooth', 0.11, 0, 60); break;
+        case 'jump': tone(300, 0.12, 'triangle', 0.09, 0, 640); break;
+        case 'collect': tone(740, 0.07, 'sine', 0.085); tone(980, 0.11, 'sine', 0.075, 0.05); break;
+        case 'hit': tone(150, 0.22, 'sawtooth', 0.11, 0, 58); break;
+        case 'error': tone(190, 0.14, 'sawtooth', 0.07, 0, 130); break;
+        case 'levelup':
+          [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.14, 'triangle', 0.095, i * 0.07));
+          break;
         case 'win':
-          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.18, 'triangle', 0.1, i * 0.09));
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.2, 'triangle', 0.1, i * 0.09));
           break;
         case 'lose':
-          [340, 280, 220, 160].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.08, i * 0.1));
+          [340, 280, 220, 155].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.08, i * 0.1));
           break;
-        default: tone(440, 0.06, 'triangle', 0.06);
+        default: tone(440, 0.06, 'triangle', 0.065);
       }
     }
   };
@@ -144,19 +207,26 @@
       .vx-shell-controls { display: inline-flex; align-items: center; gap: 6px; pointer-events: auto; }
       .vx-icon-btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; min-width: 32px; padding: 0 9px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; font: 800 11px/1 ui-monospace, Consolas, monospace; touch-action: manipulation; transition: border-color .15s, background .15s; }
       .vx-icon-btn:hover { border-color: #38bdf8; background: rgba(56,189,248,0.16); color: #fff; }
-      .vx-icon-btn.off { opacity: 0.55; }
+      .vx-icon-btn.off { opacity: 0.52; }
       @media (max-width: 600px) { .vx-btn-label { display: none; } .vx-icon-btn { padding: 0 8px; } }
-      .vx-info-backdrop { position: fixed; inset: 0; background: rgba(4,8,18,0.82); backdrop-filter: blur(8px); z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; }
+      .vx-info-backdrop { position: fixed; inset: 0; background: rgba(4,8,18,0.84); backdrop-filter: blur(8px); z-index: 95; display: flex; align-items: center; justify-content: center; padding: 16px; }
       .vx-info-backdrop.hidden { display: none; }
-      .vx-info-card { width: min(460px, 95vw); max-height: 84dvh; overflow-y: auto; background: #0d1628; border: 1px solid rgba(56,189,248,0.4); border-radius: 16px; padding: 22px 20px; color: #f1f5f9; box-shadow: 0 24px 64px rgba(0,0,0,0.7); text-align: left; }
+      .vx-info-card { width: min(460px, 95vw); max-height: 84dvh; overflow-y: auto; background: #0d1628; border: 1px solid rgba(56,189,248,0.45); border-radius: 16px; padding: 22px 20px; color: #f1f5f9; box-shadow: 0 24px 64px rgba(0,0,0,0.75); text-align: left; }
       .vx-info-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
       .vx-info-head h2 { font: 900 20px/1.2 system-ui, sans-serif; color: #38bdf8; letter-spacing: 0.5px; }
-      .vx-info-close { cursor: pointer; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #f8fafc; font: 800 14px/1 sans-serif; }
+      .vx-info-close { cursor: pointer; width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #f8fafc; font: 800 15px/1 sans-serif; flex-shrink: 0; }
       .vx-info-sec { margin-bottom: 12px; }
       .vx-info-sec h3 { font: 800 10px/1 ui-monospace, monospace; letter-spacing: 1.6px; color: #fbbf24; margin-bottom: 6px; text-transform: uppercase; }
       .vx-info-sec p, .vx-info-sec li { font-size: 13px; line-height: 1.5; color: #cbd5e1; }
-      .vx-info-sec ul { padding-left: 18px; display: grid; gap: 4px; }
-      .vx-info-play { cursor: pointer; width: 100%; margin-top: 8px; border: none; border-radius: 10px; padding: 12px 18px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #38bdf8, #4ade80); color: #05101b; }
+      .vx-info-sec ol, .vx-info-sec ul { padding-left: 20px; display: grid; gap: 5px; }
+      .vx-info-play { cursor: pointer; width: 100%; margin-top: 8px; border: none; border-radius: 10px; padding: 13px 18px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #38bdf8, #4ade80); color: #05101b; }
+
+      .vx-guide-card { max-width: 760px; width: calc(100% - 24px); margin: 18px auto 14px; background: rgba(13, 22, 40, 0.9); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 14px; padding: 16px 18px; text-align: left; color: #e2e8f0; }
+      .vx-guide-card h3 { font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.8px; color: #fbbf24; margin-bottom: 8px; }
+      .vx-guide-card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 8px; }
+      .vx-guide-card ol { padding-left: 18px; font-size: 13px; color: #cbd5e1; line-height: 1.55; display: grid; gap: 4px; margin-bottom: 10px; }
+      .vx-guide-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; }
+      .vx-guide-meta b { color: #38bdf8; }
 
       .vx-ad-fixed-bottom { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 60px !important; max-height: 60px !important; min-height: 60px !important; overflow: hidden !important; z-index: 25; background: rgba(7, 11, 20, 0.94); border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 10px; backdrop-filter: blur(8px); }
       .vx-ad-tag { font: 700 8px/1 ui-monospace, Consolas, monospace; letter-spacing: 2px; color: #64748b; margin-bottom: 2px; }
@@ -184,9 +254,7 @@
   }
 
   function pushAds() {
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch (e) {}
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
   }
 
   function mountFixedAds(isFullscreen) {
@@ -225,12 +293,32 @@
     }
   }
 
+  function mountKidGuide(cfg) {
+    if (cfg.fullscreen || document.getElementById('vxGuideCard')) return;
+    const guide = document.createElement('section');
+    guide.id = 'vxGuideCard';
+    guide.className = 'vx-guide-card';
+    const steps = (cfg.rules || []).map((r) => `<li>${r}</li>`).join('');
+    guide.innerHTML = `
+      <h3>HOW TO PLAY — ${cfg.title || 'GAME GUIDE'}</h3>
+      <p>${cfg.about || ''}</p>
+      ${steps ? `<ol>${steps}</ol>` : ''}
+      <div class="vx-guide-meta">
+        ${cfg.controls ? `<span><b>Controls:</b> ${cfg.controls}</span>` : ''}
+        ${cfg.tips ? `<span><b>Pro Tip:</b> ${cfg.tips}</span>` : ''}
+      </div>
+    `;
+    const main = document.querySelector('main') || document.querySelector('.layout');
+    if (main && main.parentNode) main.parentNode.insertBefore(guide, main.nextSibling);
+    else document.body.appendChild(guide);
+  }
+
   function mountControlsAndModal(cfg) {
     const infoBtn = document.createElement('button');
     infoBtn.type = 'button';
     infoBtn.className = 'vx-icon-btn';
     infoBtn.id = 'vxInfoBtn';
-    infoBtn.title = 'Game Rules & Info';
+    infoBtn.title = 'Tutorial & Rules';
     infoBtn.innerHTML = '<span>ⓘ</span><span class="vx-btn-label">INFO</span>';
 
     const sfxBtn = document.createElement('button');
@@ -264,11 +352,9 @@
 
     const topbar = document.querySelector('.topbar');
     const hud = document.querySelector('.hud');
-    if (topbar) {
-      topbar.appendChild(wrap);
-    } else if (hud) {
-      hud.appendChild(wrap);
-    } else {
+    if (topbar) topbar.appendChild(wrap);
+    else if (hud) hud.appendChild(wrap);
+    else {
       wrap.style.cssText = 'position:fixed;top:10px;right:10px;z-index:50;';
       document.body.appendChild(wrap);
     }
@@ -278,16 +364,16 @@
     modal.id = 'vxInfoModal';
     const rulesHtml = (cfg.rules || []).map((r) => `<li>${r}</li>`).join('');
     modal.innerHTML = `
-      <div class="vx-info-card" role="dialog" aria-modal="true" aria-label="${cfg.title || 'Game Info'}">
+      <div class="vx-info-card" role="dialog" aria-modal="true" aria-label="${cfg.title || 'How to Play'}">
         <div class="vx-info-head">
-          <h2>${cfg.title || 'Game Info'}</h2>
+          <h2>${cfg.title || 'How to Play'}</h2>
           <button type="button" class="vx-info-close" id="vxInfoClose" aria-label="Close">✕</button>
         </div>
         <div class="vx-info-sec">
-          <h3>ABOUT</h3>
+          <h3>HOW THIS GAME WORKS</h3>
           <p>${cfg.about || ''}</p>
         </div>
-        ${rulesHtml ? `<div class="vx-info-sec"><h3>RULES</h3><ul>${rulesHtml}</ul></div>` : ''}
+        ${rulesHtml ? `<div class="vx-info-sec"><h3>STEP-BY-STEP RULES</h3><ol>${rulesHtml}</ol></div>` : ''}
         ${cfg.controls ? `<div class="vx-info-sec"><h3>CONTROLS</h3><p>${cfg.controls}</p></div>` : ''}
         ${cfg.tips ? `<div class="vx-info-sec"><h3>PRO TIP</h3><p>${cfg.tips}</p></div>` : ''}
         <button type="button" class="vx-info-play" id="vxInfoPlay">GOT IT — PLAY!</button>
@@ -296,27 +382,28 @@
     document.body.appendChild(modal);
 
     const openModal = () => { modal.classList.remove('hidden'); ValixisAudio.play('click'); };
-    const closeModal = () => { modal.classList.add('hidden'); ValixisAudio.play('click'); };
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      ValixisAudio.unlock();
+      ValixisAudio.play('click');
+    };
     infoBtn.onclick = openModal;
     modal.querySelector('#vxInfoClose').onclick = closeModal;
     modal.querySelector('#vxInfoPlay').onclick = closeModal;
     modal.onclick = (e) => { if (e.target === modal) closeModal(); };
 
-    if (cfg.autoShowRules) {
-      try {
-        const seenKey = 'vx_seen_rules_' + (cfg.gameId || 'game');
-        if (!sessionStorage.getItem(seenKey)) {
-          modal.classList.remove('hidden');
-          sessionStorage.setItem(seenKey, '1');
-        }
-      } catch (e) {}
+    // Auto-display tutorial popup on game open (unless explicitly disabled)
+    if (cfg.autoShowRules !== false) {
+      modal.classList.remove('hidden');
     }
   }
 
   window.ValixisShell = {
     init(cfg = {}) {
+      activeTheme = cfg.musicTheme || GAME_THEMES[cfg.gameId] || 'board';
       injectStyles();
       mountFixedAds(!!cfg.fullscreen);
+      mountKidGuide(cfg);
       mountControlsAndModal(cfg);
       const unlockOnce = () => {
         ValixisAudio.unlock();

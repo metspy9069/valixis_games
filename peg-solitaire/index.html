@@ -45,6 +45,12 @@
     .peg { width: 74%; height: 74%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fde68a, #d97706); border: 2px solid rgba(255,255,255,0.4); box-shadow: 0 4px 8px rgba(0,0,0,0.55); transition: transform .12s; }
     .cell.sel .peg { transform: scale(1.16); box-shadow: 0 0 0 3px #4ade80, 0 0 14px #4ade80; }
     .note { margin-top: 14px; font-size: 12px; color: #cbd5e1; }
+    .ps-modal { position: fixed; inset: 0; background: rgba(10,6,3,0.84); backdrop-filter: blur(8px); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .ps-modal.hidden { display: none; }
+    .ps-card { width: min(360px, 94vw); background: #1e130c; border: 1px solid rgba(251,146,60,0.5); border-radius: 16px; padding: 24px 20px; text-align: center; }
+    .ps-card h2 { color: #fb923c; font-size: 26px; margin-bottom: 6px; }
+    .ps-card p { color: #cbd5e1; font-size: 13px; margin-bottom: 16px; }
+    .ps-btn { cursor: pointer; border: none; border-radius: 10px; padding: 12px 24px; font: 800 12px/1 ui-monospace, monospace; background: linear-gradient(90deg,#fb923c,#f59e0b); color: #100a06; }
     .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
     .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     @media (max-width: 600px) {
@@ -70,6 +76,7 @@
       <span class="pill" id="status">LEAVE 1 PEG</span>
     </div>
     <div class="board" id="board"></div>
+    <div class="ps-modal hidden" id="endModal"><div class="ps-card"><h2 id="endTitle">GAME OVER</h2><p id="endSub">No more legal jumps left.</p><button class="ps-btn" id="againBtn">PLAY AGAIN</button></div></div>
     <div class="note">Select a peg, then tap an empty hole 2 spaces away (horizontally or vertically) to jump and remove the peg in between!</div>
     <div class="more">
       <a href="../master-code/">MASTER CODE</a>
@@ -91,6 +98,7 @@
     );
     sel = null; hist = []; moves = 0;
     document.getElementById('status').textContent = 'LEAVE 1 PEG';
+    document.getElementById('endModal').classList.add('hidden');
     render();
     if (window.gtag) gtag('event', 'pegsolitaire_start');
   }
@@ -123,11 +131,12 @@
         grid[r][c] = 1;
         moves++;
         sel = null;
+        if (window.ValixisAudio) window.ValixisAudio.play('capture');
         render();
         return;
       }
     }
-    if (grid[r][c] === 1) sel = [r, c];
+    if (grid[r][c] === 1) { sel = [r, c]; if (window.ValixisAudio) window.ValixisAudio.play('click'); }
     else sel = null;
     render();
   }
@@ -152,17 +161,30 @@
     }
     document.getElementById('left').textContent = pegsLeft;
     document.getElementById('moves').textContent = moves;
-    if (pegsLeft === 1) document.getElementById('status').textContent = grid[3][3] === 1 ? 'PERFECT CENTER!' : 'SOLVED!';
-    else if (!anyMoves()) document.getElementById('status').textContent = `STUCK (${pegsLeft} LEFT)`;
+    if (pegsLeft === 1) {
+      document.getElementById('status').textContent = grid[3][3] === 1 ? 'PERFECT CENTER!' : 'SOLVED!';
+      document.getElementById('endTitle').textContent = grid[3][3] === 1 ? 'GENIUS — 1 PEG CENTER!' : 'VICTORY — 1 PEG LEFT!';
+      document.getElementById('endSub').textContent = `Completed in ${moves} jumps!`;
+      document.getElementById('endModal').classList.remove('hidden');
+      if (window.ValixisAudio) window.ValixisAudio.play('win');
+    } else if (!anyMoves()) {
+      document.getElementById('status').textContent = `NO MOVES (${pegsLeft} LEFT)`;
+      document.getElementById('endTitle').textContent = pegsLeft <= 3 ? 'GREAT RUN!' : 'NO MORE JUMPS';
+      document.getElementById('endSub').textContent = `${pegsLeft} pegs remaining after ${moves} moves. Try to finish with just 1!`;
+      document.getElementById('endModal').classList.remove('hidden');
+      if (window.ValixisAudio) window.ValixisAudio.play(pegsLeft <= 3 ? 'collect' : 'lose');
+    }
   }
 
   document.getElementById('undoBtn').onclick = () => {
     if (!hist.length) return;
     grid = hist.pop(); moves--; sel = null;
     document.getElementById('status').textContent = 'LEAVE 1 PEG';
+    document.getElementById('endModal').classList.add('hidden');
     render();
   };
   document.getElementById('newBtn').onclick = init;
+  document.getElementById('againBtn').onclick = init;
   init();
 })();
 </script>

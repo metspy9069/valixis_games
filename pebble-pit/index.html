@@ -115,14 +115,16 @@
     }
 
     let extraTurn = (turn === 1 && cur === 6) || (turn === 2 && cur === 13);
+    let captured = false;
     // Capture rule
     if (turn === 1 && cur >= 0 && cur <= 5 && pits[cur] === 1 && pits[12 - cur] > 0) {
       pits[6] += pits[12 - cur] + 1;
-      pits[12 - cur] = 0; pits[cur] = 0;
+      pits[12 - cur] = 0; pits[cur] = 0; captured = true;
     } else if (turn === 2 && cur >= 7 && cur <= 12 && pits[cur] === 1 && pits[12 - cur] > 0) {
       pits[13] += pits[12 - cur] + 1;
-      pits[12 - cur] = 0; pits[cur] = 0;
+      pits[12 - cur] = 0; pits[cur] = 0; captured = true;
     }
+    if (window.ValixisAudio) window.ValixisAudio.play(captured ? 'capture' : extraTurn ? 'collect' : 'step');
 
     // End check
     const p1Empty = pits.slice(0, 6).every((v) => v === 0);
@@ -133,6 +135,7 @@
       for (let i = 0; i < 6; i++) pits[i] = 0;
       for (let i = 7; i < 13; i++) pits[i] = 0;
       over = true;
+      if (window.ValixisAudio) window.ValixisAudio.play(pits[6] >= pits[13] ? 'win' : 'lose');
       render(); return;
     }
 

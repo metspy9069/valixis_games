@@ -60,7 +60,8 @@
   <main>
     <h1>TIC-TAC ARENA</h1>
     <div class="bar">
-      <button class="chip active" data-mode="ai">VS MINIMAX AI</button>
+      <button class="chip active" data-mode="ai-easy">VS AI (EASY)</button>
+      <button class="chip" data-mode="ai">VS AI (HARD)</button>
       <button class="chip" data-mode="pvp">2P LOCAL</button>
     </div>
     <div class="status" id="status">X TO MOVE</div>
@@ -86,7 +87,7 @@
 <script>
 (() => {
   const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  let b, turn, over, mode = 'ai', sx = 0, so = 0, sd = 0;
+  let b, turn, over, mode = 'ai-easy', sx = 0, so = 0, sd = 0;
 
   function check(board) {
     for (const line of WINS) {
@@ -111,6 +112,10 @@
   }
 
   function aiMove() {
+    if (mode === 'ai-easy' && Math.random() < 0.55) {
+      const avail = b.map((v, i) => v ? -1 : i).filter((i) => i >= 0);
+      if (avail.length) { play(avail[Math.floor(Math.random() * avail.length)]); return; }
+    }
     let best = -99, idx = -1;
     for (let i = 0; i < 9; i++) {
       if (b[i]) continue;
@@ -130,18 +135,20 @@
   function play(i) {
     if (over || b[i]) return;
     b[i] = turn;
+    if (window.ValixisAudio) window.ValixisAudio.play('move');
     const res = check(b);
     if (res) {
       over = true;
       if (res.winner === 'X') { sx++; document.getElementById('status').textContent = 'X WINS!'; }
       else if (res.winner === 'O') { so++; document.getElementById('status').textContent = 'O WINS!'; }
       else { sd++; document.getElementById('status').textContent = 'DRAW!'; }
+      if (window.ValixisAudio) window.ValixisAudio.play(res.winner === 'X' || mode === 'pvp' ? 'win' : 'lose');
       render(res.line); return;
     }
     turn = turn === 'X' ? 'O' : 'X';
     document.getElementById('status').textContent = `${turn} TO MOVE`;
     render();
-    if (mode === 'ai' && turn === 'O' && !over) setTimeout(aiMove, 220);
+    if (mode !== 'pvp' && turn === 'O' && !over) setTimeout(aiMove, 260);
   }
 
   function render(winLine = []) {

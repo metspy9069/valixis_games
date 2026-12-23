@@ -44,12 +44,15 @@
     .cell { background: #0d2238; border: 1px solid rgba(56,189,248,0.12); border-radius: 4px; cursor: pointer; display: grid; place-items: center; font: 900 12px/1 ui-monospace, monospace; transition: background .12s; }
     .cell:hover { background: #143252; }
     .cell.ship { background: #334155; border-color: #64748b; }
-    .cell.miss { background: #091826; color: #475569; }
+    .cell.miss { background: #091826; color: #475569; animation: splashAnim .28s ease; }
     .cell.miss::after { content: '•'; font-size: 16px; }
-    .cell.hit { background: #991b1b; border-color: #fb7185; color: #fecdd3; }
+    .cell.hit { background: #991b1b; border-color: #fb7185; color: #fecdd3; animation: boomAnim .3s ease; }
     .cell.hit::after { content: '✕'; font-size: 13px; }
-    .cell.sunk { background: #450a0a; border-color: #f43f5e; color: #fca5a5; }
+    .cell.sunk { background: #450a0a; border-color: #f43f5e; color: #fca5a5; animation: shakeAnim .38s ease; }
     .cell.sunk::after { content: '✹'; font-size: 12px; }
+    @keyframes splashAnim { 0% { transform: scale(0.75); box-shadow: inset 0 0 0 6px rgba(56,189,248,0.6); } 100% { transform: scale(1); } }
+    @keyframes boomAnim { 0% { transform: scale(1.25); filter: brightness(1.8); } 100% { transform: scale(1); } }
+    @keyframes shakeAnim { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
     .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
     .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     @media (max-width: 600px) {
@@ -175,17 +178,20 @@
     if (cell.ship !== -1) {
       const sh = eShips[cell.ship]; sh.hits++;
       if (sh.hits === sh.len) sh.sunk = true;
+      if (window.ValixisAudio) window.ValixisAudio.play(sh.sunk ? 'sink' : 'hit');
       if (eShips.every((s) => s.sunk)) {
         over = true;
         document.getElementById('status').textContent = `VICTORY IN ${shots} SHOTS!`;
+        if (window.ValixisAudio) window.ValixisAudio.play('win');
         if (window.gtag) gtag('event', 'fleet_win', { shots });
         render(); return;
       }
       document.getElementById('status').textContent = sh.sunk ? 'DIRECT HIT — SHIP SUNK!' : 'DIRECT HIT! FIRE AGAIN';
     } else {
+      if (window.ValixisAudio) window.ValixisAudio.play('splash');
       document.getElementById('status').textContent = 'SPLASH — ENEMY FIRING...';
       aiTurn = true;
-      setTimeout(aiFire, 420);
+      setTimeout(aiFire, 460);
     }
     render();
   }
@@ -209,14 +215,17 @@
       const sh = pShips[cell.ship]; sh.hits++;
       if (sh.hits === sh.len) sh.sunk = true;
       else aiTargets.push([r-1,c],[r+1,c],[r,c-1],[r,c+1]);
+      if (window.ValixisAudio) window.ValixisAudio.play(sh.sunk ? 'sink' : 'hit');
       if (pShips.every((s) => s.sunk)) {
         over = true; aiTurn = false;
         document.getElementById('status').textContent = 'FLEET LOST — TRY AGAIN';
+        if (window.ValixisAudio) window.ValixisAudio.play('lose');
         render(); return;
       }
       render();
-      setTimeout(aiFire, 380);
+      setTimeout(aiFire, 420);
     } else {
+      if (window.ValixisAudio) window.ValixisAudio.play('splash');
       aiTurn = false;
       document.getElementById('status').textContent = 'ENEMY MISSED — YOUR TURN';
       render();

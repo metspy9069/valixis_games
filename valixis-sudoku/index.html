@@ -27,7 +27,8 @@
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { min-height: 100%; background: #070d18; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    html, body { min-height: 100dvh; background: #070d18; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: manipulation; }
+    a, button, .cell { touch-action: manipulation; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,19,34,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #60a5fa; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
@@ -54,7 +55,18 @@
     .pad button:hover { border-color: #60a5fa; background: #1b2d4d; }
     .actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
     .more { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
-    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 10px; }
+      .chip { min-height: 32px; padding: 6px 9px; }
+      main { padding: 8px 8px; }
+      h1 { font-size: 22px; margin-bottom: 6px; }
+      .bar { gap: 5px; margin-bottom: 8px; }
+      .board { max-width: min(94vw, 360px); }
+      .pad { margin-top: 8px; gap: 5px; }
+      .pad button { padding: 10px 0; min-height: 40px; }
+      .actions { margin-top: 8px; }
+    }
   </style>
 </head>
 <body>

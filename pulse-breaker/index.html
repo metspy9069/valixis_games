@@ -46,8 +46,9 @@
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; overflow: hidden; background: #050814; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
-    canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+    html, body { height: 100%; overflow: hidden; background: #050814; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: manipulation; }
+    canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+    a, button { touch-action: manipulation; }
     .hud { position: fixed; top: 12px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; z-index: 10; font-family: ui-monospace, Consolas, monospace; }
     .pill { background: rgba(9, 14, 30, 0.8); border: 1px solid rgba(0, 229, 255, 0.28); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; letter-spacing: 1px; display: inline-flex; gap: 12px; align-items: center; backdrop-filter: blur(8px); }
     .pill a, .pill button { pointer-events: auto; color: #00e5ff; text-decoration: none; background: none; border: none; font: inherit; cursor: pointer; }
@@ -68,8 +69,15 @@
     .btn:hover { transform: translateY(-1px); }
     .btn.ghost { background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16); }
     .more { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; font: 700 10px/1 ui-monospace, Consolas, monospace; color: #64748b; align-items: center; }
-    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 5px 9px; border-radius: 999px; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     .more a:hover { color: #fff; border-color: #00e5ff; }
+    @media (max-width: 600px) {
+      .hud { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; gap: 6px; }
+      .pill { padding: 6px 10px; font-size: 10px; gap: 7px; }
+      .card { padding: 18px 14px; }
+      p { font-size: 13px; margin-bottom: 12px; }
+      .stats { margin-bottom: 12px; }
+    }
   </style>
 </head>
 <body>
@@ -199,7 +207,9 @@
     }
   }
 
-  function spawnBall(x = paddle.x, y = H - 72, speedMul = 1) {
+  function paddleY() { return Math.round(H - (W < 640 ? 78 : 48)); }
+
+  function spawnBall(x = paddle.x, y = paddleY() - 24, speedMul = 1) {
     const spd = Math.min(620, (370 + level * 22) * speedMul);
     const ang = -Math.PI / 2 + (Math.random() - 0.5) * 0.7;
     balls.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 7 });
@@ -299,9 +309,10 @@
       for (let i = powerups.length - 1; i >= 0; i--) {
         const p = powerups[i]; p.y += p.vy * dt;
         if (p.y > H + 20) { powerups.splice(i, 1); continue; }
-        if (p.y >= H - 54 && p.y <= H - 24 && Math.abs(p.x - paddle.x) <= effW / 2 + 12) {
+        const py = paddleY();
+        if (p.y >= py - 6 && p.y <= py + 24 && Math.abs(p.x - paddle.x) <= effW / 2 + 12) {
           beep(640, 0.12, 'triangle', 0.1);
-          if (p.type === 'MULTI') { spawnBall(paddle.x, H - 72, 1); spawnBall(paddle.x, H - 72, 1.05); }
+          if (p.type === 'MULTI') { spawnBall(paddle.x, py - 24, 1); spawnBall(paddle.x, py - 24, 1.05); }
           else if (p.type === 'WIDE') paddle.wideTimer = 10;
           else if (p.type === 'LASER') paddle.laserTimer = 7;
           powerups.splice(i, 1);
@@ -314,12 +325,13 @@
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); beep(320, 0.03); }
         if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); beep(320, 0.03); }
         if (b.y < b.r + 50) { b.y = b.r + 50; b.vy = Math.abs(b.vy); beep(320, 0.03); }
-        if (b.vy > 0 && b.y + b.r >= H - 48 && b.y - b.r <= H - 30 && Math.abs(b.x - paddle.x) <= effW / 2 + b.r) {
+        const py = paddleY();
+        if (b.vy > 0 && b.y + b.r >= py && b.y - b.r <= py + 18 && Math.abs(b.x - paddle.x) <= effW / 2 + b.r) {
           const hit = (b.x - paddle.x) / (effW / 2);
           const spd = Math.hypot(b.vx, b.vy);
           const ang = -Math.PI / 2 + hit * 1.1;
           b.vx = Math.cos(ang) * spd; b.vy = Math.sin(ang) * spd;
-          b.y = H - 48 - b.r;
+          b.y = py - b.r;
           combo = 1; syncHud();
           beep(420, 0.05, 'triangle', 0.07);
         }
@@ -382,7 +394,7 @@
     const effW = paddle.w * (paddle.wideTimer > 0 ? 1.45 : 1);
     ctx.fillStyle = paddle.laserTimer > 0 ? '#ff4d94' : '#00e5ff';
     ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 16;
-    ctx.beginPath(); ctx.roundRect(paddle.x - effW / 2, H - 48, effW, paddle.h, 7); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(paddle.x - effW / 2, paddleY(), effW, paddle.h, 7); ctx.fill();
     ctx.shadowBlur = 0;
 
     ctx.fillStyle = '#ff4d94';
@@ -401,6 +413,7 @@
   }
 
   addEventListener('mousemove', (e) => { if (running) paddle.x = e.clientX; });
+  addEventListener('touchstart', (e) => { if (running && e.touches[0] && !e.target.closest('.hud, .overlay')) { paddle.x = e.touches[0].clientX; } }, { passive: true });
   addEventListener('touchmove', (e) => { if (running && e.touches[0]) { paddle.x = e.touches[0].clientX; e.preventDefault(); } }, { passive: false });
   addEventListener('keydown', (e) => { keys[e.code] = true; });
   addEventListener('keyup', (e) => { keys[e.code] = false; });

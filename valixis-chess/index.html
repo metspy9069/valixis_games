@@ -43,7 +43,8 @@
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { min-height: 100%; background: #090d14; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    html, body { min-height: 100dvh; background: #090d14; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; touch-action: manipulation; }
+    a, button, .sq { touch-action: manipulation; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,18,28,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #e2e8f0; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
@@ -67,7 +68,15 @@
     .mode.active { border-color: #38bdf8; color: #38bdf8; background: rgba(56,189,248,0.12); }
     .moves { font: 11px/1.45 ui-monospace, monospace; color: #94a3b8; max-height: 220px; overflow-y: auto; background: rgba(0,0,0,0.22); border-radius: 8px; padding: 8px; }
     .more { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 5px 8px; border-radius: 999px; font: 700 9px/1 ui-monospace, monospace; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; font: 700 9px/1 ui-monospace, monospace; min-height: 32px; display: inline-flex; align-items: center; }
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 10px; }
+      .chip { min-height: 32px; }
+      main { padding: 8px; gap: 10px; }
+      .panel { padding: 10px; gap: 8px; }
+      .mode { min-height: 34px; }
+      .moves { max-height: 110px; }
+    }
   </style>
 </head>
 <body>

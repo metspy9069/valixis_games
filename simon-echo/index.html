@@ -26,7 +26,8 @@
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { min-height: 100%; background: #070a14; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
+    html, body { min-height: 100dvh; background: #070a14; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: manipulation; }
+    a, button, .pad { touch-action: manipulation; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,16,30,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fbbf24; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
@@ -44,7 +45,14 @@
     .p3 { background: #0284c7; } .p3.lit { box-shadow: 0 0 32px #38bdf8; border-color: #bae6fd; }
     .btn { cursor: pointer; border: none; border-radius: 10px; padding: 13px 28px; font: 800 13px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #070a14; }
     .more { margin-top: 18px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
-    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 10px; }
+      .chip { min-height: 32px; }
+      main { padding: 10px 8px; }
+      h1 { font-size: 24px; }
+      .pads { max-width: min(86vw, 320px); gap: 10px; margin-bottom: 12px; }
+    }
   </style>
 </head>
 <body>

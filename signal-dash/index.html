@@ -46,8 +46,9 @@
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; overflow: hidden; background: #070512; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; }
-    canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+    html, body { height: 100%; overflow: hidden; background: #070512; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: manipulation; }
+    canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; }
+    a, button { touch-action: manipulation; }
     .hud { position: fixed; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; z-index: 10; pointer-events: none; font-family: ui-monospace, Consolas, monospace; }
     .pill { background: rgba(12, 8, 28, 0.8); border: 1px solid rgba(163, 255, 51, 0.28); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; letter-spacing: 1px; display: inline-flex; gap: 12px; align-items: center; backdrop-filter: blur(8px); }
     .pill a, .pill button { pointer-events: auto; color: #a3ff33; text-decoration: none; background: none; border: none; font: inherit; cursor: pointer; }
@@ -66,8 +67,15 @@
     .btn:hover { transform: translateY(-1px); }
     .btn.ghost { background: rgba(255,255,255,0.06); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.16); }
     .more { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; font: 700 10px/1 ui-monospace, Consolas, monospace; color: #64748b; align-items: center; }
-    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 5px 9px; border-radius: 999px; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     .more a:hover { color: #fff; border-color: #a3ff33; }
+    @media (max-width: 600px) {
+      .hud { top: calc(8px + env(safe-area-inset-top)); left: 8px; right: 8px; gap: 6px; }
+      .pill { padding: 6px 10px; font-size: 10px; gap: 7px; }
+      .card { padding: 18px 14px; }
+      p { font-size: 13px; margin-bottom: 12px; }
+      .stats { margin-bottom: 12px; }
+    }
   </style>
 </head>
 <body>
@@ -339,7 +347,7 @@
   }
 
   addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); jump(); } });
-  c.addEventListener('pointerdown', jump);
+  document.addEventListener('pointerdown', (e) => { if (running && !e.target.closest('.hud, .overlay')) jump(); });
   document.getElementById('playBtn').onclick = start;
   document.getElementById('retryBtn').onclick = start;
   document.getElementById('muteBtn').onclick = (e) => { muted = !muted; e.target.textContent = muted ? 'SFX OFF' : 'SFX ON'; };

@@ -43,7 +43,8 @@
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { min-height: 100%; background: #100b08; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    html, body { min-height: 100dvh; background: #100b08; color: #f8fafc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; touch-action: manipulation; }
+    a, button, .sq { touch-action: manipulation; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(20,14,10,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fb923c; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
@@ -64,7 +65,15 @@
     .piece.r { background: radial-gradient(circle at 35% 30%, #fb7185, #be123c); color: #fde047; }
     .piece.b { background: radial-gradient(circle at 35% 30%, #475569, #0f172a); color: #fbbf24; }
     .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
-    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; }
+    .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 10px; }
+      .chip, .mode { min-height: 32px; }
+      main { padding: 10px 8px; }
+      h1 { font-size: 24px; margin-bottom: 6px; }
+      .bar { gap: 6px; margin-bottom: 8px; }
+      .board { max-width: min(94vw, 370px); }
+    }
   </style>
 </head>
 <body>

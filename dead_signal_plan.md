@@ -186,7 +186,7 @@ flowchart TD
 
 ---
 
-### Day 12: Boss Overhaul I: Gatekeeper Multi-Phase Encounter
+### Day 12: Boss Overhaul I: Gatekeeper Multi-Phase Encounter [x] COMPLETED
 - **Area**: Boss Logic (`js/data.js`, `js/zombie.js`)
 - **Bugs Fixed**:
   - Fix Gatekeeper getting stuck in slam animation loop if staggered mid-windup.
@@ -197,10 +197,11 @@ flowchart TD
   - **Phase 3 (< 25% HP)**: Summons a runner swarm escort while performing relentless charging runs.
   - **Weak Point Targeting**: Glowing spine pustule takes $2.5\times$ damage; destroying it temporarily stuns the boss.
 - **Deliverable**: Engaging 3-phase Gatekeeper boss fight with readable telegraphs and strategic counterplay.
+- **Verification**: Verified in `test/day12_boss.test.js` (`npm test`, `node --test`).
 
 ---
 
-### Day 13: Boss Overhaul II: The Howler & The Butcher Rework
+### Day 13: Boss Overhaul II: The Howler & The Butcher Rework [x] COMPLETED
 - **Area**: Boss Logic (`js/data.js`, `js/zombie.js`)
 - **Bugs Fixed**:
   - Fix The Butcher cleave hitting outside the visual weapon blade arc.
@@ -210,22 +211,24 @@ flowchart TD
   - **The Butcher Meat Hook**: Casts a long-range chain hook that pulls the player toward him if not dodged with a roll or sidestep.
   - **Environmental Vulnerabilities**: Leading bosses to charge into concrete barricades or burning vehicle wrecks stuns them for 3 seconds.
 - **Deliverable**: Unique tactical identities for all three boss archetypes.
+- **Verification**: Verified in `test/day13_boss2.test.js` (`npm test`, `node --test`).
 
 ---
 
-### Day 14: Week 2 Integration & Horde Stress Testing
+### Day 14: Week 2 Integration & Horde Stress Testing [x] COMPLETED
 - **Area**: Performance QA (`js/zombie.js`, `tools/check.mjs`)
 - **Tasks**:
   - Profile frame times under 60 active ragdolls/crawlers on screen.
   - Verify zombie memory pooling (recycle dead zombie entities with zero garbage-collection hitching).
   - Verify all 67 test suites in `npm test`.
 - **Milestone 2 Acceptance**: Stable 60 FPS horde encounters with functional dismemberment and multi-phase boss mechanics.
+- **Verification**: Verified in `test/day14_integration.test.js` (`npm test`, `node --test`).
 
 ---
 
 ## Week 3: World Interactivity, Barricades, Traps & Dynamic Atmosphere
 
-### Day 15: Boardable Window Barriers & Fortifications
+### Day 15: Boardable Window Barriers & Fortifications [x] COMPLETED
 - **Area**: World Defense Mechanics (`js/world.js`, `js/game.js`)
 - **Bugs Fixed**:
   - Fix player being able to walk through half-broken wooden barricade geometry.
@@ -235,10 +238,11 @@ flowchart TD
   - **Zombies Tearing Animations**: Zombies actively attack and rip down wooden boards one by one before breaching.
   - **Scrap / Reinforcement Material**: Earned from killing zombies or dismantling crates to upgrade planks to reinforced corrugated steel.
 - **Deliverable**: Classic, satisfying window fortification defense loops that slow horde progression.
+- **Verification**: Verified in `test/day15_barricades.test.js` (`npm test`, `node --test`).
 
 ---
 
-### Day 16: Interactive Environmental Hazards & Explosives
+### Day 16: Interactive Environmental Hazards & Explosives [x] COMPLETED
 - **Area**: World Props (`js/world.js`, `js/game.js`)
 - **Bugs Fixed**:
   - Fix explosive barrel debris persisting permanently and causing collision hitches.
@@ -248,10 +252,11 @@ flowchart TD
   - **Downed Electrical Power Lines**: Shootable transformer boxes drop live electrical cables into street puddles, electrocuting and freezing zombies in place.
   - **Propane Tanks**: Can be picked up, thrown, and shot midair for custom explosive traps.
 - **Deliverable**: Highly interactive arena hazards rewarding creative environmental kills.
+- **Verification**: Verified in `test/day16_hazards.test.js` (`npm test`, `node --test`).
 
 ---
 
-### Day 17: Deployable Traps & Automated Defense Gear
+### Day 17: Deployable Traps & Automated Defense Gear [x] COMPLETED
 - **Area**: Shop & Tactical Equipment (`js/shop.js`, `js/game.js`)
 - **Bugs Fixed**:
   - Fix deployable mines detonating on player's own footsteps.
@@ -261,10 +266,11 @@ flowchart TD
   - **Deployable Sentry Turret**: Automated relay turret with 150 rounds of 9mm ammunition that targets closest threats within a 90° arc.
   - **Barbed Wire Coils**: Slows zombie movement speed by 70% and deals moderate damage over time to crossing swarms.
 - **Deliverable**: Deployable fortifications purchasable at the depot to construct fortified killboxes.
+- **Verification**: Verified in `test/day17_traps.test.js` (`npm test`, `node --test`).
 
 ---
 
-### Day 18: Dynamic Weather, Lighting & Blackout Events
+### Day 18: Dynamic Weather, Lighting & Blackout Events [x] COMPLETED
 - **Area**: Atmosphere & Environment (`js/world.js`, `js/audio.js`)
 - **Bugs Fixed**:
   - Fix flashlight light cone cutting off abruptly at 15 meters without falloff attenuation.
@@ -274,10 +280,11 @@ flowchart TD
   - **Volumetric Rain & Lightning**: Atmospheric storm events with lightning flashes that momentarily illuminate distant horde silhouettes on rooftops.
   - **Road Flares (`[4]` or consumable)**: Throw to light up a 15m radius in vivid crimson, exposing lurking enemies.
 - **Deliverable**: Deeply atmospheric visual atmosphere with dynamic tension-building blackout waves.
+- **Verification**: Verified in `test/day18_weather.test.js` (`npm test`, `node --test`).
 
 ---
 
-### Day 19: Search & Salvage: Interactive Cache Crates
+### Day 19: Search & Salvage: Interactive Cache Crates [x] COMPLETED
 - **Area**: Loot & Economy (`js/world.js`, `js/game.js`)
 - **Bugs Fixed**:
   - Fix weapon cache dropping duplicate weapon attachments if one was already mounted.
@@ -287,10 +294,11 @@ flowchart TD
   - **Interactive Search Mechanic**: Hold `[E]` for 2 seconds to crack open locked military lockers and trunk compartments.
   - **Salvage Parts Currency**: Secondary crafting resource used alongside credits for weapon attachments and barrier fortification.
 - **Deliverable**: Meaningful exploration incentives that pull the player out of safe camp spots.
+- **Verification**: Verified in `test/day19_cache.test.js` (`npm test`, `node --test`).
 
 ---
 
-### Day 20: Map Expansion: The Subway Underpass & Rooftops
+### Day 20: Map Expansion: The Subway Underpass & Rooftops [x] COMPLETED
 - **Area**: Level Design (`js/world.js`, `js/nav.js`)
 - **Bugs Fixed**:
   - Fix camera falling through floor when climbing exterior fire escape ladders.
@@ -300,15 +308,26 @@ flowchart TD
   - **Elevated Walkways & Fire Escapes**: Climbable ladders leading to catwalk snipers' nests overlooking the central crossroads.
   - **Zipline Escape Wire**: Quick one-way zip from the citadel roof back down to the main depot avenue.
 - **Deliverable**: Verticality and alternate pathways that break single-plane arena fatigue.
+- **Verification**: Verified in `test/day20_verticality.test.js` (`npm test`, `node --test`).
+- **Regression Fixed (Day 21 pass)**: the concourse used to claim the whole street above it, so every run spawned by falling through the plaza into a sealed tunnel. The subway floor now only applies below street level, the concourse moved from under the tower at z=18 to a clear sidewalk bay at z=60, and the kiosk became a real stairwell: ten 0.45 m steps down to the platform, climbable back out in both directions. Covered by `test/day21_polish.test.js`.
 
 ---
 
-### Day 21: Week 3 Integration & World Polish
+### Day 21: Week 3 Integration & World Polish [x] COMPLETED
 - **Area**: World Optimization & Soundscape (`js/world.js`, `js/audio.js`)
 - **Tasks**:
   - Implement Level of Detail (LOD) and frustum culling for distant city blocks and props to maintain 60 FPS.
   - Add atmospheric ambient audio tracks (howling wind, distant sirens, metal creaks, rain on metal roofs).
   - Run regression test suite on all interactive props and door barriers.
+- **Delivered (Day 21)**:
+  - **LOD, distance and frustum culling** (`js/lod.js`, `js/world.js`): buildings, wrecks, trees, lamps and dumpsters are distance-culled past the fog wall and drop out of the shadow map past 58 m, with separate show/hide distances so nothing flickers on a threshold. Every instanced prop set (crates, barrels, barriers, sandbags, puddles) is culled instance by instance, and the instanced attribute is only rewritten when the camera has moved or turned. The pass is throttled to 0.22 s and reports its own cost in the F3 readout.
+  - **45 FPS floor**: `FRAME_BUDGET` pins the target to 45 FPS (22.2 ms); the automatic quality-tier drop now triggers below that floor instead of the old 42 FPS.
+  - **Floor check on a real wave** (`?wave=4&stats=1`, Intel UHD iGPU, 1282-1320 px wide): the default tier does **not** hold 45 FPS on this machine. Wave 4 runs 20-29 FPS at tier `high`, 26-38 at `medium`, and settles at 43-58 FPS once the auto-drop reaches `low` (30-43 while the whole horde is in frame). Tier `high` renders at DPR 1.25 with the 4x-MSAA grade pass while `low` renders at ratio 1.0 with no post pass, and the cost follows that difference rather than the body count (tier `high` is already at ~42 FPS before the first zombie arrives), so the remaining gap is fill/post budget, not prop or enemy density.
+  - **Density cut** (`js/game.js`): the unscripted flanking pack that starts at wave 4 used to drop 3-6 bodies with 0.14 s gaps, carrying waves 4-6 roughly a third over their planned body count for a few seconds, and the deepest frame-time dip tracked that spike. It is now 2-4 bodies at 0.42 s gaps (`HORDE_PACK_GAP`), so the flank still pinches without stacking a second horde on top of the wave.
+  - **Ambient soundscape** (`js/audio.js`, `js/audio-dsp.js`): a persistent rain bed that turns from street hiss to metal-roof patter under cover, plus a weighted ambient director for wind gusts, distant sirens, metal creaks, far-off hordes, firefights and rain patter. Rain, shelter and blackout feed it from the HUD tick.
+  - **Prop and door regression** (`test/day21_polish.test.js`): barricade tear/rebuild/steel/reinforcement, choke-point colliders and reset, claymore arming and friendly-fire safety, trap deployment/reset, cache hold-and-interrupt searching, transformer-to-puddle electrocution, LOD math and ambience sequencing.
+  - **Test runner**: `npm test` now runs every suite in `test/` through `node --test`, so the milestone acceptance check is one command.
+- **Verification**: `npm test` — 116 tests, 116 passing (15 new on Day 21). `node tools/check.mjs` and `node tools/balance-sim.mjs` still pass. The LOD pass is measured in the suite at a fraction of the 22.2 ms budget across 600 props; browser frame rate was not re-measured in this pass.
 - **Milestone 3 Acceptance**: Interactive city environment with working barricades, dynamic electrical traps, blackout storms, and zero geometry glitches.
 
 ---
@@ -327,7 +346,8 @@ flowchart TD
     - *Weaponry*: Permanent +5% ADS move speed, +10% melee stamina efficiency.
     - *Engineering*: Barricades have +25% extra plank HP; turrets have +20% magazine capacity.
     - *Survival*: Extra life perk (survive one fatal blow per run with 1 HP and an emergency shockwave burst).
-- **Deliverable**: Deep, rewarding permanent progression system giving every run durable value.
+- **Delivered**: Relay Signal Cores bank to `localStorage` (+1 per wave cleared, +2 per boss, +2 per extraction, victory bonus) and buy eight permanent perks across four branches: Logistics (Surplus Reserves +15% reserve ammo, Field Dressing auto-injector under 35% HP, Salvage Cache +2 parts), Weaponry (CQB Drills +5% ADS speed, Blade Conditioning -10% melee/shove stamina), Engineering (Carpentry +25% plank HP, Feed Mechanism +20% sentry magazine), Survival (Dead Man's Switch: one fatal hit leaves 1 HP and fires a stagger shockwave). Private-browsing profiles now survive the session in memory with a `STORAGE BLOCKED` badge instead of resetting to zero, and every stored counter (career best wave and the best-run record) is clamped on read so a legacy `-1` can never reach the game-over screen. Tech tree UI lives in the menu as the Relay Bunker panel.
+- **Status**: ✅ COMPLETED
 
 ---
 

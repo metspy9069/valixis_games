@@ -25,7 +25,8 @@
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9SGCBYSRYB');gtag('config','GTM-KTXSRLWK');</script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { min-height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    html, body { min-height: 100dvh; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; user-select: none; touch-action: manipulation; }
+    a, button, .cell { touch-action: manipulation; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(12,18,32,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); }
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, monospace; letter-spacing: 1.5px; color: #38bdf8; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
@@ -42,6 +43,13 @@
     .cell.O { color: #f472b6; text-shadow: 0 0 18px rgba(244,114,182,0.65); }
     .cell.win { background: rgba(74,222,128,0.22); box-shadow: inset 0 0 0 3px #4ade80; }
     .scores { display: flex; justify-content: center; gap: 20px; margin-top: 14px; font: 800 12px/1 ui-monospace, monospace; color: #94a3b8; }
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 10px; }
+      .chip { min-height: 32px; }
+      main { padding: 12px 10px; }
+      h1 { font-size: 24px; }
+      .grid { max-width: min(90vw, 340px); margin: 0 auto; }
+    }
   </style>
 </head>
 <body>

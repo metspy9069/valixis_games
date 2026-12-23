@@ -43,7 +43,8 @@
   </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { min-height: 100%; background: #070d16; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    html, body { min-height: 100dvh; background: #070d16; color: #f1f5f9; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; touch-action: manipulation; }
+    a, button, .tile { touch-action: manipulation; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(11,19,32,0.92); border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 0; z-index: 20; }
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #38bdf8; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
@@ -53,6 +54,23 @@
     .chip:hover { border-color: #fbbf24; color: #fff; }
     .layout { max-width: 1180px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
     @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) {
+      .topbar { padding: 8px 10px; }
+      .chip { min-height: 32px; }
+      .layout { padding: 8px; gap: 10px; }
+      .board-wrap { padding: 4px; gap: 2px; border-radius: 10px; }
+      .tile { padding: 2px; font-size: 6px; border-radius: 4px; }
+      .tile .band { height: 4px; }
+      .tile .price { display: none; }
+      .tile .lvl { font-size: 7px; min-height: 8px; }
+      .tok { width: 10px; height: 10px; font-size: 7px; line-height: 7px; border-width: 1px; }
+      .center-hub { padding: 6px; gap: 5px; }
+      .center-hub h1 { font-size: 15px; letter-spacing: 1px; }
+      .turn-banner { font-size: 9px; padding: 4px 8px; }
+      .die { width: 32px; height: 32px; font-size: 18px; border-radius: 7px; }
+      .btn { padding: 8px 10px; font-size: 10px; }
+      .event-msg { font-size: 10px; padding: 4px 7px; min-height: 24px; max-width: 98%; }
+    }
 
     .board-wrap { aspect-ratio: 1 / 1; width: 100%; max-width: 680px; margin: 0 auto; background: #0d1726; border: 2px solid rgba(56,189,248,0.3); border-radius: 14px; padding: 6px; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); gap: 3px; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
     .tile { background: #132136; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 3px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; font-size: clamp(7px, 0.9vw, 10px); position: relative; overflow: hidden; cursor: pointer; transition: border-color .15s; }

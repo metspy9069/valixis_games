@@ -1417,6 +1417,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'Escape') {
     if (photo.active) { togglePhoto(); return; }
     if (game.shopOpen) { closeShop(); return; }
+    if (game.perkShrineOpen) return;
     if (!game.running && hud.pause && !hud.pause.classList.contains('hidden')) {
       resumeGame();
       return;
@@ -1434,7 +1435,7 @@ window.addEventListener('keydown', (e) => {
   // The depot toggles even though it holds the game paused.
   if (action === 'depot') {
     if (game.shopOpen) closeShop();
-    else if (game.running && !game.over && !photo.active) openShop();
+    else if (game.running && !game.over && !photo.active && !game.perkShrineOpen) openShop();
     return;
   }
   if (k === 'Tab' && tutorialStep >= 0) {
@@ -3219,6 +3220,7 @@ function rayWorld(origin, dir, maxDist) {
 }
 
 function flashCrosshair(kind) {
+  lastCrossGap = '';
   hud.cross.style.setProperty('--gap', '2px');
   hud.cross.classList.add(kind);
   setTimeout(() => {
@@ -4039,64 +4041,77 @@ function damagePlayer(amount, from) {
   }
 }
 
+const _sharedCamDir = new THREE.Vector3();
+let _sharedZombieCtx = null;
+
 function makeContext(forZombiePos = null) {
-  const camDir = new THREE.Vector3();
-  if (camera) camera.getWorldDirection(camDir);
-  return {
-    audio,
-    scene,
-    playerPos: player.pos,
-    playerVel: player.vel,
-    flashlightActive: !!(flashlight && flashlight.visible),
-    zombieDetailDist: renderProfile.fxScale <= 0 ? 0 : renderProfile.fxScale <= 0.5 ? 10 : 22,
-    camPos: camera ? camera.position : player.pos,
-    camDir: camDir,
-    damagePlayer: (dmg, from) => damagePlayer(dmg, from),
-    colliders: world.colliders,
-    zombies,
-    nav,
-    debrisPool,
-    arterialPool,
-    spawnBlood: (pos, count, kind = 'blood') => spawnParticles(pos, count, kind),
-    // Nightfall changes how lurkers close; the flag lives on the world.
-    blackout: world.blackout,
-    damage: (dmg, from) => damagePlayer(dmg, from),
-    spit: (z) => spitAcid(z),
-    shockwave: (z) => bossShockwave(z),
-    abilityCry: (z, kind) => bossCry(z, kind),
-    panOf: (worldPos) => panFor(worldPos),
-    onDeath: (z, part) => onZombieKilled(z, part === 'head'),
-    lurePos: forZombiePos ? findActiveLureTarget(pipeBombLures, forZombiePos) : null,
-    hud,
-    game,
-    throwRock: (boss, targetPos) => bossThrowRock(boss, targetPos),
-    spawnRunnerEscort: (boss, count) => bossSpawnRunnerEscort(boss, count),
-    castMeatHook: (boss, targetPos) => bossCastMeatHook(boss, targetPos),
-    disorientPlayer: (dur, intensity) => {
-      player.distort = intensity;
-      player.shake = Math.min(1.8, player.shake + 1.2);
-      player.disorientTimer = dur;
-      showHint('EAR-SPLITTING SCREAM! HORDE ENRAGED!', 1600);
-    },
-    onEnvironmentalStun: (boss, collider, dur) => {
-      player.shake = Math.min(1.8, player.shake + 0.9);
-      spawnParticles(boss.group.position, 24, 'concrete', 1.5);
-      showHint('ENVIRONMENTAL IMPACT! BOSS STUNNED!', 1800);
-    },
-    onSonicScream: (boss, info) => {
-      spawnParticles(boss.group.position, 32, 'spark', 1.8);
-    },
-    findBarricadeBlocking: (posA, posB) => barricadeManager.findBarricadeBlocking(posA, posB),
-    barricades: barricadeManager,
-    spawnParticles: (pos, count, kind, speed) => spawnParticles(pos, count, kind, speed),
-    clearBoss: (boss) => {
-      game.boss = null;
-      if (hud.boss) {
-        hud.boss.classList.remove('show');
-        hud.boss.style.opacity = '0';
-      }
-    },
-  };
+  if (camera) camera.getWorldDirection(_sharedCamDir);
+  if (!_sharedZombieCtx) {
+    _sharedZombieCtx = {
+      audio,
+      scene,
+      playerPos: player.pos,
+      playerVel: player.vel,
+      flashlightActive: false,
+      zombieDetailDist: 22,
+      camPos: camera ? camera.position : player.pos,
+      camDir: _sharedCamDir,
+      damagePlayer: (dmg, from) => damagePlayer(dmg, from),
+      colliders: world.colliders,
+      zombies,
+      nav,
+      debrisPool,
+      arterialPool,
+      spawnBlood: (pos, count, kind = 'blood') => spawnParticles(pos, count, kind),
+      blackout: false,
+      damage: (dmg, from) => damagePlayer(dmg, from),
+      spit: (z) => spitAcid(z),
+      shockwave: (z) => bossShockwave(z),
+      abilityCry: (z, kind) => bossCry(z, kind),
+      panOf: (worldPos) => panFor(worldPos),
+      onDeath: (z, part) => onZombieKilled(z, part === 'head'),
+      lurePos: null,
+      hud,
+      game,
+      throwRock: (boss, targetPos) => bossThrowRock(boss, targetPos),
+      spawnRunnerEscort: (boss, count) => bossSpawnRunnerEscort(boss, count),
+      castMeatHook: (boss, targetPos) => bossCastMeatHook(boss, targetPos),
+      disorientPlayer: (dur, intensity) => {
+        player.distort = intensity;
+        player.shake = Math.min(1.8, player.shake + 1.2);
+        player.disorientTimer = dur;
+        showHint('EAR-SPLITTING SCREAM! HORDE ENRAGED!', 1600);
+      },
+      onEnvironmentalStun: (boss, collider, dur) => {
+        player.shake = Math.min(1.8, player.shake + 0.9);
+        spawnParticles(boss.group.position, 24, 'concrete', 1.5);
+        showHint('ENVIRONMENTAL IMPACT! BOSS STUNNED!', 1800);
+      },
+      onSonicScream: (boss, info) => {
+        spawnParticles(boss.group.position, 32, 'spark', 1.8);
+      },
+      findBarricadeBlocking: (posA, posB) => barricadeManager.findBarricadeBlocking(posA, posB),
+      barricades: barricadeManager,
+      spawnParticles: (pos, count, kind, speed) => spawnParticles(pos, count, kind, speed),
+      clearBoss: (boss) => {
+        game.boss = null;
+        if (hud.boss) {
+          hud.boss.classList.remove('show');
+          hud.boss.style.opacity = '0';
+        }
+      },
+    };
+  }
+  const c = _sharedZombieCtx;
+  c.playerPos = player.pos;
+  c.playerVel = player.vel;
+  c.flashlightActive = !!(flashlight && flashlight.visible);
+  c.zombieDetailDist = renderProfile.fxScale <= 0 ? 0 : renderProfile.fxScale <= 0.5 ? 10 : 22;
+  c.camPos = camera ? camera.position : player.pos;
+  c.colliders = world.colliders;
+  c.blackout = world.blackout;
+  c.lurePos = (forZombiePos && pipeBombLures.length > 0) ? findActiveLureTarget(pipeBombLures, forZombiePos) : null;
+  return c;
 }
 
 const tmpMoveFwd = new THREE.Vector3();
@@ -4612,6 +4627,10 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   radioTimer = 0;
   if (hud.radioHud) hud.radioHud.classList.remove('show');
   if (hud.streakHud) hud.streakHud.classList.remove('show');
+  lastUseLabel = '';
+  lastCrossGap = '';
+  lastSearchShown = false;
+  lastSearchPct = '0%';
   _lastNavX = 1e9;
   _lastNavZ = 1e9;
   if (flashlight) flashlight.visible = true;
@@ -4653,7 +4672,7 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
 }
 
 function pauseGame() {
-  if (!game.running || game.over || game.shopOpen) return;
+  if (!game.running || game.over || game.shopOpen || game.perkShrineOpen) return;
   const shopBtn = el('shopBtn');
   const quitBtn = el('quitBtn');
   if (shopBtn) shopBtn.classList.remove('hidden');
@@ -4741,6 +4760,8 @@ function endRun(victory = false) {
   if (hud.boss) { hud.boss.classList.remove('show'); hud.boss.style.opacity = '0'; }
   if (tutorialCardEl) tutorialCardEl.classList.add('hidden');
   document.body.classList.remove('tutorial-active');
+  game.perkShrineOpen = false;
+  if (el('perkScreen')) el('perkScreen').classList.add('hidden');
   streakCount = 0;
   hitstopTimer = 0;
   radioTimer = 0;
@@ -5612,7 +5633,7 @@ function updateEconomyHud() {
 let shopFromPause = false;
 
 function openShop() {
-  if (!game.running || game.over || !hud.shop || game.shopOpen) return;
+  if (!game.running || game.over || !hud.shop || game.shopOpen || game.perkShrineOpen) return;
   shopFromPause = game.paused;
   game.shopOpen = true;
   game.paused = true;
@@ -5665,6 +5686,18 @@ function toggleMute() {
   hud.muteBtn.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON';
 }
 
+const _airdropIntersections = [
+  new THREE.Vector3(0, 0, -42),
+  new THREE.Vector3(0, 0, 42),
+  new THREE.Vector3(-42, 0, 0),
+  new THREE.Vector3(42, 0, 0),
+];
+let lastSearchShown = false;
+let lastSearchPct = '0%';
+let lastSearchPrompt = '';
+let touchUseBtnEl = null;
+let lastUseLabel = '';
+let lastCrossGap = '';
 let lastFrame = performance.now();
 let lastHeartbeat = 0;
 
@@ -5914,13 +5947,7 @@ function stepSimulation(dt) {
     game.airdropTriggerTimer -= dt;
     if (game.airdropTriggerTimer <= 0) {
       game.airdropScheduled = false;
-      const intersections = [
-        new THREE.Vector3(0, 0, -42),
-        new THREE.Vector3(0, 0, 42),
-        new THREE.Vector3(-42, 0, 0),
-        new THREE.Vector3(42, 0, 0),
-      ];
-      const targetIntersection = intersections[Math.floor(Math.random() * intersections.length)];
+      const targetIntersection = _airdropIntersections[Math.floor(Math.random() * _airdropIntersections.length)];
       showBanner('RADIO DISPATCH', 'SUPPLY AIRDROP INBOUND', 'Touchdown at perimeter intersection. Flare beacon active.', 3800);
       cacheManager.dispatchAirdrop(targetIntersection, world.colliders, buildAirdropCrate);
     }
@@ -5942,15 +5969,28 @@ function stepSimulation(dt) {
   });
 
   if (activeInteraction && hud.searchHud && hud.searchFill) {
-    hud.searchHud.style.opacity = '1';
-    hud.searchFill.style.width = Math.round(activeInteraction.progress * 100) + '%';
+    if (!lastSearchShown) {
+      hud.searchHud.style.opacity = '1';
+      lastSearchShown = true;
+    }
+    const pct = Math.round(activeInteraction.progress * 100) + '%';
+    if (pct !== lastSearchPct) {
+      hud.searchFill.style.width = pct;
+      lastSearchPct = pct;
+    }
     if (hud.searchPrompt) {
       const typeLabel = activeInteraction.cache.type === 'airdrop_cache' ? 'AIRDROP' : activeInteraction.cache.type === 'car_trunk' ? 'TRUNK' : 'LOCKER';
-      hud.searchPrompt.textContent = isTouch ? `HOLD USE TO SEARCH ${typeLabel}` : `HOLD [E] TO SEARCH ${typeLabel}`;
+      const promptTxt = isTouch ? `HOLD USE TO SEARCH ${typeLabel}` : `HOLD [E] TO SEARCH ${typeLabel}`;
+      if (promptTxt !== lastSearchPrompt) {
+        hud.searchPrompt.textContent = promptTxt;
+        lastSearchPrompt = promptTxt;
+      }
     }
-  } else if (hud.searchHud) {
+  } else if (hud.searchHud && lastSearchShown) {
     hud.searchHud.style.opacity = '0';
     if (hud.searchFill) hud.searchFill.style.width = '0%';
+    lastSearchShown = false;
+    lastSearchPct = '0%';
   }
 
   // Day 20: Verticality Manager (Ladders, Zipline, Subway Underpass)
@@ -5960,26 +6000,23 @@ function stepSimulation(dt) {
   }
 
   // Contextual mobile USE button for caches, ziplines, propane, terminal, and extraction
-  const touchUseBtn = el('useBtn');
-  if (touchUseBtn && isTouch) {
-    const nearTerminal = Math.hypot(player.pos.x - 0, player.pos.z - (-66.7)) < 3.2;
-    if (game.extractionAvailable) {
-      touchUseBtn.textContent = 'EXTRACT';
-      touchUseBtn.classList.remove('hidden');
-    } else if (activeInteraction) {
-      touchUseBtn.textContent = 'SEARCH';
-      touchUseBtn.classList.remove('hidden');
-    } else if (verticalityPrompt) {
-      touchUseBtn.textContent = 'USE';
-      touchUseBtn.classList.remove('hidden');
-    } else if (player.carryingPropaneTank) {
-      touchUseBtn.textContent = 'DROP';
-      touchUseBtn.classList.remove('hidden');
-    } else if (nearTerminal) {
-      touchUseBtn.textContent = 'DEPOT';
-      touchUseBtn.classList.remove('hidden');
-    } else {
-      touchUseBtn.classList.add('hidden');
+  if (!touchUseBtnEl) touchUseBtnEl = el('useBtn');
+  if (touchUseBtnEl && isTouch) {
+    const nearTerminal = Math.hypot(player.pos.x, player.pos.z + 66.7) < 3.2;
+    const nextLabel = game.extractionAvailable ? 'EXTRACT'
+      : activeInteraction ? 'SEARCH'
+      : verticalityPrompt ? 'USE'
+      : player.carryingPropaneTank ? 'DROP'
+      : nearTerminal ? 'DEPOT'
+      : '';
+    if (nextLabel !== lastUseLabel) {
+      lastUseLabel = nextLabel;
+      if (nextLabel) {
+        touchUseBtnEl.textContent = nextLabel;
+        touchUseBtnEl.classList.remove('hidden');
+      } else {
+        touchUseBtnEl.classList.add('hidden');
+      }
     }
   }
 
@@ -6007,7 +6044,11 @@ function stepSimulation(dt) {
 
   // Crosshair spread grows with bloom and movement.
   const spreadPx = 6 + (spreadBloom / 0.05) * 12 + Math.min(10, Math.hypot(player.vel.x, player.vel.z) * 0.9);
-  hud.cross.style.setProperty('--gap', `${spreadPx.toFixed(1)}px`);
+  const gapStr = `${spreadPx.toFixed(1)}px`;
+  if (gapStr !== lastCrossGap) {
+    lastCrossGap = gapStr;
+    hud.cross.style.setProperty('--gap', gapStr);
+  }
 
   // Forward wall proximity check for anti-clipping tactical weapon tuck
   camera.getWorldDirection(tmpWallDir);

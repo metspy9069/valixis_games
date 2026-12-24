@@ -24,6 +24,11 @@ import { TYPES } from './data.js';
 export { TYPES };
 
 
+const _zTmpToPlayer = new THREE.Vector3();
+const _zTmpToTarget = new THREE.Vector3();
+const _zTmpMove = new THREE.Vector3();
+const _zZero = new THREE.Vector3();
+
 export class Zombie {
   constructor(typeKey, position, rng = Math.random) {
     this.type = typeKey;
@@ -40,6 +45,7 @@ export class Zombie {
     this.speed = this.def.speed * (0.9 + rng() * 0.2);
     this.radius = 0.4 * this.def.scale;
     this.phase = rng() * Math.PI * 2;
+    this.animPhase = this.phase;
     this.growlTimer = 1 + rng() * 4;
     this.attackTimer = 0;
     this.attackCooldown = 0;
@@ -144,7 +150,7 @@ export class Zombie {
     this.speed = this.def.speed * (0.9 + this.rng() * 0.2);
     this.radius = 0.4 * this.def.scale;
     this.state = 'idle';
-    this.phase = Math.random() * 6.28;
+    this.animPhase = Math.random() * 6.28;
     this.home.copy(position);
     this.group.position.copy(position);
     this.group.rotation.set(0, 0, 0);
@@ -427,7 +433,7 @@ export class Zombie {
 
     const { playerPos, colliders, zombies, audio, lurePos } = ctx;
     const pos = this.group.position;
-    const toPlayer = new THREE.Vector3(playerPos.x - pos.x, 0, playerPos.z - pos.z);
+    const toPlayer = _zTmpToPlayer.set(playerPos.x - pos.x, 0, playerPos.z - pos.z);
     const playerDist = toPlayer.length();
 
     // Burning DoT from Molotov fire pool
@@ -444,7 +450,7 @@ export class Zombie {
     // Siren / Pipe Bomb lure overrides tracking
     const isLured = !!lurePos;
     const toTarget = isLured
-      ? new THREE.Vector3(lurePos.x - pos.x, 0, lurePos.z - pos.z)
+      ? _zTmpToTarget.set(lurePos.x - pos.x, 0, lurePos.z - pos.z)
       : toPlayer;
     const dist = toTarget.length();
 
@@ -502,7 +508,7 @@ export class Zombie {
       }
     }
 
-    const move = new THREE.Vector3();
+    const move = _zTmpMove.set(0, 0, 0);
     let targetSpeed = 0;
 
     if (this.state === 'chase' || this.state === 'idle') {
@@ -580,8 +586,9 @@ export class Zombie {
             targetSpeed *= 1.85;
           }
           const sideSign = Math.sin((this.animPhase || 0) * 1.45);
-          move.x += -toPlayer.z * sideSign * 0.72;
-          move.z += toPlayer.x * sideSign * 0.72;
+          const invPD = 1 / Math.max(1, playerDist);
+          move.x += (-toPlayer.z * invPD) * sideSign * 0.72;
+          move.z += (toPlayer.x * invPD) * sideSign * 0.72;
         }
 
         // Juggernaut: periodic bull-charge surge at mid range
@@ -590,7 +597,7 @@ export class Zombie {
           if (this.chargeBurst > 0) {
             this.chargeBurst -= dt;
             targetSpeed *= 2.25;
-            move.copy(toPlayer);
+            if (playerDist > 0.01) move.copy(toPlayer).divideScalar(playerDist);
           } else if (dist > 4.5 && dist < 13 && this.chargeCd <= 0) {
             this.chargeBurst = 0.95;
             this.chargeCd = 6.5;
@@ -744,9 +751,9 @@ export class Zombie {
         this.stuckTime = Math.max(0, this.stuckTime - dt * 0.6);
       }
 
-      this.phase += dt * (targetSpeed * 1.9 + 1.2);
+      this.animPhase += dt * (targetSpeed * 1.9 + 1.2);
     } else {
-      this.phase += dt * 1.6;
+      this.animPhase += dt * 1.6;
     }
 
     if (dist > 0.2) this.faceTowards(playerPos, dt, this.state === 'attack' ? 5 : 8);
@@ -761,7 +768,7 @@ export class Zombie {
    * same bite behind a bigger health bar.
    */
   stepAbility(dt, ctx, dist, toPlayer, pos) {
-    const zero = new THREE.Vector3();
+    const zero = _zZero;
     const cdSpeed = 1 / (this.abilityCooldownScale || 1.0);
     this.abilityCd = Math.max(0, this.abilityCd - dt * cdSpeed);
     this.screamCd = Math.max(0, (this.screamCd || 0) - dt * cdSpeed);
@@ -960,8 +967,9 @@ export class Zombie {
     const isSpitter = this.type === 'spitter';
 
     // Stride cadence & phase
-    const stride = walking ? Math.sin(this.phase) : Math.sin(this.phase) * 0.12;
-    const strideOpp = walking ? Math.sin(this.phase + Math.PI) : -Math.sin(this.phase) * 0.12;
+    const ph = this.animPhase !== undefined ? this.animPhase : this.phase;
+    const stride = walking ? Math.sin(ph) : Math.sin(ph) * 0.12;
+    const strideOpp = walking ? Math.sin(ph + Math.PI) : -Math.sin(ph) * 0.12;
 
     // Crawler Animation Override (Day 8)
     if (this.isCrawler) {
@@ -1030,7 +1038,7 @@ export class Zombie {
 
     // 2. Arms: Counterbalance, reaching claws, and archetype postures
     let armOut = isRunner ? -0.45 : isLurker ? 0.55 : isSpitter ? -0.85 : isBloater ? -1.1 : -1.35;
-    let armSwing = walking ? Math.sin(this.phase + Math.PI) * (isRunner ? 0.48 : 0.2) : Math.sin(this.phase * 0.7) * 0.05;
+    let armSwing = walking ? Math.sin(ph + Math.PI) * (isRunner ? 0.48 : 0.2) : Math.sin(ph * 0.7) * 0.05;
 
     let attackOverlay = 0;
     if (this.state === 'attack') {
@@ -1093,23 +1101,23 @@ export class Zombie {
     // 3. Torso / Hips: Realistic weight bob, side-to-side sway, and damage flinch
     let hipBaseY = isLurker ? 0.38 : 0.9;
     let bobAmp = (walking ? 0.05 : 0.012) * (isBrute ? 1.4 : isRunner ? 1.2 : 1.0);
-    r.hips.position.y = hipBaseY + Math.abs(Math.sin(this.phase)) * bobAmp
-      + Math.sin(this.phase) * (1 - this.limp) * 0.012;
+    r.hips.position.y = hipBaseY + Math.abs(Math.sin(ph)) * bobAmp
+      + Math.sin(ph) * (1 - this.limp) * 0.012;
 
     // Torso pitch & roll
     let rollAmp = isBloater ? 0.16 : isBrute ? 0.09 : 0.05;
     r.hips.rotation.x = lean + attackCurve * 0.2 + this.flinch * 0.22;
-    r.hips.rotation.z = Math.sin(this.phase) * rollAmp + (1 - this.limp) * 0.04;
-    r.hips.rotation.y = Math.sin(this.phase * 0.5) * (walking ? 0.08 : 0.02);
+    r.hips.rotation.z = Math.sin(ph) * rollAmp + (1 - this.limp) * 0.04;
+    r.hips.rotation.y = Math.sin(ph * 0.5) * (walking ? 0.08 : 0.02);
 
     // 4. Head & Jaw tracking
     const headTrack = Math.max(-0.5, Math.min(0.5, -dist * 0.02));
-    r.neck.rotation.x = headTrack + Math.sin(this.phase * 0.5) * 0.06 - this.flinch * 0.4 + this.twitch * 0.25;
-    r.neck.rotation.z = Math.sin(this.phase * 0.4) * 0.08 + this.headTilt + this.twitch * 0.18;
-    r.neck.rotation.y = Math.sin(this.phase * 0.23) * 0.12 + this.twitch * 0.2;
+    r.neck.rotation.x = headTrack + Math.sin(ph * 0.5) * 0.06 - this.flinch * 0.4 + this.twitch * 0.25;
+    r.neck.rotation.z = Math.sin(ph * 0.4) * 0.08 + this.headTilt + this.twitch * 0.18;
+    r.neck.rotation.y = Math.sin(ph * 0.23) * 0.12 + this.twitch * 0.2;
 
     if (r.jaw) {
-      r.jaw.rotation.x = 0.25 + Math.sin(this.phase * 0.8) * 0.12 + attackCurve * 0.45;
+      r.jaw.rotation.x = 0.25 + Math.sin(ph * 0.8) * 0.12 + attackCurve * 0.45;
       r.jaw.position.y = 0.05;
     }
 
@@ -1176,7 +1184,7 @@ export class Zombie {
           r.armR.shoulder.rotation.y = -1.4;
         } else if (currentKind === 'sonic_scream') {
           // Throbbing acoustic release
-          r.neck.rotation.x = -0.65 + Math.sin(this.phase * 24.0) * 0.08;
+          r.neck.rotation.x = -0.65 + Math.sin(ph * 24.0) * 0.08;
           if (r.jaw) r.jaw.rotation.x = 1.05;
         } else if (currentKind === 'meat_hook') {
           // Left arm hurled straight toward player
@@ -1199,7 +1207,7 @@ export class Zombie {
 
       // Pulsating glowing spine pustule animation
       if (this.spinePustule) {
-        const pulse = 1.0 + Math.sin(this.phase * 4.2) * 0.1;
+        const pulse = 1.0 + Math.sin(ph * 4.2) * 0.1;
         this.spinePustule.scale.set(1.2 * pulse, 1.5 * pulse, 0.95 * pulse);
       }
     }

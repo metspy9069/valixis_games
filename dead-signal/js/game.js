@@ -164,20 +164,23 @@ import {
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('scene');
+const _lowSpecBoot = (navigator.hardwareConcurrency || 4) <= 4 ||
+  (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4) ||
+  (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !_lowSpecBoot,
   powerPreference: 'high-performance',
   stencil: false,
   preserveDrawingBuffer: false,
 });
 renderer.setSize(window.innerWidth, window.innerHeight, false);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.38;
+renderer.toneMappingExposure = 1.92;
 renderer.autoClear = false;
 
 let contextLost = false;
@@ -224,9 +227,9 @@ const gradeMat = new THREE.ShaderMaterial({
     tDiffuse: { value: null },
     uResolution: { value: new THREE.Vector2(1, 1) },
     uTime: { value: 0 },
-    uAberration: { value: 0.0035 },
-    uVignette: { value: 1.02 },
-    uGrain: { value: 0.016 },
+    uAberration: { value: 0.002 },
+    uVignette: { value: 0.68 },
+    uGrain: { value: 0.012 },
   },
   depthTest: false,
   depthWrite: false,
@@ -320,6 +323,7 @@ function syncGraphicsReadout() {
   }
 }
 
+let lastShadowMapSize = -1;
 function applyQuality() {
   const gfx = typeof settings !== 'undefined' ? settings.graphics : null;
   const touch = typeof isTouch !== 'undefined' ? isTouch : false;
@@ -331,19 +335,30 @@ function applyQuality() {
     devicePixelRatio: window.devicePixelRatio || 1,
   });
   renderer.shadowMap.enabled = renderProfile.shadowsEnabled;
+  renderer.toneMappingExposure = 1.42 * (renderProfile.brightness || 1.35);
   renderer.setPixelRatio(renderProfile.pixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
-  if (world && world.moon && renderProfile.shadowMapSize > 0) {
+  // Only dispose/recreate the shadow map texture when shadow size actually changes
+  // (avoids stutter spikes during adaptive dynamicScale steps!).
+  if (world && world.moon && renderProfile.shadowMapSize > 0 && renderProfile.shadowMapSize !== lastShadowMapSize) {
+    lastShadowMapSize = renderProfile.shadowMapSize;
     world.moon.shadow.mapSize.set(renderProfile.shadowMapSize, renderProfile.shadowMapSize);
     if (world.moon.shadow.map) {
       world.moon.shadow.map.dispose();
       world.moon.shadow.map = null;
     }
+    renderer.shadowMap.needsUpdate = true;
+  }
+  if (world && typeof world.setLampQuality === 'function') {
+    world.setLampQuality(renderProfile.fxScale);
+  }
+  if (typeof weatherManager !== 'undefined' && weatherManager && weatherManager.rain && typeof weatherManager.rain.setQuality === 'function') {
+    weatherManager.rain.setQuality(renderProfile.fxScale);
   }
   if (typeof lod !== 'undefined' && lod && lod.cfg) {
-    lod.cfg.detailDistance = Math.round(118 * renderProfile.lodScale);
-    lod.cfg.shadowDistance = Math.round(58 * renderProfile.lodScale);
-    lod.cfg.instanceDistance = Math.round(104 * renderProfile.lodScale);
+    lod.cfg.detailDistance = Math.round(112 * renderProfile.lodScale);
+    lod.cfg.shadowDistance = Math.round(52 * renderProfile.lodScale);
+    lod.cfg.instanceDistance = Math.round(96 * renderProfile.lodScale);
   }
   sizeGradeTarget();
   syncGraphicsReadout();
@@ -353,7 +368,8 @@ function applyQuality() {
 function trackPerf(rawDt) {
   if (document.hidden || contextLost) return;
   const gfx = typeof settings !== 'undefined' ? settings.graphics : null;
-  const res = stepAdaptivePerformance(adaptiveState, rawDt, { gfx });
+  const maxTier = Math.max(0, Math.min(3, systemConfig.recommendedTier + 1));
+  const res = stepAdaptivePerformance(adaptiveState, rawDt, { gfx, maxTier });
   if (res.changed) {
     applyQuality();
     if (res.reason === 'down-scale' || res.reason === 'down-tier') {
@@ -435,9 +451,8 @@ function initDefaultInteractiveCaches() {
 }
 initDefaultInteractiveCaches();
 
-// Flashlight rides on the camera.
-// Solves Bug 1: Smooth quadratic falloff attenuation (decay: 2.0, penumbra: 0.65) without abrupt 15m drop.
-const flashlight = new THREE.SpotLight(0xfff0d0, 14, 45, 0.52, 0.65, 2.0);
+// Flashlight rides on the camera: crisp illumination across dark streets & blackout waves.
+const flashlight = new THREE.SpotLight(0xfff4d8, 42, 64, 0.58, 0.62, 1.35);
 flashlight.position.set(0.12, -0.06, 0);
 flashlight.castShadow = false;
 camera.add(flashlight);
@@ -1090,6 +1105,7 @@ const hud = {
   setGfxPreset: el('setGfxPreset'), setGfxActiveTier: el('setGfxActiveTier'),
   setGfxTargetFps: el('setGfxTargetFps'), setGfxFpsLive: el('setGfxFpsLive'),
   setGfxResScale: el('setGfxResScale'), setGfxResScaleVal: el('setGfxResScaleVal'),
+  setGfxBrightness: el('setGfxBrightness'), setGfxBrightnessVal: el('setGfxBrightnessVal'),
   setGfxShadows: el('setGfxShadows'), setGfxPostFx: el('setGfxPostFx'),
   setGfxLod: el('setGfxLod'), setGfxAutoOptimize: el('setGfxAutoOptimize'),
   setGfxShowPerf: el('setGfxShowPerf'),
@@ -1277,7 +1293,10 @@ runSystemAutoDetect(!hadSavedGraphics);
 
 // A real mouse always wins over touch mode (touchscreens report both).
 window.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse') document.body.classList.remove('touch-mode');
+  if (e.pointerType === 'mouse') {
+    document.body.classList.remove('touch-mode');
+    if (typeof renderTutorial === 'function') renderTutorial();
+  }
 }, true);
 
 let mouseLocked = false;
@@ -1778,7 +1797,15 @@ function selectWeapon(index, strict = false) {
       next = (next + 1) % WEAPONS.length;
     }
   }
-  if (!weaponAvailable(next) || next === ammo.weapon) return;
+  if (!weaponAvailable(next)) return;
+  if (next === ammo.weapon) {
+    if (!game.meleeOnly && viewModel.models[next] && !viewModel.models[next].visible) {
+      viewModel.select(next, true);
+      applyWeaponMastery(next);
+      updateAmmoHud();
+    }
+    return;
+  }
   // Interrupt any active reload cleanly while keeping each gun's reload checkpoint
   interruptReloadState(ammo);
   ammo.autoReloadTimer = 0;
@@ -1797,6 +1824,7 @@ function selectWeapon(index, strict = false) {
   ammo.steadyTimer = 0;
   ammo.bipodTimer = 0;
   viewModel.select(next);
+  tutorialActionFlags.swapped = true;
   applyWeaponMastery(next);
   audio.weaponSwap();
   updateAmmoHud();
@@ -1815,6 +1843,7 @@ function startReload() {
   const def = weaponDef();
   const started = beginReloadState(ammo, def, magSizeFor(def), reloadTimeFor(def));
   if (!started) return;
+  tutorialActionFlags.reloaded = true;
   ammo.altCooldown = 0;
   ammo.burstLeft = 0;
   ammo.burstTimer = 0;
@@ -2109,6 +2138,7 @@ function swingMelee() {
   ammo.meleeCooldown = melee.cooldown * combo.cooldownMul;
 
   viewModel.swing(combo.step);
+  tutorialActionFlags.swung = true;
   audio.melee();
 
   const eye = new THREE.Vector3();
@@ -3969,6 +3999,7 @@ function makeContext(forZombiePos = null) {
     playerPos: player.pos,
     playerVel: player.vel,
     flashlightActive: !!(flashlight && flashlight.visible),
+    zombieDetailDist: renderProfile.fxScale <= 0 ? 0 : renderProfile.fxScale <= 0.5 ? 10 : 22,
     camPos: camera ? camera.position : player.pos,
     camDir: camDir,
     damagePlayer: (dmg, from) => damagePlayer(dmg, from),
@@ -4941,19 +4972,24 @@ function grantOperatorXp(amount) {
 }
 
 const TUTORIAL_STEPS_TOUCH = [
-  { id: 'move', title: 'MOVE', desc: 'Drag the left joystick to move around.' },
-  { id: 'melee', title: 'SCAVENGE WITH BLADE', desc: 'Tap FIRE or MELEE to swing your Combat Knife. Get 5 kills for the M9!' },
-  { id: 'gun', title: 'SHOOT & RELOAD', desc: 'Tap FIRE to shoot, drag screen to aim, tap RELOAD.' },
-  { id: 'depot', title: 'DEPOT & GRENADES', desc: 'Tap DEPOT to buy upgrades or NADE to throw grenades.' },
+  { id: 'move', title: 'LOOK & MOVE', keys: ['LEFT STICK', 'DRAG RIGHT'], desc: 'Drag the left joystick to move. Swipe the right side to aim toward incoming zombies.', tip: 'Double-tap aim side for sights (ADS).' },
+  { id: 'sprint', title: 'LIGHT & MOBILITY', keys: ['FLASH ON'], desc: 'Tap FLASH to toggle your tactical beam during dark streets or blackout waves.', tip: 'Stay under streetlamps when possible.' },
+  { id: 'melee', title: 'MELEE STRIKE', keys: ['MELEE'], desc: 'Swing your blade at close-range zombies. You unlock the M9 Sidearm at 5 kills!', tip: '3-hit melee combo cleaves & breaks brute guard.' },
+  { id: 'gun', title: 'FIRE & AIM', keys: ['FIRE', 'RELOAD'], desc: 'Aim for heads — headshots drop walkers in one round and save ammo.', tip: 'M9 Sidearm has infinite reserve ammo.' },
+  { id: 'swap', title: 'RELOAD & SWAP', keys: ['SWAP', 'RELOAD'], desc: 'Reload early between waves and swap weapons as you unlock SMG, Shotgun & Rifle.', tip: 'Look for glowing loot lockers & trunks.' },
+  { id: 'depot', title: 'DEPOT & SURVIVE', keys: ['DEPOT', 'NADE'], desc: 'Open the Supply Depot between waves to buy weapons, armor, traps & upgrades.', tip: 'Bosses arrive every 3rd wave — upgrade early!' },
 ];
 const TUTORIAL_STEPS_DESK = [
-  { id: 'move', title: 'MOVE & SPRINT', desc: 'Use WASD to move and hold SHIFT to sprint.' },
-  { id: 'melee', title: 'SCAVENGE WITH BLADE', desc: 'Left-click to swing your Combat Knife. Get 5 kills to unlock the M9 Sidearm.' },
-  { id: 'gun', title: 'GUNPLAY & RELOAD', desc: 'Fire your M9 Sidearm, press [RMB] to aim, and press [R] to reload.' },
-  { id: 'depot', title: 'SUPPLY DEPOT & TRAPS', desc: 'Press [B] for the Supply Depot ([R] Quick Restock) or [Z] to deploy traps.' },
+  { id: 'move', title: 'LOOK & MOVE', keys: ['W', 'A', 'S', 'D', 'MOUSE'], desc: 'Move with WASD and click the game view to lock your mouse and aim smoothly.', tip: 'Tip: Use BRIGHTNESS in Pause → Graphics if too dark.' },
+  { id: 'sprint', title: 'SPRINT & FLASHLIGHT', keys: ['SHIFT', 'F'], desc: 'Hold SHIFT to sprint out of swarms. Press [F] to toggle your flashlight beam.', tip: 'Flashlight stuns Lurkers in the dark.' },
+  { id: 'melee', title: 'MELEE STRIKE', keys: ['LMB', 'V'], desc: 'Swing your melee weapon up close to clear walkers & earn your first gun at 5 kills.', tip: '3rd hit is a heavy cleave that breaks guards.' },
+  { id: 'gun', title: 'AIM & SHOOT', keys: ['LMB', 'RMB'], desc: 'Hold [RMB] to aim down sights and land headshots — one headshot drops a walker!', tip: 'Your M9 Sidearm has infinite reserve ammo.' },
+  { id: 'swap', title: 'RELOAD & SWAP', keys: ['R', 'Q', '1-5'], desc: 'Press [R] to reload early and [Q] or [1–5] to swap between unlocked weapons.', tip: 'Press [X] for weapon Alt-Fire (Double-tap, Slug, Mag Dump).' },
+  { id: 'depot', title: 'SUPPLY DEPOT & TRAPS', keys: ['B', 'Z', 'G'], desc: 'Open the Depot [B] for weapons & armor, press [Z] for traps, [G] for grenades.', tip: 'Bosses arrive every 3rd wave — upgrade before Wave 3!' },
 ];
 const TUTORIAL_STEPS = TUTORIAL_STEPS_DESK;
 let tutorialStep = -1;
+let tutorialActionFlags = { swung: false, toggledFlash: false, reloaded: false, swapped: false, shot: false };
 const tutorialCardEl = el('tutorialCard');
 
 function renderTutorial() {
@@ -4969,7 +5005,34 @@ function renderTutorial() {
   if (el('tutStepLabel')) el('tutStepLabel').textContent = `TRAINING ${tutorialStep + 1}/${steps.length}`;
   if (el('tutTitle')) el('tutTitle').textContent = s.title;
   if (el('tutDesc')) el('tutDesc').textContent = s.desc;
+  if (el('tutTip')) el('tutTip').textContent = s.tip || '';
+  const keysEl = el('tutKeys');
+  if (keysEl) {
+    keysEl.textContent = '';
+    for (const k of (s.keys || [])) {
+      const span = document.createElement('span');
+      span.className = 'tut-key';
+      span.textContent = k;
+      keysEl.appendChild(span);
+    }
+  }
+  const prog = el('tutProgFill');
+  if (prog) prog.style.width = `${Math.round(((tutorialStep + 1) / steps.length) * 100)}%`;
   if (el('tutSkipBtn')) el('tutSkipBtn').textContent = mobile ? 'SKIP' : 'SKIP [TAB]';
+  if (el('tutNextBtn')) el('tutNextBtn').textContent = tutorialStep === steps.length - 1 ? 'DONE' : 'NEXT';
+}
+
+function advanceTutorial(nextIdx = tutorialStep + 1) {
+  if (nextIdx >= TUTORIAL_STEPS.length) {
+    skipTutorial();
+    return;
+  }
+  tutorialStep = nextIdx;
+  if (tutorialCardEl) {
+    tutorialCardEl.classList.add('flash');
+    setTimeout(() => tutorialCardEl.classList.remove('flash'), 350);
+  }
+  renderTutorial();
 }
 
 function skipTutorial() {
@@ -4980,6 +5043,7 @@ function skipTutorial() {
 
 function initTutorial() {
   const done = readPersistent('deadSignalTutorialDone') === '1';
+  tutorialActionFlags = { swung: false, toggledFlash: false, reloaded: false, swapped: false, shot: false };
   tutorialStep = done ? -1 : 0;
   renderTutorial();
 }
@@ -4988,14 +5052,15 @@ function updateTutorial() {
   if (tutorialStep < 0 || tutorialStep >= TUTORIAL_STEPS.length) return;
   const cur = TUTORIAL_STEPS[tutorialStep].id;
   if (cur === 'move' && Math.hypot(player.vel.x, player.vel.z) > 1.2) {
-    tutorialStep = 1;
-    renderTutorial();
-  } else if (cur === 'melee' && !game.meleeOnly) {
-    tutorialStep = 2;
-    renderTutorial();
-  } else if (cur === 'gun' && (ammo.reloading || game.shots > 0)) {
-    tutorialStep = 3;
-    renderTutorial();
+    advanceTutorial(1);
+  } else if (cur === 'sprint' && (keys['ShiftLeft'] || keys['ShiftRight'] || tutorialActionFlags.toggledFlash)) {
+    advanceTutorial(2);
+  } else if (cur === 'melee' && (tutorialActionFlags.swung || !game.meleeOnly)) {
+    advanceTutorial(3);
+  } else if (cur === 'gun' && (game.shots > 0 || !game.meleeOnly && tutorialActionFlags.shot)) {
+    advanceTutorial(4);
+  } else if (cur === 'swap' && (ammo.reloading || tutorialActionFlags.reloaded || tutorialActionFlags.swapped)) {
+    advanceTutorial(5);
   } else if (cur === 'depot' && (game.shopOpen || game.wave >= 2)) {
     skipTutorial();
   }
@@ -5502,6 +5567,7 @@ function closeShop() {
 // ---------------------------------------------------------------- systems
 function toggleFlashlight() {
   flashlight.visible = !flashlight.visible;
+  tutorialActionFlags.toggledFlash = true;
   if (hud.flashBtn) {
     const mobile = isTouch || document.body.classList.contains('touch-mode');
     hud.flashBtn.textContent = mobile
@@ -5520,6 +5586,8 @@ function toggleMute() {
 let lastFrame = performance.now();
 let lastHeartbeat = 0;
 
+let _lastNavX = 1e9;
+let _lastNavZ = 1e9;
 function stepSimulation(dt) {
   if (!game.running || game.paused || game.over) {
     world.update(dt);
@@ -5533,8 +5601,14 @@ function stepSimulation(dt) {
 
   navTimer -= dt;
   if (navTimer <= 0) {
-    navTimer = 0.5;
-    nav.rebuild(player.pos.x, player.pos.z);
+    navTimer = 0.85;
+    const ndx = player.pos.x - _lastNavX;
+    const ndz = player.pos.z - _lastNavZ;
+    if (ndx * ndx + ndz * ndz > 2.25) {
+      _lastNavX = player.pos.x;
+      _lastNavZ = player.pos.z;
+      nav.rebuild(player.pos.x, player.pos.z);
+    }
   }
 
   updatePlayer(dt);
@@ -5927,8 +6001,10 @@ function simulate(dt) {
 let shadowFrameToggle = 0;
 function render() {
   if (contextLost || document.hidden) return;
-  shadowFrameToggle = (shadowFrameToggle + 1) % 3;
-  if (shadowFrameToggle === 0 && !game.paused) renderer.shadowMap.needsUpdate = true;
+  if (renderProfile.shadowsEnabled && !game.paused) {
+    shadowFrameToggle = (shadowFrameToggle + 1) % 6;
+    if (shadowFrameToggle === 0) renderer.shadowMap.needsUpdate = true;
+  }
   // Photo mode renders the world on its own: no viewmodel, no HUD, and an
   // optional depth-of-field pass focused with the wheel.
   if (photo.active) {
@@ -5959,8 +6035,8 @@ function render() {
   const hurt = Math.max(0, 1 - player.health / player.maxHealth);
   const adsFactor = viewModel.adsBlend || 0;
   gradeMat.uniforms.uTime.value = performance.now() * 0.001;
-  gradeMat.uniforms.uVignette.value = 1.02 + hurt * 0.4 + adsFactor * 0.32;
-  gradeMat.uniforms.uAberration.value = 0.0035 + hurt * 0.006 + adsFactor * 0.002;
+  gradeMat.uniforms.uVignette.value = 0.68 + hurt * 0.32 + adsFactor * 0.22;
+  gradeMat.uniforms.uAberration.value = 0.002 + hurt * 0.005 + adsFactor * 0.0015;
 
   if (renderProfile.gradeEnabled) {
     renderer.setRenderTarget(gradeTarget);
@@ -5983,12 +6059,15 @@ function render() {
 let fpsAvg = 60;
 let perfTick = 0;
 function updateOverlays(rawDt, dt) {
-  if (rawDt > 0) fpsAvg += (1 / rawDt - fpsAvg) * 0.08;
+  if (rawDt > 0.004) {
+    const instFps = Math.min(240, 1 / rawDt);
+    fpsAvg += (instFps - fpsAvg) * 0.1;
+  }
   if (dmgDirTimer > 0) {
     dmgDirTimer -= dt;
     if (dmgDirTimer <= 0) hud.dmgDir.classList.remove('show');
   }
-  if (hud.setGfxFpsLive && perfTick <= 0) hud.setGfxFpsLive.textContent = `${fpsAvg.toFixed(0)} FPS`;
+  if (hud.setGfxFpsLive && perfTick <= 0) hud.setGfxFpsLive.textContent = `${Math.min(240, Math.max(1, fpsAvg)).toFixed(0)} FPS`;
   if (!hud.perf.classList.contains('show')) return;
   perfTick -= dt;
   if (perfTick > 0) return;
@@ -6217,9 +6296,14 @@ const loadingScreen = el('loadingScreen');
 if (loadingScreen) {
   const loadFill = el('loadFill');
   if (loadFill) loadFill.style.width = '100%';
-  setTimeout(() => loadingScreen.classList.add('done'), 260);
+  setTimeout(() => {
+    loadingScreen.classList.add('done');
+    loadingScreen.style.display = 'none';
+  }, 120);
 }
 
+const tutNextBtn = el('tutNextBtn');
+if (tutNextBtn) tutNextBtn.addEventListener('click', () => advanceTutorial());
 const tutSkipBtn = el('tutSkipBtn');
 if (tutSkipBtn) tutSkipBtn.addEventListener('click', skipTutorial);
 el('againBtn').addEventListener('click', () => startRun());
@@ -6426,6 +6510,8 @@ function bindSettings() {
     if (hud.setGfxTargetFps) hud.setGfxTargetFps.value = String(g.targetFps);
     if (hud.setGfxResScale) hud.setGfxResScale.value = String(g.resolutionScale);
     if (hud.setGfxResScaleVal) hud.setGfxResScaleVal.textContent = `${Math.round(g.resolutionScale * 100)}%`;
+    if (hud.setGfxBrightness) hud.setGfxBrightness.value = String(g.brightness || 1.35);
+    if (hud.setGfxBrightnessVal) hud.setGfxBrightnessVal.textContent = `${Math.round((g.brightness || 1.35) * 100)}%`;
     if (hud.setGfxShadows) hud.setGfxShadows.value = g.shadows;
     if (hud.setGfxPostFx) hud.setGfxPostFx.value = g.postFx;
     if (hud.setGfxLod) hud.setGfxLod.value = g.lod;
@@ -6455,6 +6541,14 @@ function bindSettings() {
     hud.setGfxResScale.addEventListener('input', () => {
       settings.graphics.resolutionScale = Number(hud.setGfxResScale.value);
       if (hud.setGfxResScaleVal) hud.setGfxResScaleVal.textContent = `${Math.round(settings.graphics.resolutionScale * 100)}%`;
+      saveSettings();
+      applyQuality();
+    });
+  }
+  if (hud.setGfxBrightness) {
+    hud.setGfxBrightness.addEventListener('input', () => {
+      settings.graphics.brightness = Number(hud.setGfxBrightness.value);
+      if (hud.setGfxBrightnessVal) hud.setGfxBrightnessVal.textContent = `${Math.round(settings.graphics.brightness * 100)}%`;
       saveSettings();
       applyQuality();
     });

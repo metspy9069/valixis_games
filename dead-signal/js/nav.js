@@ -197,44 +197,57 @@ export function isPointBlocked(x, z, colliders, margin = 0.25) {
   return null;
 }
 
+// Reusable scratch vectors to eliminate per-frame GC spikes during horde steering.
+const _wDir = new THREE.Vector3();
+const _wLat = new THREE.Vector3();
+const _wSteer = new THREE.Vector3();
+const _fSep = new THREE.Vector3();
+const _fAli = new THREE.Vector3();
+const _fPlayerDir = new THREE.Vector3();
+const _fLatDir = new THREE.Vector3();
+const _flankOut = new THREE.Vector3();
+const _encircleOut = new THREE.Vector3();
+const _hMove = new THREE.Vector3();
+const _hToPlayer = new THREE.Vector3();
+const _zeroPos = new THREE.Vector3();
+
 /**
  * Predictive Whisker Obstacle Avoidance (Day 9).
  * Projects forward, left, and right tactile whiskers to steer around barricades, cars,
  * and building corner intersections before physical collision occurs.
  */
-export function probeWhiskerAvoidance(pos, moveDir, colliders, lookahead = 1.35) {
+export function probeWhiskerAvoidance(pos, moveDir, colliders, lookahead = 1.35, out = null) {
   if (!moveDir || moveDir.lengthSq() < 1e-4 || !colliders || !colliders.length) return null;
 
-  const steer = new THREE.Vector3();
-  const dir = moveDir.clone().normalize();
-  const lateral = new THREE.Vector3(-dir.z, 0, dir.x);
+  const steer = out || new THREE.Vector3();
+  _wDir.copy(moveDir).normalize();
+  _wLat.set(-_wDir.z, 0, _wDir.x);
 
   // 1. Center Feeler (ahead 1.35m & 0.7m)
   const hitCenter =
-    isPointBlocked(pos.x + dir.x * lookahead, pos.z + dir.z * lookahead, colliders, 0.22) ||
-    isPointBlocked(pos.x + dir.x * 0.7, pos.z + dir.z * 0.7, colliders, 0.22);
+    isPointBlocked(pos.x + _wDir.x * lookahead, pos.z + _wDir.z * lookahead, colliders, 0.22) ||
+    isPointBlocked(pos.x + _wDir.x * 0.7, pos.z + _wDir.z * 0.7, colliders, 0.22);
 
   // 2. Left Whisker (+35 degrees)
-  const lx = pos.x + (dir.x * 0.82 + lateral.x * 0.57) * lookahead * 0.9;
-  const lz = pos.z + (dir.z * 0.82 + lateral.z * 0.57) * lookahead * 0.9;
+  const lx = pos.x + (_wDir.x * 0.82 + _wLat.x * 0.57) * lookahead * 0.9;
+  const lz = pos.z + (_wDir.z * 0.82 + _wLat.z * 0.57) * lookahead * 0.9;
   const hitLeft = isPointBlocked(lx, lz, colliders, 0.18);
 
   // 3. Right Whisker (-35 degrees)
-  const rx = pos.x + (dir.x * 0.82 - lateral.x * 0.57) * lookahead * 0.9;
-  const rz = pos.z + (dir.z * 0.82 - lateral.z * 0.57) * lookahead * 0.9;
+  const rx = pos.x + (_wDir.x * 0.82 - _wLat.x * 0.57) * lookahead * 0.9;
+  const rz = pos.z + (_wDir.z * 0.82 - _wLat.z * 0.57) * lookahead * 0.9;
   const hitRight = isPointBlocked(rx, rz, colliders, 0.18);
 
   if (hitCenter || hitLeft || hitRight) {
     if (hitLeft && !hitRight) {
-      // Steer right away from obstacle on left
-      steer.copy(lateral).multiplyScalar(-1.5);
+      steer.copy(_wLat).multiplyScalar(-1.5);
     } else if (hitRight && !hitLeft) {
-      // Steer left away from obstacle on right
-      steer.copy(lateral).multiplyScalar(1.5);
+      steer.copy(_wLat).multiplyScalar(1.5);
     } else if (hitCenter) {
-      // Direct head-on collision: steer toward open side
-      const leftClearance = isPointBlocked(pos.x + lateral.x * 1.5, pos.z + lateral.z * 1.5, colliders, 0.3) === null;
-      steer.copy(lateral).multiplyScalar(leftClearance ? 1.5 : -1.5);
+      const leftClearance = isPointBlocked(pos.x + _wLat.x * 1.5, pos.z + _wLat.z * 1.5, colliders, 0.3) === null;
+      steer.copy(_wLat).multiplyScalar(leftClearance ? 1.5 : -1.5);
+    } else {
+      return null;
     }
     return steer;
   }
@@ -247,95 +260,98 @@ export function probeWhiskerAvoidance(pos, moveDir, colliders, lookahead = 1.35)
  * Eliminates single-file conga lines by pushing trailing zombies horizontally across broad streets.
  */
 export function computeSwarmFlocking(zombie, zombies, toPlayer, distToPlayer) {
-  const pos = zombie.group ? zombie.group.position : (zombie.pos || new THREE.Vector3());
-  const separation = new THREE.Vector3();
-  const alignment = new THREE.Vector3();
+  const pos = zombie.group ? zombie.group.position : (zombie.pos || _zeroPos);
+  _fSep.set(0, 0, 0);
+  _fAli.set(0, 0, 0);
   let neighborCount = 0;
 
-  const playerDir = toPlayer.clone().normalize();
-  const lateralDir = new THREE.Vector3(-playerDir.z, 0, playerDir.x);
+  const pLen = toPlayer.length();
+  if (pLen > 1e-6) {
+    _fPlayerDir.set(toPlayer.x / pLen, 0, toPlayer.z / pLen);
+  } else {
+    _fPlayerDir.set(0, 0, 1);
+  }
+  _fLatDir.set(-_fPlayerDir.z, 0, _fPlayerDir.x);
 
-  const SEPARATION_RADIUS = 2.4; // 2.4m soft swarm perception
-  const CRITICAL_RADIUS = (zombie.radius || 0.4) * 2 + 0.18; // ~0.98m hard collision
+  const SEPARATION_RADIUS = 2.4;
+  const SEP_SQ = SEPARATION_RADIUS * SEPARATION_RADIUS;
+  const CRITICAL_RADIUS = (zombie.radius || 0.4) * 2 + 0.18;
 
   for (let i = 0; i < zombies.length; i++) {
     const other = zombies[i];
     if (other === zombie || !other.alive) continue;
-    const oPos = other.group ? other.group.position : (other.pos || new THREE.Vector3());
+    const oPos = other.group ? other.group.position : (other.pos || _zeroPos);
 
     const dx = pos.x - oPos.x;
     const dz = pos.z - oPos.z;
     const d2 = dx * dx + dz * dz;
 
-    if (d2 > 1e-5 && d2 < SEPARATION_RADIUS * SEPARATION_RADIUS) {
+    if (d2 > 1e-5 && d2 < SEP_SQ) {
       const d = Math.sqrt(d2);
 
       if (d < CRITICAL_RADIUS) {
-        // Tier 1: Hard physical collision push
         const push = (CRITICAL_RADIUS - d) / CRITICAL_RADIUS;
-        separation.x += (dx / d) * push * 2.4;
-        separation.z += (dz / d) * push * 2.4;
+        _fSep.x += (dx / d) * push * 2.4;
+        _fSep.z += (dz / d) * push * 2.4;
       } else {
-        // Tier 2: Soft Swarm Fan-Out across avenue
-        // If other zombie is in front or parallel along advance vector:
-        const toOther = new THREE.Vector3(-dx, 0, -dz).normalize();
-        const inFront = toOther.dot(playerDir);
+        const inFront = ((-dx) * _fPlayerDir.x + (-dz) * _fPlayerDir.z) / d;
         if (inFront > -0.25) {
-          // Push LATERAL (perpendicular to avenue) to break conga lines!
-          const lateralDot = dx * lateralDir.x + dz * lateralDir.z;
+          const lateralDot = dx * _fLatDir.x + dz * _fLatDir.z;
           const latSign = lateralDot >= 0 ? 1 : -1;
           const softPush = ((SEPARATION_RADIUS - d) / SEPARATION_RADIUS) * 1.45;
-          separation.x += lateralDir.x * latSign * softPush;
-          separation.z += lateralDir.z * latSign * softPush;
+          _fSep.x += _fLatDir.x * latSign * softPush;
+          _fSep.z += _fLatDir.z * latSign * softPush;
         }
       }
 
-      // Boids Alignment: synchronize forward pack rush
       if (other.moveDir && d < 3.0) {
-        alignment.x += other.moveDir.x;
-        alignment.z += other.moveDir.z;
+        _fAli.x += other.moveDir.x;
+        _fAli.z += other.moveDir.z;
         neighborCount++;
       }
     }
   }
 
   if (neighborCount > 0) {
-    alignment.multiplyScalar(1 / neighborCount);
+    _fAli.multiplyScalar(1 / neighborCount);
   }
 
-  return { separation, alignment };
+  return { separation: _fSep, alignment: _fAli };
 }
 
 /**
  * Runner & Lurker Agile Perimeter Flanking Ambush (Day 9).
  * Projects a wide pincer arc around the player's blind spots when approaching from range.
  */
-export function computeFlankingVector(zombie, toPlayer, distToPlayer) {
+export function computeFlankingVector(zombie, toPlayer, distToPlayer, out = null) {
   if (zombie.type !== 'runner' && zombie.type !== 'lurker') return null;
   if (distToPlayer < 4.2 || distToPlayer > 36) return null;
 
+  const target = out || new THREE.Vector3();
   const flankSign = zombie.flankSign || 1;
-  const direct = toPlayer.clone().normalize();
-  const tangent = new THREE.Vector3(-direct.z * flankSign, 0, direct.x * flankSign);
-
-  // Flank strength peaks at 12-16m, blends to direct rush inside 4.5m
+  const invLen = distToPlayer > 1e-6 ? 1 / distToPlayer : 0;
+  const dx = toPlayer.x * invLen;
+  const dz = toPlayer.z * invLen;
   const weight = Math.min(0.55, Math.max(0.18, (distToPlayer - 3.8) / 16));
-  return tangent.multiplyScalar(weight);
+  target.set(-dz * flankSign * weight, 0, dx * flankSign * weight);
+  return target;
 }
 
 /**
  * Horde Encirclement Ring Arc (Day 9).
  * Assigns an angular offset around the player so horde surrounds rather than clumping.
  */
-export function computeEncirclementVector(zombie, toPlayer, distToPlayer) {
+export function computeEncirclementVector(zombie, toPlayer, distToPlayer, out = null) {
   if (distToPlayer > 12.0 || distToPlayer < 2.0) return null;
 
+  const target = out || new THREE.Vector3();
   const offset = zombie.encirclementOffset || 0;
-  const direct = toPlayer.clone().normalize();
-  const lateral = new THREE.Vector3(-direct.z, 0, direct.x);
-
+  const invLen = distToPlayer > 1e-6 ? 1 / distToPlayer : 0;
+  const dx = toPlayer.x * invLen;
+  const dz = toPlayer.z * invLen;
   const arcStrength = Math.min(0.45, ((12.0 - distToPlayer) / 12.0) * 0.45);
-  return lateral.multiplyScalar(offset * arcStrength);
+  target.set(-dz * offset * arcStrength, 0, dx * offset * arcStrength);
+  return target;
 }
 
 /**
@@ -343,46 +359,41 @@ export function computeEncirclementVector(zombie, toPlayer, distToPlayer) {
  * Combines Flowfield Navigation, Flanking, Encirclement, Swarm Flocking & Obstacle Whiskers.
  */
 export function computeHordeSteering({ zombie, zombies, playerPos, colliders, nav, dt }) {
-  const pos = zombie.group ? zombie.group.position : (zombie.pos || new THREE.Vector3());
-  const toPlayer = new THREE.Vector3(playerPos.x - pos.x, 0, playerPos.z - pos.z);
-  const dist = toPlayer.length();
+  const pos = zombie.group ? zombie.group.position : (zombie.pos || _zeroPos);
+  _hToPlayer.set(playerPos.x - pos.x, 0, playerPos.z - pos.z);
+  const dist = _hToPlayer.length();
 
-  const move = new THREE.Vector3();
+  _hMove.set(0, 0, 0);
 
-  // 1. Base Goal: Flowfield around buildings when distant; direct when close
   if (nav && dist > 2.8) {
     const navDir = nav.direction(pos.x, pos.z);
-    if (navDir) move.copy(navDir);
-    else move.copy(toPlayer).normalize();
-  } else {
-    move.copy(toPlayer).normalize();
+    if (navDir) _hMove.copy(navDir);
+    else if (dist > 1e-6) _hMove.set(_hToPlayer.x / dist, 0, _hToPlayer.z / dist);
+  } else if (dist > 1e-6) {
+    _hMove.set(_hToPlayer.x / dist, 0, _hToPlayer.z / dist);
   }
 
-  // 2. Runner & Lurker Flanking Pincer Arc
-  const flank = computeFlankingVector(zombie, toPlayer, dist);
-  if (flank) move.add(flank);
+  const flank = computeFlankingVector(zombie, _hToPlayer, dist, _flankOut);
+  if (flank) _hMove.add(flank);
 
-  // 3. Horde Encirclement Ring Distribution
-  const encircle = computeEncirclementVector(zombie, toPlayer, dist);
-  if (encircle) move.add(encircle);
+  const encircle = computeEncirclementVector(zombie, _hToPlayer, dist, _encircleOut);
+  if (encircle) _hMove.add(encircle);
 
-  // 4. Boids Swarm Separation & Alignment (Breaks Conga Lines!)
   if (zombies && zombies.length > 1) {
-    const { separation, alignment } = computeSwarmFlocking(zombie, zombies, toPlayer, dist);
-    move.add(separation);
+    const { separation, alignment } = computeSwarmFlocking(zombie, zombies, _hToPlayer, dist);
+    _hMove.add(separation);
     if (alignment.lengthSq() > 1e-4) {
-      move.addScaledVector(alignment, 0.16);
+      _hMove.addScaledVector(alignment, 0.16);
     }
   }
 
-  // 5. Predictive Whisker Obstacle Avoidance
   if (colliders && colliders.length) {
-    const obstacleSteer = probeWhiskerAvoidance(pos, move, colliders, 1.4);
+    const obstacleSteer = probeWhiskerAvoidance(pos, _hMove, colliders, 1.4, _wSteer);
     if (obstacleSteer) {
-      move.add(obstacleSteer);
+      _hMove.add(obstacleSteer);
     }
   }
 
-  if (move.lengthSq() > 1e-4) move.normalize();
-  return { move, toPlayer, dist };
+  if (_hMove.lengthSq() > 1e-4) _hMove.normalize();
+  return { move: _hMove, toPlayer: _hToPlayer, dist };
 }

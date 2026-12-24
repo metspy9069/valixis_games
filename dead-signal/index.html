@@ -330,9 +330,9 @@
   }
 
   #perf {
-    position: fixed; left: 12px; bottom: 12px; z-index: 30; display: none; white-space: pre;
-    font: 700 10px/1.5 var(--mono); color: rgba(186,255,140,0.8);
-    background: rgba(0,0,0,0.5); padding: 6px 8px; border-radius: 4px; pointer-events: none;
+    position: fixed; right: 14px; top: 138px; z-index: 30; display: none; white-space: pre;
+    font: 700 10px/1.5 var(--mono); color: rgba(186,255,140,0.92);
+    background: rgba(6,10,8,0.72); border: 1px solid rgba(157,255,77,0.22); padding: 6px 9px; border-radius: 6px; pointer-events: none;
   }
   #perf.show { display: block; }
 
@@ -379,7 +379,7 @@
   .touch-side button { font: 800 11px/1 var(--mono); letter-spacing: 1.4px; color: #e8f5ea; }
   .touch-side .melee-touch { margin-left: 4px; color: var(--toxic-2); }
   #loadingScreen { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #050806; transition: opacity .35s ease; }
-  #loadingScreen.done { opacity: 0; pointer-events: none; }
+  #loadingScreen.done { opacity: 0; pointer-events: none; visibility: hidden; display: none; }
   .load-title { font: 800 22px/1 var(--mono); letter-spacing: 4px; color: #9dff4d; }
   .load-bar { width: min(320px, 76vw); height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
   .load-bar i { display: block; width: 35%; height: 100%; background: linear-gradient(90deg, #3dff9a, #ffc247); transition: width .25s ease; }
@@ -492,12 +492,22 @@
   .xp-row { margin-top: 6px; }
   .xp-row .bar { height: 4px; background: rgba(255,255,255,0.08); }
   .xp-row .bar i { background: linear-gradient(90deg, #3dff9a, #ffc247); }
-  .tutorial-card { position: fixed; left: 20px; top: 82px; z-index: 26; width: min(320px, 84vw); background: rgba(7, 12, 9, 0.88); border: 1px solid rgba(61, 255, 154, 0.45); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(6px); pointer-events: auto; }
+  .tutorial-card { position: fixed; left: 20px; top: 82px; z-index: 26; width: min(340px, 84vw); background: rgba(10, 16, 13, 0.92); border: 1px solid rgba(157, 255, 77, 0.45); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(6px); pointer-events: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
   .tutorial-card.hidden { display: none; }
-  .tutorial-head { display: flex; justify-content: space-between; align-items: center; font: 800 9px/1 var(--mono); letter-spacing: 1.4px; color: var(--toxic); margin-bottom: 6px; }
-  .tutorial-skip { font: 700 9px/1 var(--mono); padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #cfe0d2; cursor: pointer; }
-  .tutorial-title { font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 4px; }
-  .tutorial-desc { font: 500 11px/1.4 var(--sans); color: #b7c7b9; }
+  .tutorial-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 800 9px/1 var(--mono); letter-spacing: 1.4px; color: var(--toxic); margin-bottom: 6px; }
+  .tutorial-actions { display: flex; gap: 5px; }
+  .tutorial-skip { font: 700 9px/1 var(--mono); padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #dbe8dd; cursor: pointer; }
+  .tutorial-skip:hover { border-color: var(--toxic); color: #fff; }
+  .tutorial-title { font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .tutorial-keys { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
+  .tut-key { font: 800 9px/1 var(--mono); padding: 3px 6px; border-radius: 4px; border: 1px solid rgba(157,255,77,0.45); background: rgba(157,255,77,0.12); color: #eaffd0; letter-spacing: 0.6px; }
+  .tutorial-desc { font: 500 11px/1.45 var(--sans); color: #c7d6c9; }
+  .tutorial-prog { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.09); overflow: hidden; margin-top: 8px; }
+  .tutorial-prog i { display: block; height: 100%; width: 16%; background: linear-gradient(90deg, #9dff4d, #3dff9a); transition: width 0.22s ease; }
+  .tutorial-card.flash { border-color: #d6ff8f; box-shadow: 0 0 18px rgba(157, 255, 77, 0.35); }
+  .tutorial-tip { margin-top: 6px; font: 700 9px/1.3 var(--mono); color: #ffd24c; letter-spacing: 0.5px; }
+  body.touch-mode .tutorial-card { left: 50%; top: auto; bottom: 10px; transform: translateX(-50%); width: min(290px, 44vw); padding: 7px 10px; }
+  body.touch-mode .tutorial-keys, body.touch-mode .tutorial-tip { display: none; }
 
   /* supply depot */
   .shop-panel { width: min(1040px, 100%); margin: auto; text-align: left;
@@ -562,7 +572,7 @@
   .bind-key:hover { border-color: var(--toxic); }
   .bind-key.waiting { color: #08110a; background: var(--toxic); border-color: var(--toxic); }
   .settings label {
-    display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 10px;
+    display: grid; grid-template-columns: 110px 1fr 86px; align-items: center; gap: 10px;
     font: 700 9px/1 var(--mono); letter-spacing: 1.4px; color: #93a08f;
   }
   .settings label.check { display: flex; justify-content: flex-start; gap: 8px; }
@@ -581,7 +591,7 @@
     font: 700 9px/1.3 var(--mono); letter-spacing: 1.1px; color: #c7d9c8;
   }
   .gfx-detect-bar b { color: var(--toxic); }
-  .settings .val { color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
+  .settings .val { color: #fff; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* armature strip under vitals */
   #armorRow { margin-top: 8px; }
@@ -654,110 +664,6 @@
   .tech-desc { font: 500 10px/1.35 var(--sans); color: #95a396; }
   .tech-buy { flex: 0 0 auto; font: 800 10px/1 var(--mono); letter-spacing: 1px; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(255,194,71,0.45); background: rgba(255,194,71,0.12); color: var(--amber); cursor: pointer; }
   .tech-buy:disabled { opacity: 0.45; cursor: default; border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #7f8c80; }
-  .class-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(860px, 100%); margin: 10px 0 6px; }
-  .class-btn { text-align: left; background: rgba(16, 22, 18, 0.88); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px 12px; color: #dbe2dc; cursor: pointer; transition: border-color .15s, background .15s; }
-  .class-btn.active { border-color: var(--toxic); background: rgba(61, 255, 154, 0.08); }
-  .class-btn b { display: block; font: 800 11px/1.2 var(--mono); letter-spacing: 1px; color: #fff; margin-bottom: 4px; }
-  .class-btn span { display: block; font: 500 10px/1.35 var(--sans); color: #95a396; }
-  #cross[data-reticle="night"] i { background: #3dff9a; box-shadow: 0 0 6px rgba(61,255,154,0.8); }
-  #cross[data-reticle="green"] i { background: #00ff66; }
-  #cross[data-reticle="reddot"] i.dot { background: #ff3b4d; width: 4px; height: 4px; box-shadow: 0 0 6px rgba(255,59,77,0.9); }
-  #cross[data-reticle="gold"] i { background: #ffd24c; box-shadow: 0 0 6px rgba(255,210,76,0.75); }
-  #banner.show { background: rgba(6, 10, 8, 0.72); padding: 14px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(6px); }
-  .build-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
-  .build-badge { font: 700 9px/1 var(--mono); letter-spacing: 1px; padding: 4px 7px; border-radius: 5px; background: rgba(10, 16, 12, 0.82); border: 1px solid rgba(61, 255, 154, 0.35); color: var(--toxic); }
-  .build-badge.cls { border-color: rgba(255, 194, 71, 0.55); color: var(--amber); }
-
-  /* clean tabbed start & pause menus */
-  .menu-tabs, .pause-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px 0 10px; }
-  .tab-pill { background: rgba(14, 20, 16, 0.85); border: 1px solid rgba(255,255,255,0.14); color: #9db09f;
-    font: 800 10px/1 var(--mono); letter-spacing: 1.4px; padding: 8px 14px; border-radius: 999px; cursor: pointer;
-    transition: border-color .15s, color .15s, background .15s; }
-  .tab-pill:hover { border-color: rgba(157, 255, 77, 0.45); color: #eef5ee; }
-  .tab-pill.active { background: rgba(157, 255, 77, 0.14); border-color: var(--toxic); color: var(--toxic); }
-  .menu-tab-pane, .pause-tab-pane { width: min(860px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .menu-tab-pane.hidden, .pause-tab-pane.hidden { display: none; }
-  body:not(.touch-mode) #menuTouchBtn,
-  body:not(.touch-mode) #pauseTouchBtn,
-  body:not(.touch-mode) #touch,
-  body:not(.touch-mode) #touchSettingsScreen,
-  body:not(.touch-mode) .touch-only { display: none !important; }
-  body.touch-mode .kb-only,
-  body.touch-mode .kb-hint,
-  body.touch-mode .pause-tab-kb { display: none !important; }
-  .pause-modal-clean { width: min(640px, 94vw); }
-  .pause-modal-clean .settings { max-height: min(46vh, 360px); overflow-y: auto; padding-right: 4px; }
-  .recon-ping { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 24; font: 800 10px/1 var(--mono); letter-spacing: 1.8px; padding: 6px 12px; border-radius: 999px; background: rgba(28, 18, 6, 0.86); border: 1px solid rgba(255, 176, 77, 0.7); color: #ffb04d; pointer-events: none; }
-  .recon-ping.hidden { display: none; }
-  .gun-mastery { margin-top: 6px; font: 700 9px/1.2 var(--mono); letter-spacing: 0.8px; color: var(--amber); }
-  .perk-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
-  .perk-choice { text-align: left; background: rgba(16, 22, 18, 0.94); border: 1px solid rgba(61, 255, 154, 0.32); border-radius: 12px; padding: 14px; color: #e2eae3; cursor: pointer; transition: transform .12s, border-color .12s; }
-  .perk-choice:hover { transform: translateY(-2px); border-color: var(--toxic); }
-  .perk-choice em { display: block; font: 700 9px/1 var(--mono); font-style: normal; color: var(--amber); margin-bottom: 6px; }
-  .perk-choice b { display: block; font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 6px; }
-  .perk-choice span { display: block; font: 500 11px/1.4 var(--sans); color: #a5b5a7; }
-  .xp-row { margin-top: 6px; }
-  .xp-row .bar { height: 4px; background: rgba(255,255,255,0.08); }
-  .xp-row .bar i { background: linear-gradient(90deg, #3dff9a, #ffc247); }
-  .tutorial-card { position: fixed; left: 20px; top: 82px; z-index: 26; width: min(320px, 84vw); background: rgba(7, 12, 9, 0.88); border: 1px solid rgba(61, 255, 154, 0.45); border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(6px); pointer-events: auto; }
-  .tutorial-card.hidden { display: none; }
-  .tutorial-head { display: flex; justify-content: space-between; align-items: center; font: 800 9px/1 var(--mono); letter-spacing: 1.4px; color: var(--toxic); margin-bottom: 6px; }
-  .tutorial-skip { font: 700 9px/1 var(--mono); padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #cfe0d2; cursor: pointer; }
-  .tutorial-title { font: 800 13px/1.2 var(--mono); color: #fff; margin-bottom: 4px; }
-  .tutorial-desc { font: 500 11px/1.4 var(--sans); color: #b7c7b9; }
-
-  /* supply depot */
-  .shop-panel { width: min(1040px, 100%); margin: auto; text-align: left;
-    background: linear-gradient(165deg, rgba(18, 26, 20, 0.99), rgba(6, 9, 7, 0.99));
-    border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 30px 80px rgba(0,0,0,0.8); }
-  .shop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-  .shop-head .eyebrow { font: 700 9px/1 var(--mono); letter-spacing: 4px; color: var(--toxic); }
-  .shop-head h2 { margin: 8px 0 0; font: 400 clamp(28px, 4vw, 40px)/1 var(--display); letter-spacing: 3px; color: #fff; }
-  .wallet { text-align: right; border: 1px solid rgba(255,179,71,0.35); border-radius: 10px; padding: 8px 12px; background: rgba(255,179,71,0.06); }
-  .wallet span { display: block; font: 700 8px/1 var(--mono); letter-spacing: 2px; color: #b79a6a; margin-bottom: 5px; }
-  .wallet b { font: 900 20px/1 var(--mono); color: var(--amber); }
-  .shop-msg { min-height: 15px; margin: 0 0 6px; font: 700 9px/1.4 var(--mono); letter-spacing: 1.6px; color: var(--toxic); }
-  .shop-section-title { font: 800 9px/1 var(--mono); letter-spacing: 3px; color: var(--toxic); margin: 14px 0 8px; }
-  .shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .shop-item { display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
-    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.09); border-radius: 11px; padding: 11px 12px; }
-  .shop-item.poor { opacity: 0.55; }
-  .shop-item.maxed { border-color: rgba(157,255,77,0.45); background: rgba(157,255,77,0.05); }
-  .shop-name { font: 400 18px/1.2 var(--display); letter-spacing: 1.2px; color: #fff; }
-  .shop-desc { font: 400 12px/1.45 var(--body); color: #96a494; min-height: 29px; }
-  .shop-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
-  .shop-level { font: 700 8px/1 var(--mono); letter-spacing: 1.4px; color: #7f8c80; }
-  .shop-buy { cursor: pointer; font: 800 9px/1 var(--mono); letter-spacing: 1.3px; color: #0b1207;
-    padding: 8px 10px; border-radius: 7px; border: 0; background: linear-gradient(135deg, #ecffcf, #9dff4d); }
-  .shop-buy:disabled { cursor: not-allowed; color: #79837a; background: rgba(255,255,255,0.08); }
-  .shop-note { margin: 12px 0 0; text-align: center; font: 600 9px/1.6 var(--mono); letter-spacing: 1.2px; color: #6f7c6e; }
-  .shop-note b { color: var(--toxic-2); }
-
-  @media (max-width: 900px) {
-    .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 560px) {
-    .shop-grid { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 900px) {
-    .loadout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-
-  @media (max-width: 760px) {
-    .loadout { grid-template-columns: 1fr; }
-    .challenges { grid-template-columns: 1fr; }
-    .career-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .career-row { grid-template-columns: 42px 56px 44px 1fr 44px 62px; gap: 5px; font-size: 9px; }
-    .hud-top { gap: 8px; }
-    .stats { gap: 10px; }
-    .stat-cell { min-width: 38px; }
-    .stat-cell b { font-size: 13px; }
-    .vitals { width: 52vw; }
-    .ammo .count { font-size: 24px; }
-    .over-stats { grid-template-columns: repeat(2, 1fr); }
-    #hint { display: none; }
-  }
   @media (max-height: 480px) {
     .screen { padding: 10px 14px; gap: 8px; }
     .brand .title-logo-wrap { max-width: 220px !important; margin: 2px auto 6px !important; }
@@ -786,7 +692,8 @@
     .ammo .gun { font-size: 9px; }
     .ammo .count { font-size: 18px; }
     .ammo .alt, .ammo .meleeDur, .nade-row { font-size: 8px; margin-top: 2px; }
-    .tutorial-card { left: 50%; top: auto; bottom: 10px; transform: translateX(-50%); width: min(260px, 38vw); padding: 7px 10px; }
+    body.touch-mode .tutorial-card { left: 50%; top: auto; bottom: 10px; transform: translateX(-50%); width: min(280px, 42vw); padding: 6px 9px; }
+    #perf { top: auto; bottom: 12px; right: auto; left: 50%; transform: translateX(-50%); font-size: 9px; }
     .tutorial-title { font-size: 11px; }
     .tutorial-desc { font-size: 10px; line-height: 1.3; }
     #hint { bottom: 68px; font-size: 10px; }
@@ -816,9 +723,18 @@
 <div id="dmgDir"><i></i></div>
 <div id="reconPing" class="recon-ping hidden">LURKER DETECTED NEARBY</div>
 <div id="tutorialCard" class="tutorial-card hidden">
-  <div class="tutorial-head"><span id="tutStepLabel">TRAINING 1/4</span><button type="button" id="tutSkipBtn" class="tutorial-skip">SKIP [TAB]</button></div>
-  <div id="tutTitle" class="tutorial-title">MOVE &amp; SPRINT</div>
-  <div id="tutDesc" class="tutorial-desc">Use WASD to move and hold SHIFT to sprint.</div>
+  <div class="tutorial-head">
+    <span id="tutStepLabel">TRAINING 1/6</span>
+    <div class="tutorial-actions">
+      <button type="button" id="tutNextBtn" class="tutorial-skip">NEXT</button>
+      <button type="button" id="tutSkipBtn" class="tutorial-skip">SKIP [TAB]</button>
+    </div>
+  </div>
+  <div id="tutTitle" class="tutorial-title">LOOK &amp; MOVE</div>
+  <div id="tutKeys" class="tutorial-keys"></div>
+  <div id="tutDesc" class="tutorial-desc">Move with WASD and click the screen to aim.</div>
+  <div id="tutTip" class="tutorial-tip"></div>
+  <div class="tutorial-prog"><i id="tutProgFill"></i></div>
 </div>
 <div id="missionHud" class="mission-hud hidden">
   <div class="mission-act" id="missionAct">ACT I · BLACKOUT AT RELAY 09</div>
@@ -1090,6 +1006,7 @@
           <span class="val" id="setGfxFpsLive">60</span>
         </label>
         <label>RESOLUTION<input id="setGfxResScale" type="range" min="0.5" max="1.5" step="0.05"><span class="val" id="setGfxResScaleVal">100%</span></label>
+        <label>BRIGHTNESS<input id="setGfxBrightness" type="range" min="0.9" max="2.2" step="0.05"><span class="val" id="setGfxBrightnessVal">135%</span></label>
         <label>SHADOWS
           <select id="setGfxShadows">
             <option value="auto">AUTO</option>

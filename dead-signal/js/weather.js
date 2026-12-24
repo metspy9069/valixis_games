@@ -117,19 +117,25 @@ export class RainSystem {
     this.scene = scene;
     this.cfg = Object.assign({}, WEATHER_CONFIG.rain, opts);
     this.dropCount = this.cfg.dropCount;
+    this.activeDrops = this.dropCount;
     this.drops = new Float32Array(this.dropCount * 3);
     this.active = true;
+    this._roofCache = [];
+    this._roofCacheX = NaN;
+    this._roofCacheZ = NaN;
+    this._roofCacheLen = -1;
 
     // Line segments geometry for realistic falling rain streaks
     const linePositions = new Float32Array(this.dropCount * 6);
     this.geo = new THREE.BufferAttribute(linePositions, 3);
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute('position', this.geo);
+    this._lineGeo = lineGeo;
 
     this.mat = new THREE.LineBasicMaterial({
-      color: 0x98b4cc,
+      color: 0xaad0ee,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.36,
       depthWrite: false,
     });
 
@@ -138,6 +144,18 @@ export class RainSystem {
     if (this.scene) this.scene.add(this.lines);
 
     this._initDrops();
+  }
+
+  setQuality(fxScale = 1.0) {
+    if (fxScale <= 0) {
+      this.activeDrops = 0;
+      this.lines.visible = false;
+    } else {
+      this.lines.visible = true;
+      const target = fxScale <= 0.5 ? 280 : fxScale <= 0.8 ? 550 : 850;
+      this.activeDrops = Math.min(this.dropCount, target);
+      if (this._lineGeo) this._lineGeo.setDrawRange(0, this.activeDrops * 2);
+    }
   }
 
   _initDrops() {
@@ -158,23 +176,23 @@ export class RainSystem {
   }
 
   _syncBuffer() {
+    const count = this.activeDrops;
+    if (count <= 0) return;
     const arr = this.geo.array;
     const streak = this.cfg.streakLength;
     const drift = (this.cfg.horizontalDrift / this.cfg.fallSpeed) * streak;
 
-    for (let i = 0; i < this.dropCount; i++) {
+    for (let i = 0; i < count; i++) {
       const src = i * 3;
       const dst = i * 6;
       const x = this.drops[src];
       const y = this.drops[src + 1];
       const z = this.drops[src + 2];
 
-      // Top of rain streak
       arr[dst] = x;
       arr[dst + 1] = y;
       arr[dst + 2] = z;
 
-      // Bottom of rain streak angled with wind drift
       arr[dst + 3] = x + drift;
       arr[dst + 4] = Math.max(0, y - streak);
       arr[dst + 5] = z;
@@ -182,41 +200,85 @@ export class RainSystem {
     this.geo.needsUpdate = true;
   }
 
+  _refreshRoofCache(px, pz, colliders) {
+    const cLen = colliders ? colliders.length : 0;
+    const dx = px - this._roofCacheX;
+    const dz = pz - this._roofCacheZ;
+    if (cLen === this._roofCacheLen && dx * dx + dz * dz < 36) return;
+    this._roofCacheX = px;
+    this._roofCacheZ = pz;
+    this._roofCacheLen = cLen;
+    this._roofCache.length = 0;
+    if (!cLen) return;
+    const reach = this.cfg.areaRadius + 16;
+    const minX = px - reach;
+    const maxX = px + reach;
+    const minZ = pz - reach;
+    const maxZ = pz + reach;
+    for (let i = 0; i < cLen; i++) {
+      const col = colliders[i];
+      if (!col || col.active === false) continue;
+      if (col.height === undefined || col.height < 2.5) continue;
+      if (col.maxX < minX || col.minX > maxX || col.maxZ < minZ || col.minZ > maxZ) continue;
+      this._roofCache.push(col);
+    }
+  }
+
   update(dt, playerPos = { x: 0, y: 0, z: 0 }, colliders = []) {
-    if (!this.active) return;
+    if (!this.active || this.activeDrops <= 0) return;
     const px = playerPos.x || 0;
     const pz = playerPos.z || 0;
     const speed = this.cfg.fallSpeed * dt;
     const drift = this.cfg.horizontalDrift * dt;
+    const rad = this.cfg.areaRadius;
+    const radSq = rad * rad;
+    const minH = this.cfg.heightMin;
+    const maxH = this.cfg.heightMax;
+    const cit = WEATHER_CONFIG.citadelRoof;
+    const ov = WEATHER_CONFIG.overpassRoof;
 
-    for (let i = 0; i < this.dropCount; i++) {
+    this._refreshRoofCache(px, pz, colliders);
+    const localRoofs = this._roofCache;
+    const localLen = localRoofs.length;
+
+    for (let i = 0; i < this.activeDrops; i++) {
       const idx = i * 3;
-      this.drops[idx] += drift;
-      this.drops[idx + 1] -= speed;
-
-      const wx = this.drops[idx];
-      const wy = this.drops[idx + 1];
+      const wx = this.drops[idx] + drift;
+      const wy = this.drops[idx + 1] - speed;
       const wz = this.drops[idx + 2];
+      this.drops[idx] = wx;
+      this.drops[idx + 1] = wy;
 
-      // Bug Fix 2: Check interior roof occlusion (Citadel, buildings, overpasses)
-      const roof = isPositionUnderRoof(wx, wz, colliders);
+      // Inline fast roof occlusion against cached nearby roofs + citadel/overpass
+      let roofH = -1;
+      if (wx >= cit.minX && wx <= cit.maxX && wz >= cit.minZ && wz <= cit.maxZ) {
+        roofH = cit.height;
+      } else if (wx >= ov.minX && wx <= ov.maxX && wz >= ov.minZ && wz <= ov.maxZ) {
+        roofH = ov.height;
+      } else if (localLen > 0) {
+        for (let r = 0; r < localLen; r++) {
+          const col = localRoofs[r];
+          if (wx >= col.minX && wx <= col.maxX && wz >= col.minZ && wz <= col.maxZ) {
+            roofH = col.height;
+            break;
+          }
+        }
+      }
 
-      // If raindrop collides with a roof ceiling, splash/terminate at roof level!
-      if (roof.underRoof && wy <= roof.roofHeight) {
-        // Respawn at top above the roof, preventing entry into interior
-        this.drops[idx] = px + (Math.random() - 0.5) * this.cfg.areaRadius * 1.5;
-        this.drops[idx + 1] = this.cfg.heightMax + Math.random() * 2.0;
-        this.drops[idx + 2] = pz + (Math.random() - 0.5) * this.cfg.areaRadius * 1.5;
+      if (roofH >= 0 && wy <= roofH) {
+        this.drops[idx] = px + (Math.random() - 0.5) * rad * 1.5;
+        this.drops[idx + 1] = maxH + Math.random() * 2.0;
+        this.drops[idx + 2] = pz + (Math.random() - 0.5) * rad * 1.5;
         continue;
       }
 
-      // Ground hit or out-of-range wrap around player
-      const distFromPlayer = Math.hypot(wx - px, wz - pz);
-      if (wy <= this.cfg.heightMin || distFromPlayer > this.cfg.areaRadius) {
+      const dpx = wx - px;
+      const dpz = wz - pz;
+      if (wy <= minH || dpx * dpx + dpz * dpz > radSq) {
         const angle = Math.random() * Math.PI * 2;
-        const r = Math.sqrt(Math.random()) * this.cfg.areaRadius;
+        const r = Math.sqrt(Math.random()) * rad;
         this.drops[idx] = px + Math.cos(angle) * r;
-        this.drops[idx + 1] = this.cfg.heightMax;
+        this.drops[idx + 1] = maxH;
         this.drops[idx + 2] = pz + Math.sin(angle) * r;
       }
     }

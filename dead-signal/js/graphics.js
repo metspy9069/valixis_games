@@ -3,9 +3,9 @@
 // verify every tier, hardware profile, and scaling transition without WebGL.
 
 export const QUALITY_TIERS = [
-  { id: 'low', name: 'low', ratio: 0.85, shadow: 0, shadows: false, grade: false, lodScale: 0.65, fxScale: 0.5 },
-  { id: 'medium', name: 'medium', ratio: 1.15, shadow: 512, shadows: true, grade: false, lodScale: 0.85, fxScale: 0.75 },
-  { id: 'high', name: 'high', ratio: 1.5, shadow: 1024, shadows: true, grade: true, lodScale: 1.0, fxScale: 1.0 },
+  { id: 'low', name: 'low', ratio: 0.72, shadow: 0, shadows: false, grade: false, lodScale: 0.48, fxScale: 0.0 },
+  { id: 'medium', name: 'medium', ratio: 1.0, shadow: 512, shadows: true, grade: false, lodScale: 0.75, fxScale: 0.5 },
+  { id: 'high', name: 'high', ratio: 1.5, shadow: 1024, shadows: true, grade: true, lodScale: 1.0, fxScale: 0.8 },
   { id: 'ultra', name: 'ultra', ratio: 2.0, shadow: 2048, shadows: true, grade: true, lodScale: 1.2, fxScale: 1.0 },
 ];
 
@@ -14,6 +14,7 @@ export const DEFAULT_GRAPHICS_SETTINGS = {
   autoOptimize: true,
   targetFps: 60, // 30 | 45 | 60 | 120 | 0 (MAX / Unlimited)
   resolutionScale: 1.0, // 0.5 .. 1.5
+  brightness: 1.35, // 0.9 .. 2.2 (multiplier on exposure)
   shadows: 'auto', // 'auto' | 'off' | 'low' | 'medium' | 'high'
   postFx: 'auto', // 'auto' | 'on' | 'off'
   lod: 'auto', // 'auto' | 'near' | 'balanced' | 'far'
@@ -35,12 +36,17 @@ export function normalizeGraphicsSettings(raw) {
   const resolutionScale = Number.isFinite(resNum)
     ? Math.max(0.5, Math.min(1.5, Math.round(resNum * 20) / 20))
     : DEFAULT_GRAPHICS_SETTINGS.resolutionScale;
+  const brightNum = Number(src.brightness);
+  const brightness = Number.isFinite(brightNum)
+    ? Math.max(0.9, Math.min(2.2, Math.round(brightNum * 20) / 20))
+    : DEFAULT_GRAPHICS_SETTINGS.brightness;
 
   return {
     preset,
     autoOptimize: src.autoOptimize === undefined ? DEFAULT_GRAPHICS_SETTINGS.autoOptimize : !!src.autoOptimize,
     targetFps,
     resolutionScale,
+    brightness,
     shadows: VALID_SHADOWS.has(src.shadows) ? src.shadows : DEFAULT_GRAPHICS_SETTINGS.shadows,
     postFx: VALID_POST_FX.has(src.postFx) ? src.postFx : DEFAULT_GRAPHICS_SETTINGS.postFx,
     lod: VALID_LOD.has(src.lod) ? src.lod : DEFAULT_GRAPHICS_SETTINGS.lod,
@@ -88,30 +94,39 @@ export function detectSystemConfig(env = {}) {
   const softwareRenderer = !!gpu.softwareRenderer;
   const maxTextureSize = Number(gpu.maxTextureSize) || 4096;
 
-  const integratedOrMobileGpu = /intel|uhd|iris|mali|adreno|powervr|apple gpu/i.test(rendererName);
+  const integratedOrMobileGpu = /intel|uhd|iris|hd graphics|vega\s?\d|mali|adreno|powervr|apple gpu/i.test(rendererName);
   const discreteGpu = /nvidia|geforce|rtx|gtx|radeon|rx\s?\d|arc\s?a/i.test(rendererName) && !softwareRenderer;
   const lowEndMobile = isTouch && (cores <= 4 || (memoryGb > 0 && memoryGb <= 3));
+  const weakIntegrated = /intel.*(hd|uhd)\s*(3|4|5|6)\d{2}|intel.*hd graphics\b/i.test(rendererName);
 
-  let recommendedTier = 2; // High by default on modern machines
-  let recommendedResolutionScale = 1.0;
+  // Conservative default so laptops and unknown/masked GPUs start smooth
+  // instead of booting on High and immediately stuttering down to Low.
+  let recommendedTier = 1;
+  let recommendedResolutionScale = 0.9;
   let recommendedTargetFps = 60;
 
   if (softwareRenderer || maxTextureSize <= 2048 || (cores <= 2 && memoryGb > 0 && memoryGb <= 2)) {
     recommendedTier = 0;
     recommendedResolutionScale = 0.75;
-  } else if (lowEndMobile) {
+  } else if (lowEndMobile || weakIntegrated) {
     recommendedTier = 0;
     recommendedResolutionScale = 0.85;
-    recommendedTargetFps = 45;
+    recommendedTargetFps = isTouch ? 45 : 60;
   } else if (isTouch) {
-    recommendedTier = cores >= 6 && (!memoryGb || memoryGb >= 6) ? 2 : 1;
-    recommendedResolutionScale = recommendedTier >= 2 ? 1.0 : 0.9;
+    recommendedTier = cores >= 6 && (!memoryGb || memoryGb >= 6) ? 1 : 0;
+    recommendedResolutionScale = recommendedTier >= 1 ? 0.9 : 0.8;
   } else if (discreteGpu && cores >= 6 && (!memoryGb || memoryGb >= 8)) {
     recommendedTier = 3;
+    recommendedResolutionScale = 1.0;
+  } else if (discreteGpu) {
+    recommendedTier = 2;
+    recommendedResolutionScale = 1.0;
   } else if (!integratedOrMobileGpu && cores >= 8 && (!memoryGb || memoryGb >= 16)) {
-    recommendedTier = 3;
-  } else if (cores <= 4 || (memoryGb > 0 && memoryGb <= 4)) {
-    recommendedTier = 1;
+    recommendedTier = 2;
+    recommendedResolutionScale = 1.0;
+  } else if (integratedOrMobileGpu || cores <= 4 || (memoryGb > 0 && memoryGb <= 4)) {
+    recommendedTier = cores >= 6 && memoryGb >= 8 ? 1 : 0;
+    recommendedResolutionScale = recommendedTier === 0 ? 0.85 : 0.9;
   }
 
   const parts = [
@@ -186,6 +201,7 @@ export function resolveRenderProfile({
     tierIndex,
     tier,
     pixelRatio,
+    brightness: cfg.brightness,
     shadowsEnabled,
     shadowMapSize,
     gradeEnabled,
@@ -194,13 +210,13 @@ export function resolveRenderProfile({
   };
 }
 
-export function createAdaptiveState(initialTier = 2, initialScale = 1.0) {
+export function createAdaptiveState(initialTier = 1, initialScale = 1.0) {
   return {
     activeTier: Math.max(0, Math.min(QUALITY_TIERS.length - 1, initialTier)),
     dynamicScale: Math.max(0.65, Math.min(1.0, initialScale)),
     perfAccum: 0,
     perfFrames: 0,
-    perfCooldown: 3.5,
+    perfCooldown: 4.5,
     highHeadroomStreak: 0,
     lastMeasuredFps: 60,
   };

@@ -90,30 +90,30 @@ export const ATTACHMENTS = [
 export const TYPES = {
   walker: {
     hp: 100, speed: 2.05, damage: 11, reach: 1.9, scale: 1, score: 100,
-    skin: 0x6f8a5a, shirt: 0x33382c, pants: 0x262a22, eye: 0xd6ff5c,
+    skin: 0x8ea874, shirt: 0x4b5442, pants: 0x353b31, eye: 0xd6ff5c,
   },
   runner: {
     hp: 58, speed: 4.2, damage: 7, reach: 1.75, scale: 0.93, score: 160,
-    skin: 0xa88a68, shirt: 0x48282a, pants: 0x2a2020, eye: 0xff7a3d,
+    skin: 0xc2a27c, shirt: 0x6b3a3e, pants: 0x3d2f2f, eye: 0xff7a3d,
   },
   brute: {
     // 340 rather than 430: the balance sim showed the late curve was almost
     // entirely brute hit points, and elite waves spiked 73% in health.
     hp: 340, speed: 1.4, damage: 30, reach: 2.3, scale: 1.6, score: 450,
-    skin: 0x7d7452, shirt: 0x2c2822, pants: 0x1f1c18, eye: 0xff2f2f,
+    skin: 0x998e68, shirt: 0x474036, pants: 0x332e28, eye: 0xff2f2f,
   },
   spitter: {
     // Holds range and lobs acid. Fragile enough that the rifle answers it
     // cleanly, dangerous enough that ignoring one is not an option.
     hp: 130, speed: 1.9, damage: 13, reach: 2.0, scale: 1.02, score: 300,
     ranged: true, spitRange: 24, spitCooldown: 2.7,
-    skin: 0x94a06a, shirt: 0x3b452c, pants: 0x23271d, eye: 0xb6ff3d,
+    skin: 0xaeba7e, shirt: 0x52613e, pants: 0x343a2b, eye: 0xb6ff3d,
   },
   bloater: {
     // A walking gas bag: slow and tough, and it ruptures when it dies. Killing
     // one inside the horde is a trade, which is the point.
     hp: 195, speed: 1.15, damage: 24, reach: 2.25, scale: 1.38, score: 380,
-    skin: 0x8f9a52, shirt: 0x3a3a24, pants: 0x23251c, eye: 0xffc23d,
+    skin: 0xa8b468, shirt: 0x525234, pants: 0x34382a, eye: 0xffc23d,
     explode: true, burstRadius: 4.6, burstDamage: 95,
   },
   // Lurkers are the new read. Low, fast, tireless at night, and they close
@@ -122,26 +122,26 @@ export const TYPES = {
   // ignoring one is a mistake.
   lurker: {
     hp: 86, speed: 5.0, damage: 15, reach: 1.85, scale: 0.86, score: 200,
-    skin: 0x3a3532, shirt: 0x221f1c, pants: 0x161412, eye: 0xffb04d,
+    skin: 0x62564e, shirt: 0x3c3631, pants: 0x2b2724, eye: 0xffb04d,
     nightSpeed: 6.5,
   },
   stalker: {
     // Weaves laterally and bursts forward at close-mid range to break crosshair tracking.
     hp: 95, speed: 4.1, damage: 16, reach: 1.9, scale: 0.96, score: 240,
-    skin: 0x5c6878, shirt: 0x1a1e2a, pants: 0x11141c, eye: 0x44f2ff,
+    skin: 0x7c8ca0, shirt: 0x30384c, pants: 0x232938, eye: 0x44f2ff,
     zigZag: true,
   },
   screamer: {
     // Holds mid-range and unleashes a sonic shriek that rallies nearby infected into a sprint.
     hp: 115, speed: 2.35, damage: 12, reach: 1.9, scale: 1.0, score: 340,
     ranged: true, spitRange: 18, spitCooldown: 5.5,
-    skin: 0x7e5478, shirt: 0x3b1838, pants: 0x221024, eye: 0xff33aa,
+    skin: 0x9e7098, shirt: 0x5a2c56, pants: 0x3b203d, eye: 0xff33aa,
   },
   juggernaut: {
     // Riot-armored tank: takes 50% reduced body damage (aim for head/explosives) and bull-charges.
     hp: 420, speed: 1.65, damage: 34, reach: 2.35, scale: 1.52, score: 520,
     armoredFront: true,
-    skin: 0x565a5e, shirt: 0x1c2026, pants: 0x14171c, eye: 0xffaa22,
+    skin: 0x757b82, shirt: 0x323944, pants: 0x242a33, eye: 0xffaa22,
   },
 };
 

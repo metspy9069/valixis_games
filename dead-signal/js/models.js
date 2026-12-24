@@ -215,13 +215,15 @@ function sharedBody(typeKey, def) {
     neck: new THREE.CapsuleGeometry(0.055, 0.06, 3, 8),
     chest: new THREE.CapsuleGeometry(thin ? 0.145 : heavy ? 0.235 : 0.175, 0.18, 5, 12),
     belly: new THREE.CapsuleGeometry(thin ? 0.125 : heavy ? 0.22 : 0.155, 0.16, 4, 12),
-    shoulder: new THREE.SphereGeometry(thin ? 0.075 : heavy ? 0.125 : 0.093, 10, 8),
-    upperArm: new THREE.CapsuleGeometry(thin ? 0.048 : heavy ? 0.082 : 0.06, thin ? 0.24 : 0.20, 3, 8),
-    foreArm: new THREE.CapsuleGeometry(thin ? 0.042 : heavy ? 0.072 : 0.052, thin ? 0.22 : 0.18, 3, 8),
-    hand: new THREE.CapsuleGeometry(0.045, 0.07, 3, 7),
-    thigh: new THREE.CapsuleGeometry(thin ? 0.062 : heavy ? 0.105 : 0.077, thin ? 0.26 : 0.21, 3, 8),
-    shin: new THREE.CapsuleGeometry(thin ? 0.05 : heavy ? 0.09 : 0.062, thin ? 0.25 : 0.21, 3, 8),
-    foot: new THREE.BoxGeometry(0.12, 0.075, 0.26).translate(0, 0, 0.05),
+    shoulder: new THREE.SphereGeometry(thin ? 0.072 : heavy ? 0.118 : 0.088, 10, 8),
+    joint: new THREE.SphereGeometry(thin ? 0.048 : heavy ? 0.078 : 0.058, 8, 6),
+    kneeJoint: new THREE.SphereGeometry(thin ? 0.056 : heavy ? 0.095 : 0.068, 8, 6),
+    upperArm: new THREE.CapsuleGeometry(thin ? 0.05 : heavy ? 0.084 : 0.062, thin ? 0.29 : 0.27, 3, 8),
+    foreArm: new THREE.CapsuleGeometry(thin ? 0.042 : heavy ? 0.072 : 0.052, thin ? 0.28 : 0.26, 3, 8),
+    hand: new THREE.CapsuleGeometry(0.046, 0.065, 3, 7),
+    thigh: new THREE.CapsuleGeometry(thin ? 0.064 : heavy ? 0.106 : 0.078, thin ? 0.32 : 0.30, 3, 8),
+    shin: new THREE.CapsuleGeometry(thin ? 0.052 : heavy ? 0.09 : 0.064, thin ? 0.31 : 0.30, 3, 8),
+    foot: new THREE.BoxGeometry(0.125, 0.08, 0.27).translate(0, 0, 0.06),
     // Ragged shirt shell: open-ended so the tear reads at the hem.
     shirt: jitterHem(new THREE.CylinderGeometry(
       thin ? 0.16 : heavy ? 0.26 : 0.195,
@@ -422,6 +424,7 @@ export function buildZombieModel(typeKey, def) {
     lower.rotation.z = i * -0.12;
     lower.scale.setScalar(0.8);
     neck.add(lower);
+    detail.push(tooth, lower);
   }
   const tongue = part(g.tongue, M.tongue, 0, 0.088, 0.108);
   tongue.rotation.x = 1.15;
@@ -465,51 +468,56 @@ export function buildZombieModel(typeKey, def) {
     detail.push(drool);
   }
 
-  // Arms: shoulder -> elbow -> hand.
+  // Arms: shoulder -> upperArm -> elbow joint -> foreArm -> hand (zero gaps!).
+  const shoulderX = thin ? 0.20 : heavy ? 0.295 : 0.235;
   const arm = (side) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.28, 0.56, 0);
+    shoulder.position.set(side * shoulderX, 0.54, 0);
     hips.add(shoulder);
     shoulder.add(part(g.shoulder, clothMat, 0, 0, 0));
-    const upper = part(g.upperArm, skinMat, 0, -0.2, 0, { castShadow: true });
+    const upper = part(g.upperArm, skinMat, 0, -0.17, 0, { castShadow: true });
     shoulder.add(upper);
 
     const elbow = new THREE.Group();
-    elbow.position.set(0, -0.4, 0);
+    elbow.position.set(0, -0.35, 0);
     shoulder.add(elbow);
-    const fore = part(g.foreArm, skinMat, 0, -0.18, 0);
+    elbow.add(part(g.joint, skinMat, 0, 0, 0));
+    const fore = part(g.foreArm, skinMat, 0, -0.16, 0);
     elbow.add(fore);
-    const hand = part(g.hand, skinMat, 0, -0.39, 0.015);
+    const hand = part(g.hand, skinMat, 0, -0.34, 0.015);
     elbow.add(hand);
-    // Fingers and a thumb, parented to the hand so the distance LOD drops
-    // them together with it.
+    // Fingers & thumb registered as close-up detail so hand base stays attached on Low.
     for (let f = 0; f < 4; f++) {
       const finger = part(g.finger, skinMat, -0.021 + f * 0.014, -0.046, 0.014);
       finger.rotation.x = 0.4;
       hand.add(finger);
+      detail.push(finger);
     }
     const thumb = part(g.finger, skinMat, 0.03, -0.014, 0.004);
     thumb.rotation.z = -0.85;
     hand.add(thumb);
+    detail.push(thumb);
     return { shoulder, elbow, hand, upper, fore };
   };
   const armL = arm(-1);
   const armR = arm(1);
 
-  // Legs: hip -> knee -> foot.
+  // Legs: hip -> thigh -> knee joint -> shin -> foot (zero gaps!).
+  const hipX = thin ? 0.11 : heavy ? 0.17 : 0.13;
   const leg = (side) => {
     const hip = new THREE.Group();
-    hip.position.set(side * 0.14, 0.02, 0);
+    hip.position.set(side * hipX, 0.02, 0);
     hips.add(hip);
-    const thigh = part(g.thigh, pantsMat, 0, -0.23, 0, { castShadow: true });
+    const thigh = part(g.thigh, pantsMat, 0, -0.21, 0, { castShadow: true });
     hip.add(thigh);
 
     const knee = new THREE.Group();
-    knee.position.set(0, -0.45, 0);
+    knee.position.set(0, -0.42, 0);
     hip.add(knee);
-    const shin = part(g.shin, pantsMat, 0, -0.22, 0);
+    knee.add(part(g.kneeJoint, pantsMat, 0, 0, 0));
+    const shin = part(g.shin, pantsMat, 0, -0.21, 0);
     knee.add(shin);
-    const foot = part(g.foot, skinMat, 0, -0.45, 0);
+    const foot = part(g.foot, skinMat, 0, -0.42, 0);
     knee.add(foot);
     return { hip, knee, foot, thigh, shin };
   };
@@ -559,7 +567,7 @@ export function buildZombieModel(typeKey, def) {
       facialDetail: [brow, nose, jaw, socketL, socketR, tongue],
     },
     hitMeshes: [head, neckMesh, chest, belly, pelvis, ...limbHits, ...extraHits],
-    detail: [brow, nose, jaw, socketL, socketR, ...detail, armL.hand, armR.hand],
+    detail,
   };
 }
 
@@ -572,62 +580,140 @@ function propMat(key, make) {
   return propCache.get(key);
 }
 
+/** Shared cached procedural PBR-style textures for crisp vehicles, props, and weapons. */
+function brushedMetalTex(baseHex = '#6c757e') {
+  return cached(`bmetal_${baseHex}`, () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 2) {
+      const a = 0.04 + Math.random() * 0.08;
+      ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 1.1})`;
+      ctx.fillRect(0, y, s, 1);
+    }
+    for (let i = 0; i < 45; i++) {
+      ctx.strokeStyle = `rgba(220,230,240,${0.05 + Math.random() * 0.08})`;
+      ctx.lineWidth = 0.8;
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (Math.random() - 0.5) * 32, y + (Math.random() - 0.5) * 6);
+      ctx.stroke();
+    }
+  }));
+}
+
+function knurledPolymerTex(baseHex = '#2a302e') {
+  return cached(`kpoly_${baseHex}`, () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 6) {
+      for (let x = 0; x < s; x += 6) {
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(x, y, 3, 3);
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(x + 3, y + 3, 2, 2);
+      }
+    }
+  }));
+}
+
+function weatheredPaintTex(hex) {
+  return cached(`wpaint_${hex}`, () => canvasTexture(128, (ctx, s) => {
+    const c = new THREE.Color(hex);
+    const r = (c.r * 255) | 0;
+    const g = (c.g * 255) | 0;
+    const b = (c.b * 255) | 0;
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(0, 0, s, s);
+    // Subtle satin automotive clearcoat gradient + light road dust near bottom
+    const grad = ctx.createLinearGradient(0, 0, 0, s);
+    grad.addColorStop(0, 'rgba(255,255,255,0.08)');
+    grad.addColorStop(0.55, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(22,20,18,0.28)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = Math.random() > 0.5
+        ? 'rgba(255,255,255,0.04)'
+        : 'rgba(18,16,14,0.06)';
+      ctx.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 4, 1 + Math.random() * 2);
+    }
+  }));
+}
+
+const propGeoCache = new Map();
+function propGeo(key, make) {
+  if (!propGeoCache.has(key)) propGeoCache.set(key, make());
+  return propGeoCache.get(key);
+}
+
 /**
- * Street wreck: sedan, van or pickup, long axis on X. Three silhouettes keep
- * the roads from reading as the same car cloned twelve times, and the trim
- * (chrome, rust, plates, mirrors) is what makes them look abandoned rather
- * than freshly modelled.
+ * Street wreck: sedan, van or pickup, long axis on X.
+ * Uses cached textured materials & shared wheel/trim geometries for potato-PC performance
+ * with realistic multi-part proportions (sloped windshields, A/B/C pillars, bumpers, grilles).
  */
-export function buildCar(rng, colors = [0x4a2b2b, 0x2c3a44, 0x3b3b30, 0x40323f, 0x51402f, 0x2b3a35]) {
+export function buildCar(rng, colors = [0x6e3a38, 0x3b5060, 0x525244, 0x584458, 0x6c543c, 0x3c524c]) {
   const color = colors[Math.floor(rng() * colors.length)];
   const g = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.35 });
-  const paintDark = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(color).multiplyScalar(0.52), roughness: 0.85, metalness: 0.2,
-  });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x0a1218, roughness: 0.14, metalness: 0.7 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x0e0e10, roughness: 0.95 });
-  const chrome = new THREE.MeshStandardMaterial({ color: 0x98a2a8, roughness: 0.34, metalness: 0.85 });
-  const rust = new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 1, metalness: 0.05 });
+  const paint = propMat(`carPaint_${color}`, () => new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: weatheredPaintTex(color), roughness: 0.56, metalness: 0.38,
+  }));
+  const paintDark = propMat(`carDark_${color}`, () => new THREE.MeshStandardMaterial({
+    color: new THREE.Color(color).multiplyScalar(0.55), roughness: 0.82, metalness: 0.25,
+  }));
+  const glass = propMat('carGlass', () => new THREE.MeshStandardMaterial({
+    color: 0x1a2a38, roughness: 0.14, metalness: 0.78,
+  }));
+  const rubber = propMat('carRubber', () => new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.94 }));
+  const chrome = propMat('carChrome', () => new THREE.MeshStandardMaterial({ color: 0xb2bec6, roughness: 0.3, metalness: 0.86 }));
+  const bumperMat = propMat('carBumper', () => new THREE.MeshStandardMaterial({ color: 0x262a2e, roughness: 0.72, metalness: 0.4 }));
+  const grilleMat = propMat('carGrille', () => new THREE.MeshStandardMaterial({ color: 0x121518, roughness: 0.85, metalness: 0.35 }));
   const headlightMat = propMat('headlight', () => new THREE.MeshStandardMaterial({
-    color: 0xfff3d0, emissive: 0xffd9a0, emissiveIntensity: 0.6, roughness: 0.3,
+    color: 0xfff3d0, emissive: 0xffd9a0, emissiveIntensity: 0.75, roughness: 0.25,
   }));
   const taillightMat = propMat('taillight', () => new THREE.MeshStandardMaterial({
-    color: 0x5a0d0d, emissive: 0x8a1010, emissiveIntensity: 0.45, roughness: 0.4,
+    color: 0x7c1414, emissive: 0xc21e1e, emissiveIntensity: 0.65, roughness: 0.35,
   }));
 
-  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.26, 16);
-  const hubGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.27, 12);
+  const wheelGeo = propGeo('carWheel', () => new THREE.CylinderGeometry(0.41, 0.41, 0.26, 12));
+  const hubGeo = propGeo('carHub', () => new THREE.CylinderGeometry(0.2, 0.2, 0.28, 8));
+  const wheelArchGeo = propGeo('carArch', () => new THREE.BoxGeometry(0.96, 0.16, 0.12));
+  const unitBox = propGeo('unitBox', () => new THREE.BoxGeometry(1, 1, 1));
+  const boxM = (w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0, cast = false) => {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+    if (cast) m.castShadow = true;
+    return m;
+  };
+
   const wheel = (wx, wz) => {
     const tyre = new THREE.Mesh(wheelGeo, rubber);
     tyre.rotation.x = Math.PI / 2;
-    tyre.position.set(wx, 0.42, wz);
+    tyre.position.set(wx, 0.41, wz);
     tyre.castShadow = true;
     g.add(tyre);
     const hub = new THREE.Mesh(hubGeo, chrome);
     hub.rotation.x = Math.PI / 2;
-    hub.position.set(wx, 0.42, wz);
+    hub.position.set(wx, 0.41, wz);
     g.add(hub);
+    const arch = new THREE.Mesh(wheelArchGeo, bumperMat);
+    arch.position.set(wx, 0.85, wz > 0 ? wz + 0.04 : wz - 0.04);
+    g.add(arch);
   };
 
-  const lights = (frontX, backX, y, spread = 0.64) => {
+  const lightsAndBumpers = (frontX, backX, y, width = 1.88, spread = 0.64) => {
+    g.add(boxM(0.18, 0.22, width + 0.06, bumperMat, frontX + 0.04, 0.48, 0));
+    g.add(boxM(0.18, 0.22, width + 0.06, bumperMat, backX - 0.04, 0.5, 0));
+    g.add(boxM(0.06, 0.26, 0.86, grilleMat, frontX + 0.02, y - 0.04, 0));
     for (const wz of [-spread, spread]) {
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, 0.3), headlightMat);
-      head.position.set(frontX, y, wz);
-      g.add(head);
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.26), taillightMat);
-      tail.position.set(backX, y + 0.03, wz);
-      g.add(tail);
+      g.add(boxM(0.08, 0.16, 0.34, headlightMat, frontX + 0.02, y, wz));
+      g.add(boxM(0.08, 0.14, 0.32, taillightMat, backX - 0.02, y + 0.04, wz));
     }
-  };
-
-  // Rust blooms sit low on the doors, where water actually collects.
-  const rustPatches = (len, y, side) => {
-    for (let i = 0; i < 3; i++) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.18 + rng() * 0.4, 0.08 + rng() * 0.16, 0.015), rust);
-      p.position.set((rng() - 0.5) * len, y - 0.1 + rng() * 0.18, side);
-      g.add(p);
-    }
+    g.add(boxM(0.03, 0.13, 0.34, chrome, frontX + 0.13, 0.48, 0));
+    g.add(boxM(0.03, 0.13, 0.34, chrome, backX - 0.13, 0.5, 0));
   };
 
   const roll = rng();
@@ -635,162 +721,129 @@ export function buildCar(rng, colors = [0x4a2b2b, 0x2c3a44, 0x3b3b30, 0x40323f, 
   const pickup = roll > 0.5 && roll <= 0.74;
 
   if (van) {
-    // Box van: tall slab sides, a raked windscreen and a roof rack.
-    const body = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.55, 2.0), paint);
-    body.position.y = 1.06;
-    body.castShadow = true;
-    g.add(body);
-    const roofRail = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.09, 0.09), paintDark);
-    roofRail.position.set(-0.5, 2.2, 0.85);
-    g.add(roofRail);
-    const roofRail2 = roofRail.clone();
-    roofRail2.position.z = -0.85;
-    g.add(roofRail2);
-    const windscreen = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 1.78), glass);
-    windscreen.position.set(2.14, 1.62, 0);
-    windscreen.rotation.z = -0.22;
-    g.add(windscreen);
-    for (const wz of [-0.94, 0.94]) {
-      const window = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 0.03), glass);
-      window.position.set(0.55, 1.58, wz);
-      g.add(window);
-      const doorLine = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.1, 0.02), paintDark);
-      doorLine.position.set(0.4, 0.95, wz);
-      g.add(doorLine);
-      rustPatches(3.4, 0.75, wz * 1.01);
-    }
-    const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.5, 1.9), paintDark);
-    rearDoor.position.set(-2.26, 1.06, 0);
-    g.add(rearDoor);
-    const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 2.02), chrome);
-    bumper.position.set(-2.32, 0.55, 0);
-    g.add(bumper);
-    wheel(1.55, 0.94); wheel(-1.5, 0.94); wheel(1.55, -0.94); wheel(-1.5, -0.94);
-    lights(2.26, -2.3, 0.92, 0.7);
-  } else if (pickup) {
-    // Pickup: separate cab and open bed, with a tailgate and bed rails.
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.34, 1.9), paintDark);
-    chassis.position.y = 0.62;
-    chassis.castShadow = true;
-    g.add(chassis);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.92, 1.86), paint);
-    cab.position.set(0.55, 1.16, 0);
-    cab.castShadow = true;
-    g.add(cab);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.5, 1.68), glass);
-    cabin.position.set(0.5, 1.62, 0);
-    g.add(cabin);
-    const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 1.76), paintDark);
-    bedFloor.position.set(-1.35, 0.84, 0);
-    g.add(bedFloor);
-    for (const wz of [-0.88, 0.88]) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.42, 0.08), paint);
-      wall.position.set(-1.35, 1.06, wz);
-      g.add(wall);
-      rustPatches(2.2, 1.0, wz * 1.06);
-    }
-    const tailgate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 1.78), paint);
-    tailgate.position.set(-2.4, 1.06, 0);
-    g.add(tailgate);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.34), chrome);
-    plate.position.set(-2.46, 0.92, 0);
-    g.add(plate);
-    wheel(1.55, 0.92); wheel(-1.45, 0.92); wheel(1.55, -0.92); wheel(-1.45, -0.92);
-    lights(2.28, -2.44, 0.9);
-  } else {
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(4.25, 0.6, 1.86), paint);
-    lower.position.y = 0.62;
-    lower.castShadow = true;
-    g.add(lower);
-
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 1.8), paint);
-    hood.position.set(1.45, 0.99, 0);
-    g.add(hood);
-
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.2, 1.8), paint);
-    boot.position.set(-1.65, 0.98, 0);
-    g.add(boot);
-
-    // Tapered cabin: a scaled capsule reads far better than a box.
-    const cabin = new THREE.Mesh(new THREE.CapsuleGeometry(0.86, 1.05, 4, 12), glass);
-    cabin.scale.set(1, 0.62, 0.98);
-    cabin.position.set(-0.15, 1.24, 0);
-    cabin.castShadow = true;
-    g.add(cabin);
-
-    // Door seams, mirrors, plate and a rusted sill.
-    for (const wz of [-0.93, 0.93]) {
-      for (const dx of [0.2, -0.6]) {
-        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.44, 0.018), paintDark);
-        seam.position.set(dx, 0.68, wz);
-        g.add(seam);
-      }
-      const sill = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.08, 0.06), paintDark);
-      sill.position.set(-0.2, 0.36, wz);
-      g.add(sill);
-      rustPatches(3.2, 0.6, wz * 1.02);
-    }
+    // Cargo van: tall body, sloped front cab hood, framed windshield, roof rack
+    g.add(boxM(4.5, 1.48, 1.98, paint, -0.05, 1.18, 0, 0, 0, 0, true));
+    g.add(boxM(0.9, 0.68, 1.94, paint, 2.05, 0.82, 0, 0, 0, 0, true));
+    g.add(boxM(0.1, 0.68, 1.76, glass, 2.15, 1.54, 0, 0, 0, -0.34));
+    g.add(boxM(3.0, 0.08, 0.08, paintDark, -0.5, 1.98, 0.82));
+    g.add(boxM(3.0, 0.08, 0.08, paintDark, -0.5, 1.98, -0.82));
     for (const wz of [-1.0, 1.0]) {
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.2), paintDark);
-      mirror.position.set(0.72, 1.18, wz);
-      g.add(mirror);
+      g.add(boxM(1.3, 0.52, 0.03, glass, 1.25, 1.52, wz));
+      g.add(boxM(0.08, 1.38, 0.03, paintDark, 0.52, 1.18, wz));
+      g.add(boxM(0.14, 0.12, 0.22, bumperMat, 1.85, 1.22, wz * 1.08));
     }
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.34), chrome);
-    plate.position.set(2.14, 0.63, 0);
-    g.add(plate);
-
-    wheel(1.4, 0.92); wheel(-1.4, 0.92); wheel(1.4, -0.92); wheel(-1.4, -0.92);
-    lights(2.12, -2.16, 0.86, 0.66);
+    g.add(boxM(0.04, 1.36, 1.84, paintDark, -2.31, 1.18, 0));
+    wheel(1.52, 0.94); wheel(-1.48, 0.94); wheel(1.52, -0.94); wheel(-1.48, -0.94);
+    lightsAndBumpers(2.48, -2.32, 0.86, 1.98, 0.68);
+  } else if (pickup) {
+    // Pickup: grounded chassis, cab with A/B pillars, flat roof, open cargo bed
+    g.add(boxM(4.6, 0.34, 1.92, bumperMat, -0.05, 0.58, 0, 0, 0, 0, true));
+    g.add(boxM(1.9, 0.54, 1.88, paint, 1.3, 0.88, 0, 0, 0, 0, true));
+    g.add(boxM(1.52, 0.56, 1.72, glass, 0.45, 1.4, 0));
+    g.add(boxM(1.32, 0.1, 1.78, paint, 0.38, 1.72, 0, 0, 0, 0, true));
+    // A/B pillars framing cab windows
+    for (const wz of [-0.84, 0.84]) {
+      g.add(boxM(0.1, 0.62, 0.08, paintDark, 1.14, 1.4, wz, 0, 0, 0.36));
+      g.add(boxM(0.1, 0.62, 0.08, paintDark, -0.26, 1.4, wz));
+      g.add(boxM(0.14, 0.1, 0.2, bumperMat, 0.98, 1.18, wz * 1.18));
+      g.add(boxM(2.15, 0.46, 0.1, paint, -1.28, 0.98, wz));
+    }
+    g.add(boxM(2.1, 0.12, 1.78, paintDark, -1.28, 0.78, 0));
+    g.add(boxM(0.1, 0.46, 1.82, paint, -2.32, 0.98, 0));
+    wheel(1.52, 0.93); wheel(-1.42, 0.93); wheel(1.52, -0.93); wheel(-1.42, -0.93);
+    lightsAndBumpers(2.24, -2.36, 0.88, 1.9, 0.66);
+  } else {
+    // Realistic multi-part sedan: sloped hood & windshield, flat roof, A/B/C pillars, rear glass
+    g.add(boxM(4.36, 0.56, 1.86, paint, 0, 0.68, 0, 0, 0, 0, true));
+    g.add(boxM(1.36, 0.14, 1.78, paint, 1.42, 0.99, 0, 0, 0, -0.08)); // sloped hood
+    g.add(boxM(1.06, 0.12, 1.76, paint, -1.6, 0.98, 0, 0, 0, 0.05));  // trunk deck
+    // Glass greenhouse core
+    g.add(boxM(1.88, 0.48, 1.56, glass, -0.14, 1.24, 0));
+    // Solid flat roof cap
+    g.add(boxM(1.48, 0.1, 1.62, paint, -0.18, 1.52, 0, 0, 0, 0, true));
+    // Sloped front windshield & rear glass panes
+    g.add(boxM(0.08, 0.62, 1.58, glass, 0.8, 1.24, 0, 0, 0, 0.66));
+    g.add(boxM(0.08, 0.58, 1.56, glass, -1.1, 1.24, 0, 0, 0, -0.72));
+    // A / B / C pillars + door seams + side mirrors
+    for (const wz of [-0.82, 0.82]) {
+      g.add(boxM(0.09, 0.64, 0.09, paintDark, 0.78, 1.24, wz, 0, 0, 0.66));
+      g.add(boxM(0.09, 0.52, 0.08, paintDark, -0.14, 1.26, wz));
+      g.add(boxM(0.11, 0.62, 0.09, paintDark, -1.06, 1.24, wz, 0, 0, -0.72));
+      g.add(boxM(0.16, 0.1, 0.22, bumperMat, 0.76, 1.06, wz * 1.22));
+      g.add(boxM(2.6, 0.07, 0.06, bumperMat, -0.1, 0.4, wz > 0 ? 0.94 : -0.94));
+    }
+    wheel(1.42, 0.92); wheel(-1.42, 0.92); wheel(1.42, -0.92); wheel(-1.42, -0.92);
+    lightsAndBumpers(2.16, -2.16, 0.82, 1.86, 0.64);
   }
 
   return g;
 }
 
-/** Heavy military APC / troop transport wreck. */
+/** Heavy military APC / troop transport wreck (shared cached materials). */
 export function buildApc(rng) {
   const g = new THREE.Group();
-  const armor = new THREE.MeshStandardMaterial({ color: 0x2e382c, roughness: 0.88, metalness: 0.25 });
-  const darkArmor = new THREE.MeshStandardMaterial({ color: 0x1f261e, roughness: 0.95 });
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x151617, roughness: 0.95 });
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0x252a26, roughness: 0.7, metalness: 0.4 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x050c10, roughness: 0.2, metalness: 0.8 });
-  const hazard = new THREE.MeshStandardMaterial({ color: 0xff8811, emissive: 0x994400, emissiveIntensity: 0.8, roughness: 0.4 });
+  const armor = propMat('apcArmor', () => new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: weatheredPaintTex(0x3f4e3c), roughness: 0.78, metalness: 0.35,
+  }));
+  const darkArmor = propMat('apcDark', () => new THREE.MeshStandardMaterial({ color: 0x262e24, roughness: 0.88, metalness: 0.3 }));
+  const wheelMat = propMat('carRubber', () => new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.94 }));
+  const rimMat = propMat('apcRim', () => new THREE.MeshStandardMaterial({ color: 0x3b443c, roughness: 0.6, metalness: 0.5 }));
+  const glass = propMat('carGlass', () => new THREE.MeshStandardMaterial({ color: 0x1a2a38, roughness: 0.14, metalness: 0.78 }));
+  const hazard = propMat('apcHazard', () => new THREE.MeshStandardMaterial({
+    color: 0xff9d2e, emissive: 0xcc5800, emissiveIntensity: 1.2, roughness: 0.35, toneMapped: false,
+  }));
+  const headMat = propMat('headlight', () => new THREE.MeshStandardMaterial({
+    color: 0xfff3d0, emissive: 0xffd9a0, emissiveIntensity: 0.75, roughness: 0.25,
+  }));
 
-  // Main hull: lower chassis + sloped upper hull
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.4, 2.6), armor);
-  hull.position.y = 1.3;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.38, 2.6), armor);
+  hull.position.y = 1.28;
   hull.castShadow = true;
+  hull.receiveShadow = true;
   g.add(hull);
 
-  // Sloped glacis plate at the front
-  const glacis = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.1, 2.58), armor);
-  glacis.position.set(2.6, 1.5, 0);
+  // Side armor skirts
+  for (const s of [-1.34, 1.34]) {
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.48, 0.14), darkArmor);
+    skirt.position.set(0, 1.05, s);
+    g.add(skirt);
+  }
+
+  // Sloped front glacis plate & headlights
+  const glacis = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.15, 2.58), armor);
+  glacis.position.set(2.65, 1.46, 0);
   glacis.rotation.z = -0.52;
   glacis.castShadow = true;
   g.add(glacis);
+  for (const hz of [-0.88, 0.88]) {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.3), headMat);
+    h.position.set(3.26, 1.22, hz);
+    g.add(h);
+  }
 
-  // Armored viewing slits
-  const slit = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.9), glass);
-  slit.position.set(2.4, 1.7, 0);
+  // Armored viewport slits
+  const slit = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 1.05), glass);
+  slit.position.set(2.44, 1.72, 0);
   g.add(slit);
 
-  // Commander's cupola / low turret
-  const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.95, 0.6, 10), armor);
-  turret.position.set(-0.2, 2.3, 0);
+  // Commander's turret, hatch & autocannon barrel
+  const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.98, 0.62, 10), armor);
+  turret.position.set(-0.2, 2.28, 0);
   turret.castShadow = true;
   g.add(turret);
-
-  // Autocannon barrel
-  const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.2, 8), darkArmor);
+  const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 2.4, 8), darkArmor);
   gun.rotation.z = Math.PI / 2;
-  gun.position.set(1.4, 2.35, 0);
+  gun.position.set(1.5, 2.35, 0);
   gun.castShadow = true;
   g.add(gun);
+  const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.025, 2.0, 5), darkArmor);
+  whip.position.set(-1.6, 2.9, -0.7);
+  g.add(whip);
 
-  // 8 Heavy combat wheels (4 per side)
-  const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.36, 16);
-  const hubGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.38, 10);
-  for (const side of [-1.45, 1.45]) {
+  // 8 grounded combat wheels (exact contact at y = 0)
+  const wheelGeo = propGeo('apcWheel', () => new THREE.CylinderGeometry(0.55, 0.55, 0.38, 12));
+  const hubGeo = propGeo('apcHub', () => new THREE.CylinderGeometry(0.24, 0.24, 0.4, 8));
+  for (const side of [-1.42, 1.42]) {
     for (let i = 0; i < 4; i++) {
       const wx = -2.1 + i * 1.4;
       const tyre = new THREE.Mesh(wheelGeo, wheelMat);
@@ -805,46 +858,59 @@ export function buildApc(rng) {
     }
   }
 
-  // Emergency hazard light on roof
-  const strobelight = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.25, 8), hazard);
-  strobelight.position.set(-1.4, 2.15, 0.7);
+  // Emergency roof strobe
+  const strobelight = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.26, 8), hazard);
+  strobelight.position.set(-1.4, 2.1, 0.7);
   g.add(strobelight);
 
   return g;
 }
 
-/** Street lamp: pole, arm, lit head, halo and a faked light shaft. */
+/** Street lamp: grounded steel flange, tapered pole, cobrahead arm, hooded fixture & light cone. */
 export function buildLamp(sideSign = 1) {
   const g = new THREE.Group();
   const metal = propMat('lampMetal', () => new THREE.MeshStandardMaterial({
-    color: 0x232a2e, roughness: 0.72, metalness: 0.55,
+    color: 0x354048, roughness: 0.65, metalness: 0.6,
   }));
+  const baseGeo = propGeo('lampBase', () => new THREE.CylinderGeometry(0.22, 0.28, 0.38, 8));
+  const poleGeo = propGeo('lampPole', () => new THREE.CylinderGeometry(0.085, 0.125, 6.2, 8));
+  const armGeo = propGeo('lampArm', () => new THREE.BoxGeometry(1.5, 0.11, 0.11));
+  const hoodGeo = propGeo('lampHood', () => new THREE.BoxGeometry(0.56, 0.16, 0.34));
+  const bulbGeo = propGeo('lampBulb', () => new THREE.BoxGeometry(0.42, 0.06, 0.22));
 
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 6.4, 10), metal);
+  const base = new THREE.Mesh(baseGeo, metal);
+  base.position.y = 0.19;
+  g.add(base);
+
+  const pole = new THREE.Mesh(poleGeo, metal);
   pole.position.y = 3.2;
   pole.castShadow = true;
   g.add(pole);
 
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.1), metal);
-  arm.position.set(sideSign * 0.65, 6.3, 0);
+  const arm = new THREE.Mesh(armGeo, metal);
+  arm.position.set(sideSign * 0.68, 6.26, 0);
   g.add(arm);
 
-  const headMat = propMat('lampHead', () => new THREE.MeshStandardMaterial({
-    color: 0xfff0cf, emissive: 0xffc98a, emissiveIntensity: 3.4, roughness: 0.4, toneMapped: false,
-  }));
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), headMat);
-  head.position.set(sideSign * 1.3, 6.15, 0);
-  g.add(head);
+  const hood = new THREE.Mesh(hoodGeo, metal);
+  hood.position.set(sideSign * 1.32, 6.2, 0);
+  g.add(hood);
 
-  const halo = glowSprite(0xffc07a, 2.6, 0.7);
-  halo.position.copy(head.position);
+  const headMat = propMat('lampHead', () => new THREE.MeshStandardMaterial({
+    color: 0xfff4d6, emissive: 0xffd092, emissiveIntensity: 3.4, roughness: 0.35, toneMapped: false,
+  }));
+  const bulb = new THREE.Mesh(bulbGeo, headMat);
+  bulb.position.set(sideSign * 1.32, 6.1, 0);
+  g.add(bulb);
+
+  const halo = glowSprite(0xffcb88, 2.8, 0.72);
+  halo.position.copy(bulb.position);
   g.add(halo);
 
-  const shaft = lightCone(0xffb066, 2.9, 6.2, 0.13);
-  shaft.position.copy(head.position);
+  const shaft = lightCone(0xffbe76, 3.3, 6.1, 0.16);
+  shaft.position.copy(bulb.position);
   g.add(shaft);
 
-  g.userData.bulb = head.position.clone();
+  g.userData.bulb = bulb.position.clone();
   return g;
 }
 
@@ -1310,24 +1376,25 @@ export function buildAirdropCrate() {
 }
 
 
-/** Skip / dumpster with a lid that is always half open. */
+/** Skip / dumpster with a lid that is always half open (shared cached materials). */
 export function buildDumpster(rng) {
   const g = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color: 0x2c3a33, roughness: 0.85, metalness: 0.35 });
-  const box = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.35, 1.35), body);
-  box.position.y = 0.7;
+  const body = propMat('dumpBody', () => new THREE.MeshStandardMaterial({ color: 0x3b4e44, roughness: 0.82, metalness: 0.35 }));
+  const wheelMat = propMat('carRubber', () => new THREE.MeshStandardMaterial({ color: 0x181a1d, roughness: 0.94 }));
+  const box = new THREE.Mesh(propGeo('dumpBox', () => new THREE.BoxGeometry(2.3, 1.35, 1.35)), body);
+  box.position.y = 0.74;
   box.castShadow = true;
   box.receiveShadow = true;
   g.add(box);
 
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.08, 1.4), body);
-  lid.position.set(0, 1.4, -0.2);
+  const lid = new THREE.Mesh(propGeo('dumpLid', () => new THREE.BoxGeometry(2.34, 0.08, 1.4)), body);
+  lid.position.set(0, 1.44, -0.2);
   lid.rotation.x = -0.45 - rng() * 0.3;
   g.add(lid);
 
+  const wGeo = propGeo('dumpWheel', () => new THREE.CylinderGeometry(0.14, 0.14, 0.1, 8));
   for (const wz of [-0.55, 0.55]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 8),
-      new THREE.MeshStandardMaterial({ color: 0x111314, roughness: 0.9 }));
+    const wheel = new THREE.Mesh(wGeo, wheelMat);
     wheel.rotation.z = Math.PI / 2;
     wheel.position.set(0.9, 0.14, wz);
     g.add(wheel);
@@ -1335,31 +1402,33 @@ export function buildDumpster(rng) {
   return g;
 }
 
-/** Police barricade. */
+/** Police barricade (shared cached materials). */
 export function buildBarrier(rng) {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x8a7448, roughness: 0.95 });
-  const stripe = new THREE.MeshStandardMaterial({ color: 0xd8d2c2, roughness: 0.9 });
+  const wood = propMat('barrierWood', () => new THREE.MeshStandardMaterial({ color: 0x9c8252, roughness: 0.92 }));
+  const stripe = propMat('barrierStripe', () => new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.88 }));
 
-  const plank = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.34, 0.07), wood);
+  const plank = new THREE.Mesh(propGeo('barPlank', () => new THREE.BoxGeometry(2.4, 0.34, 0.07)), wood);
   plank.position.y = 0.95;
   plank.castShadow = true;
   g.add(plank);
 
+  const markGeo = propGeo('barMark', () => new THREE.BoxGeometry(0.34, 0.34, 0.08));
   for (const sx of [-0.7, 0.7]) {
-    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.08), stripe);
+    const mark = new THREE.Mesh(markGeo, stripe);
     mark.position.set(sx, 0.95, 0.01);
     mark.rotation.z = 0.6;
     g.add(mark);
   }
 
+  const legGeo = propGeo('barLeg', () => new THREE.BoxGeometry(0.08, 1.2, 0.07));
   for (const sx of [-1, 1]) {
-    const legA = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, 0.07), wood);
+    const legA = new THREE.Mesh(legGeo, wood);
     legA.position.set(sx, 0.6, 0.24);
     legA.rotation.x = 0.28;
     g.add(legA);
-    const legB = legA.clone();
-    legB.position.z = -0.24;
+    const legB = new THREE.Mesh(legGeo, wood);
+    legB.position.set(sx, 0.6, -0.24);
     legB.rotation.x = -0.28;
     g.add(legB);
   }
@@ -1394,11 +1463,14 @@ export function buildTree(rng) {
 // ---------------------------------------------------------------- weapons
 
 const gunMats = {
-  steel: new THREE.MeshStandardMaterial({ color: 0x4c5359, roughness: 0.4, metalness: 0.62 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x24292d, roughness: 0.62, metalness: 0.42 }),
-  polymer: new THREE.MeshStandardMaterial({ color: 0x1d2320, roughness: 0.88, metalness: 0.05 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0x2b2c26, roughness: 0.95, metalness: 0.02 }),
-  glow: new THREE.MeshStandardMaterial({ color: 0xb6ff74, emissive: 0x86f02a, emissiveIntensity: 1.4, roughness: 0.4, toneMapped: false }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xffffff, map: brushedMetalTex('#737e88'), roughness: 0.34, metalness: 0.72 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0xffffff, map: brushedMetalTex('#394048'), roughness: 0.54, metalness: 0.5 }),
+  polymer: new THREE.MeshStandardMaterial({ color: 0xffffff, map: knurledPolymerTex('#28302c'), roughness: 0.84, metalness: 0.08 }),
+  glove: new THREE.MeshStandardMaterial({ color: 0xffffff, map: knurledPolymerTex('#3c3e36'), roughness: 0.92, metalness: 0.04 }),
+  bore: new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 1 }),
+  reticle: new THREE.MeshStandardMaterial({ color: 0xff5533, emissive: 0xff2a12, emissiveIntensity: 2.2, toneMapped: false }),
+  scopeLens: new THREE.MeshStandardMaterial({ color: 0x1b3a4a, emissive: 0x3fa0c8, emissiveIntensity: 0.95, roughness: 0.1, metalness: 0.45 }),
+  glow: new THREE.MeshStandardMaterial({ color: 0xb6ff74, emissive: 0x86f02a, emissiveIntensity: 1.5, roughness: 0.35, toneMapped: false }),
 };
 
 function bx(w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
@@ -1463,7 +1535,7 @@ function buildPistol() {
 
   // Muzzle, bore and front sight.
   g.add(cyl(0.0105, 0.0105, 0.014, M.dark, 0, 0.012, -0.174, Math.PI / 2));
-  g.add(cyl(0.0075, 0.0075, 0.006, new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 1 }), 0, 0.012, -0.178, Math.PI / 2));
+  g.add(cyl(0.0075, 0.0075, 0.006, M.bore, 0, 0.012, -0.178, Math.PI / 2));
   g.add(bx(0.007, 0.011, 0.007, M.dark, 0, 0.043, -0.155));
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 8, 6), M.glow);
   dot.position.set(0, 0.048, -0.155);
@@ -1507,12 +1579,12 @@ function buildSmg() {
   for (let i = 0; i < 5; i++) {
     g.add(bx(0.042, 0.008, 0.016, M.dark, 0, 0.012, -0.24 - i * 0.026));
   }
-  g.add(cyl(0.008, 0.008, 0.02, new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 1 }), 0, 0.012, -0.36, Math.PI / 2));
+  g.add(cyl(0.008, 0.008, 0.02, M.bore, 0, 0.012, -0.36, Math.PI / 2));
 
   // Red-dot optic.
   g.add(bx(0.03, 0.03, 0.07, M.dark, 0, 0.078, -0.1));
   g.add(bx(0.026, 0.026, 0.006, M.steel, 0, 0.08, -0.135));
-  const reticle = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff5533, emissive: 0xff2a12, emissiveIntensity: 2.2, toneMapped: false }));
+  const reticle = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 6), M.reticle);
   reticle.position.set(0, 0.08, -0.128);
   g.add(reticle);
 
@@ -1579,7 +1651,7 @@ function buildRifle() {
     g.add(cyl(0.0275, 0.0275, 0.008, M.dark, 0, 0.012, -0.29 - i * 0.036, Math.PI / 2, 0, 0, 12));
   }
   g.add(cyl(0.021, 0.019, 0.07, M.dark, 0, 0.012, -0.71, Math.PI / 2, 0, 0, 12));
-  g.add(cyl(0.008, 0.008, 0.012, new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 1 }), 0, 0.012, -0.748, Math.PI / 2));
+  g.add(cyl(0.008, 0.008, 0.012, M.bore, 0, 0.012, -0.748, Math.PI / 2));
 
   // Scope: tube, both bells, mounts, glowing glass.
   g.add(bx(0.022, 0.026, 0.05, M.dark, 0, 0.082, -0.16));
@@ -1587,9 +1659,7 @@ function buildRifle() {
   g.add(cyl(0.021, 0.021, 0.19, M.dark, 0, 0.104, -0.105, Math.PI / 2, 0, 0, 14));
   g.add(cyl(0.029, 0.023, 0.05, M.steel, 0, 0.104, -0.215, Math.PI / 2, 0, 0, 14));
   g.add(cyl(0.026, 0.023, 0.04, M.steel, 0, 0.104, 0.005, Math.PI / 2, 0, 0, 14));
-  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.025, 16), new THREE.MeshStandardMaterial({
-    color: 0x1b3a4a, emissive: 0x3fa0c8, emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.4,
-  }));
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.025, 16), M.scopeLens);
   lens.position.set(0, 0.104, -0.241);
   lens.rotation.y = Math.PI;
   g.add(lens);
@@ -1623,63 +1693,47 @@ function buildRifle() {
 }
 
 function buildLurker() {
-  const M = gunMats;
   const g = new THREE.Group();
+  const torsoMat = propMat('lurkerTorso', () => new THREE.MeshStandardMaterial({ color: 0x4f4742, roughness: 0.9, metalness: 0.04 }));
+  const headMat = propMat('lurkerHead', () => new THREE.MeshStandardMaterial({ color: 0x62564d, roughness: 0.86 }));
+  const eyeMat = propMat('lurkerEye', () => new THREE.MeshStandardMaterial({ color: 0xffb04d, emissive: 0xffb04d, emissiveIntensity: 4.5, toneMapped: false }));
+  const armMat = propMat('lurkerArm', () => new THREE.MeshStandardMaterial({ color: 0x5c5048, roughness: 0.88 }));
+  const legMat = propMat('lurkerLeg', () => new THREE.MeshStandardMaterial({ color: 0x302b27, roughness: 0.94 }));
+  const cloakMat = propMat('lurkerCloak', () => new THREE.MeshStandardMaterial({ color: 0x262320, roughness: 0.98, side: THREE.DoubleSide }));
+  const jawMat = propMat('lurkerJaw', () => new THREE.MeshStandardMaterial({ color: 0x3e3531, roughness: 0.9 }));
 
-  // Lurkers are built low and forward: a short, bent torso with long arms and a
-  // sunken head, so they read as something crawling through the dark rather than
-  // a re-skinned walker. The silhouette is the whole point.
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.13, 0.42, 5, 10),
-    new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 0.92, metalness: 0.02 }),
-  );
+  const torso = new THREE.Mesh(propGeo('lurkerTorsoG', () => new THREE.CapsuleGeometry(0.13, 0.42, 5, 10)), torsoMat);
   torso.position.y = 0.5;
   torso.rotation.x = 0.18;
   g.add(torso);
 
-  // Head: sunk into the shoulders.
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 12, 10),
-    new THREE.MeshStandardMaterial({ color: 0x4a4039, roughness: 0.88 }),
-  );
+  const head = new THREE.Mesh(propGeo('lurkerHeadG', () => new THREE.SphereGeometry(0.11, 10, 8)), headMat);
   head.position.set(0, 0.74, -0.04);
   head.scale.set(1, 0.82, 0.9);
   g.add(head);
 
-  // Burning eye, low and forward.
-  const eye = new THREE.Mesh(
-    new THREE.SphereGeometry(0.028, 8, 6),
-    new THREE.MeshStandardMaterial({ color: 0xffb04d, emissive: 0xffb04d, emissiveIntensity: 4.2, toneMapped: false }),
-  );
+  const eye = new THREE.Mesh(propGeo('lurkerEyeG', () => new THREE.SphereGeometry(0.028, 6, 5)), eyeMat);
   eye.position.set(0, 0.7, 0.06);
   g.add(eye);
 
-  // Long arms: the read that separates a lurker from a runner.
-  const armMat = new THREE.MeshStandardMaterial({ color: 0x4a4039, roughness: 0.9 });
+  const upperArmG = propGeo('lurkerUAG', () => new THREE.CapsuleGeometry(0.04, 0.26, 3, 7));
+  const foreArmG = propGeo('lurkerFAG', () => new THREE.CapsuleGeometry(0.032, 0.26, 3, 7));
+  const handG = propGeo('lurkerHandG', () => new THREE.CapsuleGeometry(0.028, 0.06, 3, 5));
   const arm = (side) => {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * 0.16, 0.56, 0);
     g.add(shoulder);
-    const upper = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.04, 0.26, 4, 8),
-      armMat,
-    );
+    const upper = new THREE.Mesh(upperArmG, armMat);
     upper.position.set(0, -0.16, 0);
     shoulder.add(upper);
     const elbow = new THREE.Group();
     elbow.position.set(0, -0.34, 0);
     shoulder.userData.elbow = elbow;
     shoulder.add(elbow);
-    const fore = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.032, 0.26, 4, 8),
-      armMat,
-    );
+    const fore = new THREE.Mesh(foreArmG, armMat);
     fore.position.set(0, -0.13, 0);
     elbow.add(fore);
-    const hand = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.028, 0.06, 4, 6),
-      armMat,
-    );
+    const hand = new THREE.Mesh(handG, armMat);
     hand.position.set(0, -0.3, 0.04);
     elbow.add(hand);
     shoulder.userData.elbow = elbow;
@@ -1690,32 +1744,24 @@ function buildLurker() {
   const armR = arm(1);
   g.add(armL, armR);
 
-  // Legs: short and bent, so the whole body sits lower.
-  const legMat = new THREE.MeshStandardMaterial({ color: 0x221f1c, roughness: 0.95 });
+  const thighG = propGeo('lurkerThG', () => new THREE.CapsuleGeometry(0.05, 0.18, 3, 7));
+  const shinG = propGeo('lurkerShG', () => new THREE.CapsuleGeometry(0.04, 0.18, 3, 7));
+  const footG = propGeo('lurkerFtG', () => new THREE.BoxGeometry(0.08, 0.05, 0.16));
   const leg = (side) => {
     const hip = new THREE.Group();
     hip.position.set(side * 0.11, 0.18, 0);
     g.add(hip);
-    const thigh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.05, 0.18, 4, 8),
-      legMat,
-    );
+    const thigh = new THREE.Mesh(thighG, legMat);
     thigh.position.set(0, -0.1, 0);
     hip.add(thigh);
     const knee = new THREE.Group();
     knee.position.set(0, -0.26, 0);
     hip.userData.knee = knee;
     hip.add(knee);
-    const shin = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.04, 0.18, 4, 8),
-      legMat,
-    );
+    const shin = new THREE.Mesh(shinG, legMat);
     shin.position.set(0, -0.1, 0);
     knee.add(shin);
-    const foot = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 0.05, 0.16),
-      legMat,
-    );
+    const foot = new THREE.Mesh(footG, legMat);
     foot.position.set(0, -0.26, 0.03);
     knee.add(foot);
     hip.userData.foot = foot;
@@ -1725,22 +1771,12 @@ function buildLurker() {
   const legR = leg(1);
   g.add(legL, legR);
 
-  // A ragged little cloak-like shell so the lurker reads as hunched even at a
-  // glance, and so it blends into the dark streets it comes out of.
-  const cloak = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.32, 0.5, 12, 1, true),
-    new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 1, side: THREE.DoubleSide }),
-  );
+  const cloak = new THREE.Mesh(propGeo('lurkerCloakG', () => new THREE.CylinderGeometry(0.18, 0.32, 0.5, 10, 1, true)), cloakMat);
   cloak.position.y = 0.4;
   cloak.rotation.x = 0.35;
   g.add(cloak);
 
-  // The animator drives these joints; without them the lurker's first update
-  // threw on a null rig and aborted the whole simulation frame.
-  const jaw = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, 0.035, 0.09),
-    new THREE.MeshStandardMaterial({ color: 0x2e2724, roughness: 0.9 })
-  );
+  const jaw = new THREE.Mesh(propGeo('lurkerJawG', () => new THREE.BoxGeometry(0.08, 0.035, 0.09)), jawMat);
   jaw.position.set(0, 0.67, 0.05);
   jaw.rotation.x = 0.2;
   g.add(jaw);
@@ -1830,7 +1866,7 @@ function buildLmg() {
   }
   g.add(cyl(0.017, 0.017, 0.14, M.steel, 0, 0.02, -0.55, Math.PI / 2, 0, 0, 14));
   g.add(cyl(0.026, 0.022, 0.06, M.dark, 0, 0.02, -0.62, Math.PI / 2, 0, 0, 12));
-  g.add(cyl(0.009, 0.009, 0.012, new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 1 }), 0, 0.02, -0.648, Math.PI / 2));
+  g.add(cyl(0.009, 0.009, 0.012, M.bore, 0, 0.02, -0.648, Math.PI / 2));
 
   // Ammo drum: a cylinder lying across the receiver.
   g.add(cyl(0.105, 0.105, 0.075, M.polymer, 0, -0.1, -0.05, 0, 0, Math.PI / 2, 18));

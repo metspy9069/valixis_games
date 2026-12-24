@@ -269,11 +269,11 @@ export class Zombie {
   // Facial, finger and cloth detail only reads inside ~24 m, and that is what
   // keeps a forty-body wave inside the frame budget: at forty bodies this is
   // the difference between roughly 350 and 1200 extra draw calls.
-  updateLod(dist, dt) {
+  updateLod(dist, dt, detailDist = 24) {
     this.lodTimer -= dt;
     if (this.lodTimer > 0) return;
     this.lodTimer = 0.35;
-    const on = dist < 24;
+    const on = detailDist > 0 && dist < detailDist;
     if (on === this.detailOn) return;
     this.detailOn = on;
     for (const mesh of this.detail) mesh.visible = on;
@@ -496,7 +496,7 @@ export class Zombie {
       const lurkerAction = stepLurkerAI(this, dt, ctx);
       if (lurkerAction && lurkerAction.handled) {
         if (dist > 0.2) this.faceTowards(playerPos, dt, 8);
-        this.updateLod(dist, dt);
+        this.updateLod(dist, dt, ctx.zombieDetailDist !== undefined ? ctx.zombieDetailDist : 24);
         this.animate(dt, (this.state === 'pounce_leap' ? 8 : (this.state === 'pounce_recover' ? 0 : 2)), dist);
         return;
       }
@@ -751,7 +751,7 @@ export class Zombie {
 
     if (dist > 0.2) this.faceTowards(playerPos, dt, this.state === 'attack' ? 5 : 8);
 
-    this.updateLod(dist, dt);
+    this.updateLod(dist, dt, ctx.zombieDetailDist !== undefined ? ctx.zombieDetailDist : 24);
     this.animate(dt, targetSpeed, dist);
   }
 

@@ -1,7 +1,6 @@
 (() => {
   if (window.ValixisShell) return;
 
-  const AD_CLIENT = 'ca-pub-6059224677913709';
   const KEY_SFX = 'valixis_sfx_enabled';
   const KEY_BGM = 'valixis_bgm_enabled';
 
@@ -202,8 +201,6 @@
     const st = document.createElement('style');
     st.id = 'valixis-shell-css';
     st.textContent = `
-      body.vx-has-fixed-ads { padding-bottom: 72px !important; }
-      body.vx-fullscreen.vx-has-fixed-ads { padding-bottom: 0 !important; }
       .vx-shell-controls { display: inline-flex; align-items: center; gap: 6px; pointer-events: auto; }
       .vx-icon-btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; min-width: 32px; padding: 0 9px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; font: 800 11px/1 ui-monospace, Consolas, monospace; touch-action: manipulation; transition: border-color .15s, background .15s; }
       .vx-icon-btn:hover { border-color: #38bdf8; background: rgba(56,189,248,0.16); color: #fff; }
@@ -227,70 +224,8 @@
       .vx-guide-card ol { padding-left: 18px; font-size: 13px; color: #cbd5e1; line-height: 1.55; display: grid; gap: 4px; margin-bottom: 10px; }
       .vx-guide-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: #94a3b8; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; }
       .vx-guide-meta b { color: #38bdf8; }
-
-      .vx-ad-fixed-bottom { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; height: 60px !important; max-height: 60px !important; min-height: 60px !important; overflow: hidden !important; z-index: 25; background: rgba(7, 11, 20, 0.94); border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 10px; backdrop-filter: blur(8px); }
-      .vx-ad-tag { font: 700 8px/1 ui-monospace, Consolas, monospace; letter-spacing: 2px; color: #64748b; margin-bottom: 2px; }
-      .vx-ad-fixed-side { display: none; }
-      @media (min-width: 1200px) {
-        .vx-ad-fixed-bottom { height: 66px !important; max-height: 66px !important; min-height: 66px !important; }
-        body.vx-has-fixed-ads:not(.vx-fullscreen) { padding-left: 196px !important; padding-right: 196px !important; }
-        .vx-ad-fixed-side { position: fixed !important; top: 50% !important; transform: translateY(-50%); width: 176px !important; height: 240px !important; max-height: 240px !important; overflow: hidden !important; z-index: 24; background: rgba(7, 11, 20, 0.9); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px; backdrop-filter: blur(8px); }
-        .vx-ad-fixed-side.left { left: 10px; }
-        .vx-ad-fixed-side.right { right: 10px; }
-        body.vx-fullscreen .vx-ad-fixed-side { display: none; }
-      }
     `;
     document.head.appendChild(st);
-  }
-
-  function createAdIns(styleText, fmt = 'auto') {
-    const ins = document.createElement('ins');
-    ins.className = 'adsbygoogle';
-    ins.style.cssText = styleText;
-    ins.setAttribute('data-ad-client', AD_CLIENT);
-    ins.setAttribute('data-ad-format', fmt);
-    ins.setAttribute('data-full-width-responsive', 'false');
-    return ins;
-  }
-
-  function pushAds() {
-    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-  }
-
-  function mountFixedAds(isFullscreen) {
-    document.querySelectorAll('.valixis-game-ad-slot').forEach((el) => el.remove());
-    document.body.classList.add('vx-has-fixed-ads');
-    if (isFullscreen) document.body.classList.add('vx-fullscreen');
-
-    if (!document.getElementById('vxAdBottom')) {
-      const bot = document.createElement('div');
-      bot.id = 'vxAdBottom';
-      bot.className = 'vx-ad-fixed-bottom';
-      bot.setAttribute('aria-label', 'Advertisement');
-      const tag = document.createElement('span');
-      tag.className = 'vx-ad-tag';
-      tag.textContent = 'SPONSORED';
-      bot.appendChild(tag);
-      bot.appendChild(createAdIns('display:block;width:min(728px,100%);height:44px;max-height:44px;overflow:hidden;', 'horizontal'));
-      document.body.appendChild(bot);
-      pushAds();
-    }
-
-    if (!isFullscreen && !document.getElementById('vxAdLeft')) {
-      ['left', 'right'].forEach((side) => {
-        const box = document.createElement('div');
-        box.id = side === 'left' ? 'vxAdLeft' : 'vxAdRight';
-        box.className = `vx-ad-fixed-side ${side}`;
-        box.setAttribute('aria-label', 'Advertisement');
-        const tag = document.createElement('span');
-        tag.className = 'vx-ad-tag';
-        tag.textContent = 'SPONSORED';
-        box.appendChild(tag);
-        box.appendChild(createAdIns('display:block;width:160px;height:200px;max-height:200px;overflow:hidden;', 'rectangle'));
-        document.body.appendChild(box);
-        pushAds();
-      });
-    }
   }
 
   function mountKidGuide(cfg) {
@@ -402,7 +337,6 @@
     init(cfg = {}) {
       activeTheme = cfg.musicTheme || GAME_THEMES[cfg.gameId] || 'board';
       injectStyles();
-      mountFixedAds(!!cfg.fullscreen);
       mountKidGuide(cfg);
       mountControlsAndModal(cfg);
       const unlockOnce = () => {

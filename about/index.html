@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About VALIXIS Games — Browser-Native 3D &amp; Arcade Studio</title>
+  <meta name="description" content="Learn about VALIXIS Games, our browser-native WebGL and HTML5 game engineering, zero-download philosophy, and 30+ original arcade, strategy, and action titles.">
+  <link rel="canonical" href="https://games.valixis.tech/about/">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #03060c; --card: rgba(15, 23, 42, 0.85); --border: rgba(255,255,255,0.08); --cyan: #00e5ff; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: radial-gradient(circle at top, #0f172a 0%, #03060c 60%); color: var(--text); line-height: 1.75; min-height: 100vh; }
+    header { border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; max-width: 1120px; margin: 0 auto; }
+    .brand { font-family: 'Orbitron', sans-serif; font-weight: 800; color: #fff; text-decoration: none; letter-spacing: 0.08em; }
+    nav { display: flex; gap: 20px; flex-wrap: wrap; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+    nav a:hover, nav a.active { color: var(--cyan); }
+    main { max-width: 920px; margin: 48px auto 72px; padding: 0 24px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 40px 36px; margin-bottom: 28px; }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--cyan); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 10px; display: block; }
+    h1 { font-family: 'Orbitron', sans-serif; font-size: clamp(1.8rem, 4vw, 2.5rem); margin-bottom: 16px; line-height: 1.2; }
+    h2 { font-family: 'Orbitron', sans-serif; font-size: 1.25rem; margin: 28px 0 12px; color: #fff; }
+    p { color: var(--muted); margin-bottom: 14px; font-size: 0.98rem; }
+    ul { margin: 0 0 16px 22px; color: var(--muted); }
+    li { margin-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 24px 0; }
+    .stat { background: rgba(3, 6, 12, 0.7); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .stat strong { display: block; font-family: 'Orbitron', sans-serif; font-size: 1.4rem; color: var(--cyan); margin-bottom: 4px; }
+    .stat span { font-size: 0.85rem; color: var(--muted); }
+    footer { border-top: 1px solid var(--border); padding: 28px 24px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+    footer a { color: var(--cyan); text-decoration: none; margin: 0 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../">VALIXIS GAMES</a>
+    <nav aria-label="Portal Navigation">
+      <a href="../">Arcade</a>
+      <a href="./" class="active">About</a>
+      <a href="../privacy/">Privacy</a>
+      <a href="../terms/">Terms</a>
+      <a href="../contact/">Contact</a>
+    </nav>
+  </header>
+  <main>
+    <article class="card">
+      <span class="eyebrow">Studio Overview &amp; Architecture</span>
+      <h1>About VALIXIS Games</h1>
+      <p><strong>VALIXIS Games</strong> (<a href="https://games.valixis.tech" style="color:var(--cyan);">games.valixis.tech</a>) is the interactive gaming division of <strong>VALIXIS Technologies</strong>. We design and engineer free-to-play, browser-native 3D and 2D games built to launch instantly on desktop and mobile without installers, accounts, or paywalls.</p>
+      <div class="grid">
+        <div class="stat"><strong>30+ Titles</strong><span>Action, 3D WebGL, Strategy, Board &amp; Logic Puzzles</span></div>
+        <div class="stat"><strong>Zero Installs</strong><span>Pure HTML5 Canvas, WebGL &amp; Web Audio API</span></div>
+        <div class="stat"><strong>Offline Ready</strong><span>Local save progression &amp; PWA support on flagship games</span></div>
+      </div>
+      <h2>Our Engineering Philosophy</h2>
+      <p>Modern web browsers are capable of console-grade responsiveness when engines are written cleanly from first principles. Rather than wrapping bloated frameworks, our flagship titles—such as <em>Dead Signal: Night Siege</em>, <em>Soul Ember: The Last Light</em>, and <em>Road Riot 3D</em>—use custom Three.js rendering pipelines, adaptive frame-rate scaling, and procedural Web Audio synthesizers.</p>
+      <h2>What You Will Find in Our Arcade</h2>
+      <ul>
+        <li><strong>3D Action &amp; Survival:</strong> First-person zombie defense (<em>Dead Signal</em>), dark-fantasy roguelite survival (<em>Soul Ember</em>), and high-speed combat racing (<em>Road Riot 3D</em>).</li>
+        <li><strong>Classic Strategy &amp; Board:</strong> AI-powered implementations of Chess, Checkers, Reversi, Fleet Grid, and Connect Four with multiple difficulty levels.</li>
+        <li><strong>Arcade &amp; Logic Puzzles:</strong> Fast-paced reflex challenges (<em>Pulse Breaker</em>, <em>Signal Dash</em>, <em>Neon Snake</em>) and brain-training puzzles (<em>Valixis Sudoku</em>, <em>Master Code</em>, <em>Hex Slide</em>, <em>Word Quest</em>).</li>
+      </ul>
+      <h2>Fair, Accessible Play</h2>
+      <p>All games on VALIXIS Games are free to play. We keep gameplay unobstructed and save your progress locally in your browser's storage so your high scores, unlocks, and settings remain private to your device.</p>
+    </article>
+  </main>
+  <footer>
+    <p>&copy; 2026 VALIXIS Technologies. All rights reserved.</p>
+    <p style="margin-top:8px;">
+      <a href="../">Arcade Home</a>
+      <a href="./">About</a>
+      <a href="../privacy/">Privacy Policy</a>
+      <a href="../terms/">Terms of Service</a>
+      <a href="../contact/">Contact</a>
+      <a href="https://valixis.tech" target="_blank" rel="noopener">valixis.tech &nearr;</a>
+    </p>
+  </footer>
+</body>
+</html>

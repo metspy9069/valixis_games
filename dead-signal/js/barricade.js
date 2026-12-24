@@ -27,21 +27,77 @@ export const BARRICADE_CONFIG = {
   thickness: 0.35,
 };
 
-// Procedural materials
+// Cached procedural textures for realistic weathered wood planks & corrugated steel
+function makeBarricadeTex(kind) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  if (kind === 'wood') {
+    ctx.fillStyle = '#7c5230';
+    ctx.fillRect(0, 0, 256, 64);
+    for (let y = 0; y < 64; y += 3) {
+      ctx.fillStyle = y % 6 === 0 ? 'rgba(35,18,8,0.28)' : 'rgba(210,165,115,0.12)';
+      ctx.fillRect(0, y, 256, 2);
+    }
+    ctx.strokeStyle = 'rgba(25,12,6,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, 254, 62);
+    // Rusted nail heads near both ends
+    ctx.fillStyle = '#241a16';
+    for (const x of [16, 24, 232, 240]) {
+      for (const y of [16, 48]) {
+        ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 6.3); ctx.fill();
+      }
+    }
+  } else if (kind === 'steel') {
+    ctx.fillStyle = '#5c6670';
+    ctx.fillRect(0, 0, 256, 64);
+    for (let x = 0; x < 256; x += 14) {
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillRect(x, 0, 5, 64);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(x + 6, 0, 4, 64);
+    }
+    ctx.fillStyle = '#f2b824';
+    ctx.fillRect(0, 0, 256, 7);
+    ctx.fillStyle = '#1d2226';
+    for (const x of [12, 128, 244]) {
+      for (const y of [16, 48]) {
+        ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.3); ctx.fill();
+      }
+    }
+  } else {
+    ctx.fillStyle = '#3a2819';
+    ctx.fillRect(0, 0, 256, 64);
+    for (let y = 0; y < 64; y += 4) {
+      ctx.fillStyle = 'rgba(18,10,4,0.3)';
+      ctx.fillRect(0, y, 256, 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const woodPlankMat = new THREE.MeshStandardMaterial({
-  color: 0x8a5a36,
-  roughness: 0.85,
-  metalness: 0.05,
+  color: 0xffffff,
+  map: makeBarricadeTex('wood'),
+  roughness: 0.86,
+  metalness: 0.06,
 });
 
 const steelPlankMat = new THREE.MeshStandardMaterial({
-  color: 0x6e7681,
-  roughness: 0.38,
+  color: 0xffffff,
+  map: makeBarricadeTex('steel'),
+  roughness: 0.36,
   metalness: 0.82,
 });
 
 const postFrameMat = new THREE.MeshStandardMaterial({
-  color: 0x3d2817,
+  color: 0xffffff,
+  map: makeBarricadeTex('post'),
   roughness: 0.9,
   metalness: 0.1,
 });

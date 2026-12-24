@@ -29,25 +29,31 @@ function cached(key, make) {
   return texCache.get(key);
 }
 
-// Necrotic skin: bruised base, veins, and dark open wounds.
+// Necrotic skin: bruised base, pale specular mottling, veins, and dark open wounds.
 export function skinTexture(hex) {
   return cached(`skin${hex}`, () => canvasTexture(256, (ctx, s) => {
     const c = new THREE.Color(hex);
     ctx.fillStyle = `rgb(${(c.r * 255) | 0},${(c.g * 255) | 0},${(c.b * 255) | 0})`;
     ctx.fillRect(0, 0, s, s);
 
-    for (let i = 0; i < 900; i++) {
-      const a = 0.04 + Math.random() * 0.12;
-      ctx.fillStyle = Math.random() > 0.5 ? `rgba(30,18,16,${a})` : `rgba(190,190,160,${a * 0.7})`;
-      const w = 2 + Math.random() * 9;
+    // Subtle bruised mottling & pallor variation
+    for (let i = 0; i < 650; i++) {
+      const a = 0.05 + Math.random() * 0.14;
+      const roll = Math.random();
+      ctx.fillStyle = roll > 0.62
+        ? `rgba(42,18,28,${a})`
+        : roll > 0.28
+          ? `rgba(28,22,18,${a})`
+          : `rgba(198,200,178,${a * 0.62})`;
+      const w = 3 + Math.random() * 11;
       ctx.beginPath();
-      ctx.ellipse(Math.random() * s, Math.random() * s, w, w * (0.5 + Math.random()), Math.random() * 3, 0, 6.3);
+      ctx.ellipse(Math.random() * s, Math.random() * s, w, w * (0.45 + Math.random()), Math.random() * 3, 0, 6.3);
       ctx.fill();
     }
-    // Veins.
-    for (let v = 0; v < 26; v++) {
-      ctx.strokeStyle = `rgba(46,20,40,${0.18 + Math.random() * 0.25})`;
-      ctx.lineWidth = 0.6 + Math.random();
+    // Necrotic dark capillary veins
+    for (let v = 0; v < 34; v++) {
+      ctx.strokeStyle = `rgba(44,12,32,${0.25 + Math.random() * 0.28})`;
+      ctx.lineWidth = 0.7 + Math.random() * 1.1;
       ctx.beginPath();
       let x = Math.random() * s;
       let y = Math.random() * s;
@@ -59,32 +65,46 @@ export function skinTexture(hex) {
       }
       ctx.stroke();
     }
-    // Wounds.
-    for (let w = 0; w < 7; w++) {
-      ctx.fillStyle = `rgba(58,8,10,${0.55 + Math.random() * 0.3})`;
+    // Open lacerations & coagulated blood streaks
+    for (let w = 0; w < 9; w++) {
+      ctx.fillStyle = `rgba(68,8,10,${0.62 + Math.random() * 0.28})`;
       ctx.beginPath();
-      ctx.ellipse(Math.random() * s, Math.random() * s, 3 + Math.random() * 9, 2 + Math.random() * 6, Math.random() * 3, 0, 6.3);
+      ctx.ellipse(Math.random() * s, Math.random() * s, 3 + Math.random() * 10, 2 + Math.random() * 5, Math.random() * 3, 0, 6.3);
       ctx.fill();
     }
   }));
 }
 
-// Torn fabric: weave plus stains and holes.
+// Torn fabric: gritty woven threads, seam lines, grime gradient, and dried gore stains.
 export function clothTexture(hex) {
   return cached(`cloth${hex}`, () => canvasTexture(128, (ctx, s) => {
     const c = new THREE.Color(hex);
     ctx.fillStyle = `rgb(${(c.r * 255) | 0},${(c.g * 255) | 0},${(c.b * 255) | 0})`;
     ctx.fillRect(0, 0, s, s);
-    ctx.globalAlpha = 0.16;
-    for (let i = 0; i < 220; i++) {
-      ctx.fillStyle = i % 2 ? '#000' : '#fff';
-      ctx.fillRect(Math.random() * s, Math.random() * s, 1, 1 + Math.random() * 3);
+    ctx.globalAlpha = 0.2;
+    for (let y = 0; y < s; y += 3) {
+      ctx.fillStyle = y % 6 === 0 ? '#000' : '#fff';
+      ctx.fillRect(0, y, s, 1);
+    }
+    for (let x = 0; x < s; x += 4) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(x, 0, 1, s);
     }
     ctx.globalAlpha = 1;
-    for (let i = 0; i < 26; i++) {
-      ctx.fillStyle = `rgba(28,14,10,${0.25 + Math.random() * 0.35})`;
+    // Lower edge grime & dried blood splatter
+    if (ctx.createLinearGradient) {
+      const grad = ctx.createLinearGradient(0, s * 0.5, 0, s);
+      if (grad && grad.addColorStop) {
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, 'rgba(26,10,8,0.48)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, s * 0.5, s, s * 0.5);
+      }
+    }
+    for (let i = 0; i < 22; i++) {
+      ctx.fillStyle = Math.random() > 0.35 ? `rgba(26,14,10,${0.25 + Math.random() * 0.32})` : `rgba(82,12,14,${0.32 + Math.random() * 0.3})`;
       ctx.beginPath();
-      ctx.ellipse(Math.random() * s, Math.random() * s, 3 + Math.random() * 12, 2 + Math.random() * 9, Math.random() * 3, 0, 6.3);
+      ctx.ellipse(Math.random() * s, Math.random() * s, 3 + Math.random() * 11, 2 + Math.random() * 8, Math.random() * 3, 0, 6.3);
       ctx.fill();
     }
   }));
@@ -93,12 +113,16 @@ export function clothTexture(hex) {
 // Soft radial falloff, used for every additive glow in the game.
 export function radialTexture(inner = 'rgba(255,255,255,1)', outer = 'rgba(255,255,255,0)') {
   return cached(`radial${inner}${outer}`, () => canvasTexture(128, (ctx, s) => {
-    const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-    g.addColorStop(0, inner);
-    g.addColorStop(0.45, inner.replace(/[\d.]+\)$/, '0.35)'));
-    g.addColorStop(1, outer);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
+    if (ctx.createRadialGradient) {
+      const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      if (g && g.addColorStop) {
+        g.addColorStop(0, inner);
+        g.addColorStop(0.45, inner.replace(/[\d.]+\)$/, '0.35)'));
+        g.addColorStop(1, outer);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+      }
+    }
   }));
 }
 
@@ -342,14 +366,67 @@ export function buildZombieModel(typeKey, def) {
   hips.add(shirt);
 
   if (heavy) {
-    // One shared plate material: a fresh MeshStandardMaterial per brute leaked
-    // a material every time a heavy spawned during a long run.
-    const plate = part(g.plate, plateMat, 0, 0.52, 0.13);
-    plate.rotation.x = 0.1;
+    // Heavy cracked riot armor pauldrons, armored chest rig, warning stripe & steel bracers.
+    const plate = part(g.plate, plateMat, 0, 0.50, 0.145);
+    plate.rotation.x = 0.08;
     hips.add(plate);
-    const strap = part(g.bandage, M.bandage, 0, 0.52, 0.19);
-    strap.rotation.z = 0.24;
+    const hazardBar = part(propGeo('bruteHazard', () => new THREE.BoxGeometry(0.38, 0.055, 0.025)),
+      propMat('hazardYellow', () => new THREE.MeshStandardMaterial({ color: 0xffc233, emissive: 0x9a6400, emissiveIntensity: 0.45, roughness: 0.45 })),
+      0, 0.38, 0.205);
+    hips.add(hazardBar);
+    const strap = part(g.bandage, M.bandage, 0, 0.51, 0.21);
+    strap.rotation.z = 0.48;
     hips.add(strap);
+    const pauldronG = propGeo('brutePauldron', () => new THREE.BoxGeometry(0.16, 0.13, 0.22));
+    for (const sx of [-1, 1]) {
+      const pdr = part(pauldronG, plateMat, sx * 0.275, 0.56, 0);
+      pdr.rotation.z = sx * -0.42;
+      hips.add(pdr);
+    }
+  } else if (typeKey === 'juggernaut') {
+    // Full ballistic riot vest, shoulder armor plates & steel collar guard.
+    const riotMat = propMat('juggArmor', () => new THREE.MeshStandardMaterial({ color: 0x2c343e, roughness: 0.48, metalness: 0.72 }));
+    const vest = part(propGeo('juggVest', () => new THREE.BoxGeometry(0.46, 0.42, 0.32)), riotMat, 0, 0.44, 0.04);
+    hips.add(vest);
+    const collarGuard = part(propGeo('juggCollar', () => new THREE.BoxGeometry(0.34, 0.11, 0.24)), riotMat, 0, 0.65, -0.02);
+    hips.add(collarGuard);
+    const pauldronG = propGeo('juggPauldron', () => new THREE.BoxGeometry(0.18, 0.16, 0.24));
+    for (const sx of [-1, 1]) {
+      const pdr = part(pauldronG, riotMat, sx * 0.29, 0.56, 0);
+      pdr.rotation.z = sx * -0.38;
+      hips.add(pdr);
+    }
+  } else if (typeKey === 'walker') {
+    // Torn commuter jacket lapels & hanging dark necktie silhouette.
+    const tieMat = propMat('walkerTie', () => new THREE.MeshStandardMaterial({ color: 0x4b1d20, roughness: 0.9 }));
+    const collar = part(propGeo('walkerCollar', () => new THREE.CylinderGeometry(0.12, 0.17, 0.08, 10)), clothMat, 0, 0.62, 0.01);
+    hips.add(collar);
+    const tie = part(propGeo('walkerTieG', () => new THREE.BoxGeometry(0.055, 0.28, 0.022)), tieMat, 0, 0.42, 0.185);
+    tie.rotation.x = 0.06;
+    hips.add(tie);
+  } else if (typeKey === 'runner') {
+    // Gaunt exposed dorsal spine ridge studs along hunched back.
+    const spineG = propGeo('runnerSpine', () => new THREE.BoxGeometry(0.045, 0.06, 0.07));
+    for (let i = 0; i < 4; i++) {
+      const stud = part(spineG, boneMat, 0, 0.24 + i * 0.1, -0.155);
+      stud.rotation.x = -0.35;
+      hips.add(stud);
+    }
+  } else if (typeKey === 'screamer') {
+    // Torn clinical gown collar + pulsing magenta vocal throat resonance sac.
+    const gownCollar = part(propGeo('scrCollar', () => new THREE.CylinderGeometry(0.11, 0.18, 0.09, 10)), clothMat, 0, 0.62, 0.01);
+    hips.add(gownCollar);
+    const throatSac = part(propGeo('scrSac', () => new THREE.SphereGeometry(0.095, 10, 8)),
+      propMat('scrGlow', () => new THREE.MeshStandardMaterial({ color: 0xff44bb, emissive: 0xd81b8e, emissiveIntensity: 2.2, roughness: 0.35, toneMapped: false })),
+      0, 0.60, 0.125);
+    throatSac.scale.set(1.25, 0.9, 0.85);
+    hips.add(throatSac);
+  } else if (typeKey === 'stalker') {
+    // Raised dark tactical cowl framing silhouette.
+    const cowlMat = propMat('stalkerCowl', () => new THREE.MeshStandardMaterial({ color: 0x1e2636, roughness: 0.92, side: THREE.DoubleSide }));
+    const cowl = part(propGeo('stalkerCowlG', () => new THREE.CylinderGeometry(0.16, 0.22, 0.24, 10, 1, true)), cowlMat, 0, 0.64, -0.02);
+    cowl.rotation.x = 0.22;
+    hips.add(cowl);
   }
 
   // ---- close-up detail ------------------------------------------------
@@ -404,13 +481,35 @@ export function buildZombieModel(typeKey, def) {
   const nose = part(g.nose, skinMat, 0, 0.175, 0.145);
   neck.add(nose);
 
-  // Sunken sockets + burning pupils.
+  // Sunken dark orbital sockets + burning pupils + subtle ominous pinpoint eye-glint halos.
   const socketL = part(g.socket, M.socket, -0.062, 0.205, 0.112);
   const socketR = socketL.clone();
   socketR.position.x = 0.062;
   neck.add(socketL, socketR);
-  neck.add(part(g.eye, eyeMat, -0.062, 0.205, 0.128));
-  neck.add(part(g.eye, eyeMat, 0.062, 0.205, 0.128));
+  if (typeKey === 'juggernaut') {
+    // Ballistic riot helmet & glowing recessed amber visor slit (completely distinct boss-like tank silhouette!)
+    const helmMat = propMat('juggArmor', () => new THREE.MeshStandardMaterial({ color: 0x2c343e, roughness: 0.48, metalness: 0.72 }));
+    const helm = part(propGeo('juggHelm', () => new THREE.SphereGeometry(0.175, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62)), helmMat, 0, 0.205, 0.005);
+    neck.add(helm);
+    const brim = part(propGeo('juggBrim', () => new THREE.BoxGeometry(0.32, 0.045, 0.14)), helmMat, 0, 0.225, 0.115);
+    neck.add(brim);
+    const visor = part(propGeo('juggVisor', () => new THREE.BoxGeometry(0.24, 0.055, 0.03)), eyeMat, 0, 0.195, 0.165);
+    neck.add(visor);
+  } else {
+    neck.add(part(g.eye, eyeMat, -0.062, 0.205, 0.128));
+    neck.add(part(g.eye, eyeMat, 0.062, 0.205, 0.128));
+    const eyeGlowL = glowSprite(def.eye, heavy ? 0.18 : 0.13, 0.55);
+    eyeGlowL.position.set(-0.062, 0.205, 0.145);
+    const eyeGlowR = glowSprite(def.eye, heavy ? 0.18 : 0.13, 0.55);
+    eyeGlowR.position.set(0.062, 0.205, 0.145);
+    neck.add(eyeGlowL, eyeGlowR);
+  }
+  if (typeKey === 'stalker') {
+    const hoodMat = propMat('stalkerCowl', () => new THREE.MeshStandardMaterial({ color: 0x1e2636, roughness: 0.92, side: THREE.DoubleSide }));
+    const hood = part(propGeo('stalkerHood', () => new THREE.SphereGeometry(0.185, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58)), hoodMat, 0, 0.22, -0.02);
+    hood.rotation.x = -0.3;
+    neck.add(hood);
+  }
 
   const jaw = part(g.jaw, skinMat, 0, 0.055, 0.055);
   jaw.rotation.x = 0.2;
@@ -453,7 +552,7 @@ export function buildZombieModel(typeKey, def) {
     sacGlow.position.set(0, 0.36, -0.22);
     hips.add(sacGlow);
     if (bloater) {
-      // Flank sacs: the silhouette that separates a bloater from a brute.
+      // Flank sacs + yellow/black ruptured hazmat harness straps.
       for (const s of [-1, 1]) {
         const side = part(g.sac, M.acid, s * 0.21, 0.18, -0.01);
         side.scale.set(0.85, 1.25, 0.85);
@@ -461,6 +560,10 @@ export function buildZombieModel(typeKey, def) {
         hips.add(side);
         extraHits.push(side);
       }
+      const hazStrap = part(propGeo('bloatStrap', () => new THREE.BoxGeometry(0.56, 0.06, 0.44)),
+        propMat('hazardYellow', () => new THREE.MeshStandardMaterial({ color: 0xffc233, emissive: 0x9a6400, emissiveIntensity: 0.45, roughness: 0.45 })),
+        0, 0.46, 0.02);
+      hips.add(hazStrap);
     }
     const drool = part(g.tongue, M.acid, 0, 0.045, 0.125);
     drool.scale.set(0.8, 1.5, 0.8);
@@ -627,12 +730,16 @@ function weatheredPaintTex(hex) {
     ctx.fillStyle = `rgb(${r},${g},${b})`;
     ctx.fillRect(0, 0, s, s);
     // Subtle satin automotive clearcoat gradient + light road dust near bottom
-    const grad = ctx.createLinearGradient(0, 0, 0, s);
-    grad.addColorStop(0, 'rgba(255,255,255,0.08)');
-    grad.addColorStop(0.55, 'rgba(0,0,0,0)');
-    grad.addColorStop(1, 'rgba(22,20,18,0.28)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, s, s);
+    if (ctx.createLinearGradient) {
+      const grad = ctx.createLinearGradient(0, 0, 0, s);
+      if (grad && grad.addColorStop) {
+        grad.addColorStop(0, 'rgba(255,255,255,0.08)');
+        grad.addColorStop(0.55, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, 'rgba(22,20,18,0.28)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+      }
+    }
     for (let i = 0; i < 420; i++) {
       ctx.fillStyle = Math.random() > 0.5
         ? 'rgba(255,255,255,0.04)'
@@ -2002,14 +2109,135 @@ export const PROP_GEO = {
   debris: new THREE.DodecahedronGeometry(0.42, 0),
 };
 
+// Textured procedural prop materials (zero extra draw calls!)
+function woodCrateTex() {
+  return cached('propWoodCrate', () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = '#755636';
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 22) {
+      ctx.fillStyle = y % 44 === 0 ? 'rgba(0,0,0,0.14)' : 'rgba(255,220,170,0.08)';
+      ctx.fillRect(0, y, s, 20);
+      ctx.fillStyle = '#2d1e10';
+      ctx.fillRect(0, y + 20, s, 2);
+    }
+    ctx.strokeStyle = '#3d2a16';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, s - 10, s - 10);
+    ctx.beginPath();
+    ctx.moveTo(8, 8); ctx.lineTo(s - 8, s - 8);
+    ctx.moveTo(s - 8, 8); ctx.lineTo(8, s - 8);
+    ctx.stroke();
+    ctx.fillStyle = '#d8d2bc';
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('SUPPLY', s / 2, s / 2 + 5);
+  }));
+}
+
+function barrelTex(baseHex, stripeHex, label) {
+  return cached(`propBarrel_${baseHex}_${label}`, () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, s, s);
+    // Horizontal steel drum ribs
+    for (const y of [22, 64, 106]) {
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(0, y - 3, s, 3);
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.fillRect(0, y, s, 4);
+    }
+    ctx.fillStyle = stripeHex;
+    ctx.fillRect(0, 42, s, 20);
+    ctx.fillStyle = '#111416';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, s / 2, 56);
+    for (let i = 0; i < 65; i++) {
+      ctx.fillStyle = 'rgba(30,18,12,0.16)';
+      ctx.fillRect(Math.random() * s, Math.random() * s, 4 + Math.random() * 8, 2 + Math.random() * 5);
+    }
+  }));
+}
+
+function barrierTex() {
+  return cached('propBarrier', () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = '#8b908e';
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 240; i++) {
+      const v = 100 + Math.random() * 60;
+      ctx.fillStyle = `rgba(${v},${v},${v},0.18)`;
+      ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+    }
+    // Bold yellow/black diagonal hazard chevron band along top edge
+    ctx.fillStyle = '#f2b824';
+    ctx.fillRect(0, 8, s, 24);
+    ctx.fillStyle = '#1a1c1e';
+    for (let x = -24; x < s + 24; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, 8); ctx.lineTo(x + 12, 8); ctx.lineTo(x, 32); ctx.lineTo(x - 12, 32);
+      ctx.closePath(); ctx.fill();
+    }
+  }));
+}
+
+function sandbagTex() {
+  return cached('propSandbag', () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = '#a89670';
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = 'rgba(55,44,26,0.28)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < s; i += 6) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
+    }
+    ctx.strokeStyle = '#5a4a30';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, s - 8, s - 8);
+  }));
+}
+
+function milCrateTex() {
+  return cached('propMilCrate', () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = '#475c40';
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = '#253122';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, s - 8, s - 8);
+    ctx.fillStyle = '#1e261c';
+    ctx.fillRect(28, 16, 12, 20);
+    ctx.fillRect(s - 40, 16, 12, 20);
+    ctx.fillStyle = '#e6ebd4';
+    ctx.font = 'bold 18px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('AMMO', s / 2, s / 2 + 12);
+  }));
+}
+
+function manholeTex() {
+  return cached('propManhole', () => canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = '#33383c';
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = '#181b1e';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(s / 2, s / 2, 56, 0, 6.3); ctx.stroke();
+    ctx.beginPath(); ctx.arc(s / 2, s / 2, 36, 0, 6.3); ctx.stroke();
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(s / 2, s / 2);
+      ctx.lineTo(s / 2 + Math.cos(ang) * 56, s / 2 + Math.sin(ang) * 56);
+      ctx.stroke();
+    }
+  }));
+}
+
 export const PROP_MAT = {
-  crate: new THREE.MeshStandardMaterial({ color: 0x4a3b28, roughness: 0.95 }),
-  barrel: new THREE.MeshStandardMaterial({ color: 0x2f4535, roughness: 0.72, metalness: 0.4 }),
-  sandbag: new THREE.MeshStandardMaterial({ color: 0x8a7b5a, roughness: 0.98 }),
-  barrier: new THREE.MeshStandardMaterial({ color: 0x6e7270, roughness: 0.92 }),
-  milCrate: new THREE.MeshStandardMaterial({ color: 0x2f3d2b, roughness: 0.85, metalness: 0.15 }),
-  biohazardBarrel: new THREE.MeshStandardMaterial({ color: 0xd49b28, roughness: 0.65, metalness: 0.35 }),
-  puddle: new THREE.MeshStandardMaterial({ color: 0x14181a, roughness: 0.12, metalness: 0.82, depthWrite: false }),
-  manhole: new THREE.MeshStandardMaterial({ color: 0x222527, roughness: 0.8, metalness: 0.6 }),
-  debris: new THREE.MeshStandardMaterial({ color: 0x3d4144, roughness: 0.95 }),
+  crate: new THREE.MeshStandardMaterial({ color: 0xffffff, map: woodCrateTex(), roughness: 0.88 }),
+  barrel: new THREE.MeshStandardMaterial({ color: 0xffffff, map: barrelTex('#3c5e48', '#d94c2e', 'FUEL'), roughness: 0.58, metalness: 0.45 }),
+  sandbag: new THREE.MeshStandardMaterial({ color: 0xffffff, map: sandbagTex(), roughness: 0.96 }),
+  barrier: new THREE.MeshStandardMaterial({ color: 0xffffff, map: barrierTex(), roughness: 0.88 }),
+  milCrate: new THREE.MeshStandardMaterial({ color: 0xffffff, map: milCrateTex(), roughness: 0.72, metalness: 0.35 }),
+  biohazardBarrel: new THREE.MeshStandardMaterial({ color: 0xffffff, map: barrelTex('#d9a42a', '#24241e', 'BIO'), roughness: 0.55, metalness: 0.35 }),
+  puddle: new THREE.MeshStandardMaterial({ color: 0x203242, roughness: 0.1, metalness: 0.88, depthWrite: false }),
+  manhole: new THREE.MeshStandardMaterial({ color: 0xffffff, map: manholeTex(), roughness: 0.74, metalness: 0.65 }),
+  debris: new THREE.MeshStandardMaterial({ color: 0x5c6266, roughness: 0.95 }),
 };

@@ -106,9 +106,45 @@
   body.in-run #hud { opacity: 1; }
 
   .panel {
-    background: var(--panel); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+    background: linear-gradient(180deg, rgba(16, 22, 19, 0.84), rgba(8, 12, 10, 0.78));
+    border: 1px solid rgba(255,255,255,0.1);
+    border-top-color: rgba(180,255,130,0.22);
+    border-radius: 12px;
     padding: 9px 12px; backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
   }
+  /* live radio comms transmission strip */
+  .radio-hud {
+    position: fixed; left: 20px; bottom: 196px; z-index: 23;
+    width: min(370px, 84vw); pointer-events: none;
+    background: linear-gradient(135deg, rgba(9, 14, 12, 0.92), rgba(14, 20, 17, 0.86));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-left: 3px solid var(--radio-accent, #3dff9a);
+    border-radius: 10px; padding: 9px 12px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    opacity: 0; transform: translateX(-16px);
+    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .radio-hud.show { opacity: 1; transform: translateX(0); }
+  .radio-head { display: flex; align-items: center; gap: 7px; font: 800 9px/1 var(--mono); letter-spacing: 1.4px; color: var(--radio-accent, #3dff9a); margin-bottom: 5px; }
+  .radio-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--radio-accent, #3dff9a); box-shadow: 0 0 8px var(--radio-accent, #3dff9a); animation: radioPulse 0.9s ease-in-out infinite alternate; }
+  .radio-role { color: #8c9e91; font-weight: 700; margin-left: auto; font-size: 8px; }
+  .radio-text { font: 500 11.5px/1.38 var(--body); color: #eef4ee; text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+  @keyframes radioPulse { from { opacity: 0.45; transform: scale(0.85); } to { opacity: 1; transform: scale(1.15); } }
+  body.touch-mode .radio-hud { left: 50%; bottom: auto; top: 52px; width: min(330px, 50vw); padding: 6px 9px; transform: translate(-50%, -8px); }
+  body.touch-mode .radio-hud.show { transform: translate(-50%, 0); }
+  body.touch-mode .radio-text { font-size: 10px; line-height: 1.3; }
+  /* killstreak & bonus callout badge */
+  .streak-hud {
+    position: fixed; left: 50%; top: 38%; transform: translate(-50%, 8px) scale(0.92);
+    z-index: 25; pointer-events: none; text-align: center; opacity: 0;
+    font: 400 22px/1 var(--display); letter-spacing: 3px; color: #ffe27a;
+    text-shadow: 0 0 18px rgba(255, 190, 60, 0.75), 0 2px 6px #000;
+    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .streak-hud.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .streak-hud small { display: block; font: 700 9px/1.4 var(--mono); letter-spacing: 1.8px; color: #d6ff8f; }
   .hud-top { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
   .hud-btn {
     pointer-events: auto; text-decoration: none; color: var(--toxic-2); font: 700 11px/1 var(--mono);
@@ -234,7 +270,7 @@
   #banner .t { display: block; margin-top: 8px; font: 400 clamp(26px, 4.6vw, 44px)/1 var(--display); letter-spacing: 5px; color: #fff; text-shadow: 0 0 30px rgba(157, 255, 77, 0.55), 0 3px 8px #000; }
   #banner .s { display: block; margin-top: 8px; font: 600 11px/1.5 var(--mono); letter-spacing: 1px; color: #b9c4b6; text-shadow: 0 2px 6px #000; }
 
-  #hint { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 19; font: 700 10px/1 var(--mono); letter-spacing: 2px; color: rgba(255,255,255,0.55); text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  #hint { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); z-index: 19; font: 700 10px/1 var(--mono); letter-spacing: 2px; color: rgba(255,255,255,0.68); text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .3s; }
   #hint.show { opacity: 1; }
 
   /* floating damage numbers */
@@ -809,6 +845,11 @@
 </div>
 
 <div id="banner"><span class="k" id="bannerK">WAVE</span><span class="t" id="bannerT">1</span><span class="s" id="bannerS"></span></div>
+<div id="radioHud" class="radio-hud" aria-live="polite">
+  <div class="radio-head"><i class="radio-dot"></i><span id="radioCallsign">DR. VERA KLINE</span><span id="radioRole" class="radio-role">WHISTLEBLOWER</span></div>
+  <div id="radioText" class="radio-text"></div>
+</div>
+<div id="streakHud" class="streak-hud"></div>
 <div id="hint"></div>
 
 <div id="bossBar">

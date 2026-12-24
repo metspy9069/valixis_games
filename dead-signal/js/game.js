@@ -30,7 +30,7 @@ import { challengeFor, markChallengeDone, clearedCount, utcDayKey, EXTREME_MUTAT
 import { recordRun, noteContractClear, loadCareer, activeStreak, techLevels, awardCores, buyTech, coreBalance, recordWeaponKill, weaponKillsFor, normaliseBest, careerStorageBlocked } from './career.js';
 import { ladderFor, recordLadder, seedForKey, rankBadgeFor } from './ladder.js';
 import { endlessEffects, quarantineEscalation, clampZombieHp, extractionRewards } from './endless.js';
-import { storyBeatForWave, rollWaveMission, advanceMission } from './missions.js';
+import { storyBeatForWave, rollWaveMission, advanceMission, bossKillRadio, RADIO_CAST } from './missions.js';
 import { AudioEngine } from './audio.js';
 import { computeSpatialAudio } from './audio-dsp.js';
 import {
@@ -383,15 +383,15 @@ const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerH
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-// Viewmodel scene (drawn on top of the world, own camera, no fog).
+// Viewmodel scene (drawn on top of the world, own camera, crisp 3-point lighting).
 const viewScene = new THREE.Scene();
 const viewCamera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.01, 5);
-viewScene.add(new THREE.HemisphereLight(0xb8d2e6, 0x2b3324, 1.9));
-const viewKey = new THREE.DirectionalLight(0xffe6c0, 2.6);
-viewKey.position.set(0.6, 1.2, 0.8);
+viewScene.add(new THREE.HemisphereLight(0xd2e8fa, 0x3b4636, 2.4));
+const viewKey = new THREE.DirectionalLight(0xffedd0, 3.2);
+viewKey.position.set(0.8, 1.4, 0.9);
 viewScene.add(viewKey);
-const viewFill = new THREE.DirectionalLight(0x9fd8ff, 1.4);
-viewFill.position.set(-1.2, 0.4, 0.6);
+const viewFill = new THREE.DirectionalLight(0x8cd0ff, 1.85);
+viewFill.position.set(-1.3, 0.5, 0.7);
 viewScene.add(viewFill);
 
 const world = buildWorld(scene);
@@ -1114,10 +1114,44 @@ const hud = {
   weeklyLadder: el('weeklyLadder'),
   banner: el('banner'), bannerK: el('bannerK'), bannerT: el('bannerT'), bannerS: el('bannerS'),
   missionHud: el('missionHud'), missionAct: el('missionAct'), missionTitle: el('missionTitle'), missionProg: el('missionProg'), missionFill: el('missionFill'),
+  radioHud: el('radioHud'), radioCallsign: el('radioCallsign'), radioRole: el('radioRole'), radioText: el('radioText'),
+  streakHud: el('streakHud'),
   hint: el('hint'), flashBtn: el('flashBtn'), muteBtn: el('muteBtn'),
   menu: el('menuScreen'), pause: el('pauseScreen'), over: el('overScreen'),
   loading: el('loading'), best: el('bestValue'),
 };
+
+let radioTimer = 0;
+let streakCount = 0;
+let streakTimer = 0;
+let streakHudTimer = 0;
+let hitstopTimer = 0;
+function showRadio(speakerOrObj, maybeText = '', ms = 6800) {
+  if (!hud.radioHud) return;
+  const info = typeof speakerOrObj === 'object' && speakerOrObj
+    ? speakerOrObj
+    : { ...(RADIO_CAST[speakerOrObj] || RADIO_CAST.vera), text: maybeText };
+  const text = info.text || info.radio || '';
+  if (!text) return;
+  hud.radioHud.style.setProperty('--radio-accent', info.accent || info.color || '#3dff9a');
+  if (hud.radioCallsign) hud.radioCallsign.textContent = info.callsign || info.name || 'RELAY 09';
+  if (hud.radioRole) hud.radioRole.textContent = info.role || 'COMMS';
+  if (hud.radioText) hud.radioText.textContent = text;
+  hud.radioHud.classList.add('show');
+  radioTimer = ms / 1000;
+}
+
+function showStreak(label, sub = '') {
+  if (!hud.streakHud) return;
+  hud.streakHud.textContent = label;
+  if (sub) {
+    const sm = document.createElement('small');
+    sm.textContent = sub;
+    hud.streakHud.appendChild(sm);
+  }
+  hud.streakHud.classList.add('show');
+  streakHudTimer = 1.35;
+}
 
 let bannerTimer = 0;
 function showBanner(kicker, title, sub, ms = 2600) {
@@ -3304,8 +3338,8 @@ function startWave(n) {
   game.mission = rollWaveMission(plan.wave, { hasGun: !game.meleeOnly, hasBoss: plan.boss });
   updateMissionHud();
   const kicker = plan.surge ? 'SURGE WAVE' : plan.boss ? 'BOSS WAVE' : story.actTitle;
-  const subText = story.radio || head;
-  showBanner(kicker, `WAVE ${plan.wave}`, subText, plan.surge || plan.boss ? 3400 : 3000);
+  showBanner(kicker, `WAVE ${plan.wave}`, head, plan.surge || plan.boss ? 3400 : 2800);
+  showRadio(story, '', 7200);
   updateWaveHud();
 
   // Day 19: Schedule mid-wave supply airdrop at intersection
@@ -3694,6 +3728,7 @@ function onZombieKilled(zombie, head) {
       updateAmmoHud();
       audio.pickup();
       showBanner('WEAPON UNLOCKED', u.name, isTouch ? `Earned at ${u.kills} kills! Upgrade in Depot.` : `Earned at ${u.kills} kills! Upgrade in Depot [B].`, 2600);
+      if (u.index === 0) showRadio('mercer', 'Found a real piece? Try aiming for the eyes—saves brass and looks cooler.');
       break;
     }
   }
@@ -3714,11 +3749,24 @@ function onZombieKilled(zombie, head) {
     explosive: game._killSource === 'explosive',
     boss: !!(zombie.isBoss || zombie === game.boss),
   });
+  // Crisp killstreak momentum & subtle micro-hitstop on headshot kills
+  streakCount = streakTimer > 0 ? streakCount + 1 : 1;
+  streakTimer = 3.2;
+  if (head || zombie.isBoss) {
+    hitstopTimer = Math.max(hitstopTimer, zombie.isBoss ? 0.045 : 0.02);
+  }
+  if (streakCount === 3) showStreak('TRIPLE KILL', '+MOMENTUM');
+  else if (streakCount === 5) showStreak('MASSACRE x5', 'ON FIRE');
+  else if (streakCount === 8) showStreak('UNSTOPPABLE x8', 'RELAY DEFENDER');
+  else if (streakCount === 12) showStreak('APEX SLAYER x12', 'LEGENDARY');
+  else if (head && streakCount === 1) showStreak('HEADSHOT', '+BONUS CR');
+
   // Day 12 Bug 2 Fix: immediately clear game.boss reference and hide boss bar
   if (zombie.isBoss || zombie === game.boss) {
     game.bossesKilled = (game.bossesKilled || 0) + 1;
     awardCores(2);
     game.coresEarned = (game.coresEarned || 0) + 2;
+    showRadio(bossKillRadio(game.wave), '', 7500);
     game.boss = null;
     if (hud.boss) {
       hud.boss.classList.remove('show');
@@ -4172,11 +4220,12 @@ function updatePlayer(dt) {
     player.health = Math.min(regenCap, player.health + 3.2 * dt);
   }
 
-  // ADS FOV blend with exponential decay (smooth on 60/120/144/240Hz).
-  // Sniper rifle (slot 4, index 3) gets 2.2x optical magnification zoom.
+  // Smooth ADS & sprint FOV kick (exponential decay, crisp at 60/120/144/240Hz).
   const isSniper = ammo.weapon === 3;
-  const wantFov = player.ads ? (isSniper ? settings.fov * 0.44 : settings.fov * 0.74) : settings.fov;
-  camera.fov += (wantFov - camera.fov) * (1 - Math.exp(-14 * dt));
+  const wantFov = player.ads
+    ? (isSniper ? settings.fov * 0.44 : settings.fov * 0.74)
+    : (player.sprinting ? settings.fov + 6 : settings.fov);
+  camera.fov += (wantFov - camera.fov) * (1 - Math.exp(-13 * dt));
   camera.updateProjectionMatrix();
 
   // Synchronize ADS HUD / body classes
@@ -4575,6 +4624,9 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   updateAmmoHud();
   updateWaveHud();
   showBanner('OUTBREAK', 'DEAD SIGNAL', 'Hold the relay. They are already coming.', 2600);
+  if (!jumpTo || jumpTo <= 1) {
+    showRadio(storyBeatForWave(1), '', 7500);
+  }
   if (!mouseLocked && isTouch) {
     showHint('TOUCH CONTROLS ON', 1600);
   } else if (!mouseLocked) {
@@ -5596,6 +5648,20 @@ function stepSimulation(dt) {
 
   // Throttled internally; costs a fraction of a millisecond per pass.
   lod.update(camera, dt);
+
+  if (hitstopTimer > 0) {
+    hitstopTimer = Math.max(0, hitstopTimer - dt);
+    dt *= 0.2;
+  }
+  if (radioTimer > 0) {
+    radioTimer -= dt;
+    if (radioTimer <= 0 && hud.radioHud) hud.radioHud.classList.remove('show');
+  }
+  if (streakTimer > 0) streakTimer -= dt;
+  if (streakHudTimer > 0) {
+    streakHudTimer -= dt;
+    if (streakHudTimer <= 0 && hud.streakHud) hud.streakHud.classList.remove('show');
+  }
 
   game.elapsed += dt;
 

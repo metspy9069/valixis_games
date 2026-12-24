@@ -1,46 +1,67 @@
 // Pure Story & Tactical Mission system for Dead Signal (no DOM, no Three.js).
 
+export const RADIO_CAST = {
+  vera:   { id: 'vera',   name: 'DR. VERA KLINE',   role: 'WHISTLEBLOWER', color: '#3dff9a' },
+  mercer: { id: 'mercer', name: 'SGT. MERCER',      role: 'BRAVO ROOFTOP', color: '#ffb347' },
+  hale:   { id: 'hale',   name: 'DIRECTOR HALE',    role: 'COMMAND LINE',  color: '#ff4d5e' },
+};
+
 export const STORY_ACTS = [
   {
     act: 1,
     waves: [1, 3],
     title: 'ACT I · BLACKOUT AT RELAY 09',
-    summary: 'Hold the collapsed intersection with minimal gear and survive the Gatekeeper breach.',
+    summary: 'You thought you were guarding a rescue beacon. You are the bait.',
   },
   {
     act: 2,
     waves: [4, 6],
     title: 'ACT II · SIGNAL IN THE STATIC',
-    summary: 'Scavenge Bravo Squad caches, survive the Wave 5 surge, and outrun The Howler.',
+    summary: 'Project Pale Meridian goes live—and Command just noticed you are still breathing.',
   },
   {
     act: 3,
     waves: [7, 9],
-    title: 'ACT III · AIRDROP & BREACH',
-    summary: 'Secure perimeter airdrops against acid Spitters, Bloaters, and The Butcher.',
+    title: 'ACT III · BETRAYAL & BREACH',
+    summary: 'Mercer blows his last flare for your airdrop as Hale pulls the city kill-switch.',
   },
   {
     act: 4,
     waves: [10, 12],
     title: 'ACT IV · EVAC PROTOCOL',
-    summary: 'Power the relay uplink through the final elite surge and reach the extraction chopper.',
+    summary: 'Hijack the frequency, burn through Hale’s clean-up wave, and seize the chopper.',
   },
 ];
 
 const WAVE_STORY_BEATS = {
-  1: 'RELAY 09: Grid fell 4h ago. Hold the street with your blade until you scavenge firepower.',
-  2: 'RECON DRONE: Fast runners spotted on the cross streets. Watch your flanks.',
-  3: 'SEISMIC ALERT: The Gatekeeper is breaching the perimeter! Aim for its spine.',
-  4: 'STATIC INTERCEPT: Bravo Squad left locked lockers & car trunks along the sidewalk.',
-  5: 'SURGE WARNING: Multiple packs converging on Relay 09! Survive for Perk Shrine uplink.',
-  6: 'AUDIO SPIKE: The Howler hunts by sound — sidestep its straight-line charge.',
-  7: 'DISPATCH: Supply Airdrops inbound at the perimeter. Watch for toxic Bloaters.',
-  8: 'SWARM ALERT: Sprinter pack inbound — slow them with barbed wire and traps.',
-  9: 'CRITICAL THREAT: The Butcher is closing in to sever the relay. Keep your distance.',
-  10: 'UPLINK AT 80%: Elite infected inbound. Survive the surge to power Evac!',
-  11: 'EVAC CHARGING: Hold the intersection one more wave while the chopper locks signal.',
-  12: 'CHOPPER INBOUND: Clear the final wave to signal Evac and escape Relay 09!',
+  1:  { speaker: 'vera',   text: 'Don’t trust the siren! Relay 09 isn’t calling rescue—it’s drawing the dead to you. Grab a weapon!' },
+  2:  { speaker: 'mercer', text: 'Fresh meat down there? Sweet. Runners just vaulted the east barrier—don’t die before I get my coffee.' },
+  3:  { speaker: 'vera',   text: 'Seismic spike! That’s Subject Zero—the Gatekeeper. Aim for the glowing pustule on its spine!' },
+  4:  { speaker: 'mercer', text: 'Bravo Squad didn’t make it, so their loot’s yours. Pry open lockers & trunks along the curb.' },
+  5:  { speaker: 'hale',   text: 'Operator, you’ve exceeded your survival quota. Enjoy the blackout. Data collection begins now.' },
+  6:  { speaker: 'vera',   text: 'The Howler hunts by microphone feedback! When it shrieks, sidestep its straight-line charge or you’re done.' },
+  7:  { speaker: 'mercer', text: 'Roof hatch jammed—I’m blowing the bolts myself. Catch that airdrop! Watch the green Bloaters!' },
+  8:  { speaker: 'vera',   text: 'Hale lied about the leak! Pale Meridian used this relay tower to test herd aggression on civilians.' },
+  9:  { speaker: 'hale',   text: 'Mercer’s signal just flatlined. Deploying The Butcher to scrub Relay 09—and you with it.' },
+  10: { speaker: 'vera',   text: 'I hacked Hale’s beacon! 80% upload—keep those monsters off the mast until the world hears this!' },
+  11: { speaker: 'mercer', text: '*static* ...told you I’d save one last shell. Evac bird locked onto Vera’s ping—hold the line, kid!' },
+  12: { speaker: 'vera',   text: 'CHOPPER INBOUND! Clear the final wave to signal Evac and escape Relay 09 with the truth!' },
 };
+
+const BOSS_KILL_LINES = {
+  3: { speaker: 'hale',   text: 'Impressive. Subject Zero cost forty million. Your severance package is on the next wave.' },
+  6: { speaker: 'vera',   text: 'You dropped The Howler! Grab its cores—I’m rerouting power to Mercer’s airdrop rail.' },
+  9: { speaker: 'vera',   text: 'The Butcher is down! Hale’s screaming on the command line—he knows we just leaked the files.' },
+};
+
+export function bossKillRadio(wave = 3) {
+  const entry = BOSS_KILL_LINES[wave] || {
+    speaker: 'mercer',
+    text: `Another apex down at Wave ${wave}. Hale’s running out of toys—keep firing!`,
+  };
+  const cast = RADIO_CAST[entry.speaker] || RADIO_CAST.vera;
+  return { ...cast, text: entry.text };
+}
 
 export function storyBeatForWave(wave = 1) {
   const w = Math.max(1, Math.round(Number(wave) || 1));
@@ -48,14 +69,25 @@ export function storyBeatForWave(wave = 1) {
     act: 5,
     waves: [13, Infinity],
     title: 'OVERTIME · ENDLESS QUARANTINE',
-    summary: 'Relay uplink secured. Hold the quarantine line as long as you can.',
+    summary: 'Relay uplink leaked worldwide. Now Hale wants zero witnesses.',
   };
-  const radio = WAVE_STORY_BEATS[w] || (
+  const entry = WAVE_STORY_BEATS[w] || (
     w % 3 === 0
-      ? `OVERTIME WAVE ${w}: Apex infected breach detected. Expect heavy resistance.`
-      : `OVERTIME WAVE ${w}: Hold Relay 09. Every wave cleared feeds the bunker tech tree.`
+      ? { speaker: 'hale', text: `OVERTIME WAVE ${w}: Sending apex stock to erase this frequency. Die quietly.` }
+      : { speaker: 'vera', text: `OVERTIME WAVE ${w}: Signal’s spreading across the globe—every minute you survive burns Hale!` }
   );
-  return { wave: w, act: act.act, actTitle: act.title, summary: act.summary, radio };
+  const cast = RADIO_CAST[entry.speaker] || RADIO_CAST.vera;
+  return {
+    wave: w,
+    act: act.act,
+    actTitle: act.title,
+    summary: act.summary,
+    speaker: cast.id,
+    callsign: cast.name,
+    role: cast.role,
+    accent: cast.color,
+    radio: entry.text,
+  };
 }
 
 export function rollWaveMission(wave = 1, { hasGun = false, hasBoss = false } = {}, rng = Math.random) {

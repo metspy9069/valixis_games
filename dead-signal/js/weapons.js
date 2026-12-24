@@ -87,16 +87,15 @@ export class ViewModel {
     this.swayRoll = 0;
 
     this.root = new THREE.Group();
-    this.root.position.set(0.175, -0.17, -0.46);
-    this.root.scale.setScalar(0.72);
+    this.root.position.set(0.195, -0.145, -0.39);
+    this.root.scale.setScalar(0.88);
     scene.add(this.root);
 
-    // The blade lives in the left hand for the whole run: it is a tool you
-    // always have, not a pickup, and it keeps the close-range answer free.
+    // The blade lives in the left hand for the whole run: bold, clear close-range tool.
     this.meleeRoot = new THREE.Group();
-    this.meleeRoot.position.set(-0.27, -0.3, -0.5);
-    this.meleeRoot.scale.setScalar(0.68);
-    this.meleeRoot.rotation.set(0.1, 0.62, -0.34);
+    this.meleeRoot.position.set(-0.25, -0.25, -0.43);
+    this.meleeRoot.scale.setScalar(0.78);
+    this.meleeRoot.rotation.set(0.1, 0.58, -0.3);
     scene.add(this.meleeRoot);
     this.meleeTier = -1;
     this.setMelee(0);
@@ -305,11 +304,11 @@ export class ViewModel {
     this.kick += (0 - this.kick) * (1 - Math.exp(-16 * dt));
     this.kickRot += (0 - this.kickRot) * (1 - Math.exp(-14 * dt));
 
-    // 6. True 3D Optical Sight Alignment
+    // 6. True 3D Optical Sight Alignment (bold hero hip pose so weapon reads clearly)
     const sight = SIGHT_OFFSETS[this.index] || SIGHT_OFFSETS[0];
-    const hipX = 0.24 * aspectK;
-    const hipY = -0.16;
-    const hipZ = -0.5;
+    const hipX = 0.205 * aspectK;
+    const hipY = -0.142;
+    const hipZ = -0.40;
 
     const adsX = sight.x;
     const adsY = sight.y;
@@ -421,9 +420,9 @@ export class ViewModel {
     const tuckDrop = this.tuckBlend * 0.12;
 
     this.meleeRoot.position.set(
-      (-0.27 + sx) * aspectK,
-      -0.3 + sy - bob - adsDrop - tuckDrop - this.sprintBlend * 0.1,
-      -0.5 + sz + this.swayX * 1.4,
+      (-0.25 + sx) * aspectK,
+      -0.25 + sy - bob - adsDrop - tuckDrop - this.sprintBlend * 0.1,
+      -0.43 + sz + this.swayX * 1.4,
     );
     this.meleeRoot.rotation.set(
       0.1 + rx + this.swayY * 2.4,

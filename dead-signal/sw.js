@@ -39,7 +39,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App HTML/JS/CSS: stale-while-revalidate for fast startup + fresh updates
+  // HTML navigation & document requests: network-first so players never load
+  // stale cached markup or removed third-party scripts after a deploy.
+  const isHtml = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  if (isHtml) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // App JS/CSS/assets: stale-while-revalidate for fast startup + fresh updates
   event.respondWith(
     caches.match(req).then((cached) => {
       const net = fetch(req).then((res) => {

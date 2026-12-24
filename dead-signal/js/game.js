@@ -6169,7 +6169,10 @@ function updateOverlays(rawDt, dt) {
   if (perfTick > 0) return;
   perfTick = 0.25;
   const info = renderer.info.render;
-  hud.perf.textContent = `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls} calls \u00b7 ${(info.triangles / 1000).toFixed(0)}k tris\nbody ${aliveCount()} \u00b7 tier ${renderProfile.tier.name} (${Math.round(renderProfile.pixelRatio * 100)}%)\nLOD ${lod.summary()}`;
+  const compact = document.body.classList.contains('touch-mode') || (window.innerHeight && window.innerHeight <= 480);
+  hud.perf.textContent = compact
+    ? `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls}dc \u00b7 ${(info.triangles / 1000).toFixed(0)}k tri \u00b7 ${aliveCount()}z \u00b7 ${renderProfile.tier.name} ${Math.round(renderProfile.pixelRatio * 100)}%`
+    : `${fpsAvg.toFixed(0)} FPS \u00b7 ${info.calls} calls \u00b7 ${(info.triangles / 1000).toFixed(0)}k tris\nbody ${aliveCount()} \u00b7 tier ${renderProfile.tier.name} (${Math.round(renderProfile.pixelRatio * 100)}%)\nLOD ${lod.summary()}`;
 }
 
 let consecutiveFrameErrors = 0;
@@ -6441,7 +6444,7 @@ el('shopBtn').addEventListener('click', () => {
 el('shopClose').addEventListener('click', closeShop);
 
 canvas.addEventListener('click', () => {
-  if (game.running && !game.paused && !game.over) requestLock();
+  if (game.running && !game.paused && !game.over && !game.shopOpen && !isTouch) requestLock();
 });
 
 function disposeObject3D(obj) {

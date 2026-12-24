@@ -46,10 +46,13 @@ for (const dir of ["soul-ember", "soul_ember"]) {
           .map((f) => `./assets/${f}`)
       : [];
     const precache = ["./", "./index.html", "./manifest.json", ...assetFiles];
-    const hash = createHash("sha256")
-      .update(precache.join("|"))
-      .digest("hex")
-      .slice(0, 12);
+    const hasher = createHash("sha256");
+    for (const rel of precache) {
+      hasher.update(rel);
+      const fp = join(out, dir, rel === "./" ? "index.html" : rel.slice(2));
+      if (existsSync(fp)) hasher.update(readFileSync(fp));
+    }
+    const hash = hasher.digest("hex").slice(0, 12);
     let sw = readFileSync(swPath, "utf8");
     sw = sw
       .replace("__BUILD_HASH__", hash)
@@ -81,7 +84,13 @@ if (existsSync(dsSwPath)) {
     ? readdirSync(dsVendorDir).filter((f) => f.endsWith(".js")).map((f) => `./vendor/three/${f}`)
     : [];
   const precache = ["./", "./index.html", "./manifest.json", ...jsFiles, ...vendorFiles];
-  const hash = createHash("sha256").update(precache.join("|")).digest("hex").slice(0, 12);
+  const hasher = createHash("sha256");
+  for (const rel of precache) {
+    hasher.update(rel);
+    const fp = join(out, "dead-signal", rel === "./" ? "index.html" : rel.slice(2));
+    if (existsSync(fp)) hasher.update(readFileSync(fp));
+  }
+  const hash = hasher.digest("hex").slice(0, 12);
   let sw = readFileSync(dsSwPath, "utf8");
   sw = sw.replace("__BUILD_HASH__", hash).replace("__PRECACHE_ASSETS__", JSON.stringify(precache));
   writeFileSync(dsSwPath, sw);

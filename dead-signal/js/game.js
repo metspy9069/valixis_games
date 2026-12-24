@@ -1851,6 +1851,7 @@ function selectWeapon(index, strict = false) {
   // Recoil bloom belongs to the gun that was being fired; a fresh weapon
   // starts on its own cone instead of inheriting the last one's spread.
   spreadBloom = 0;
+  ammo.lastShot = 0;
   ammo.altCooldown = 0;
   ammo.burstLeft = 0;
   ammo.burstTimer = 0;
@@ -4318,19 +4319,21 @@ function updateAmmoHud() {
     if (hud.cookBar) hud.cookBar.style.display = 'none';
   }
   const alt = ALT_FIRE[def.id];
-  if (hud.altName) hud.altName.textContent = alt ? alt.name : '';
+  if (hud.altName) hud.altName.textContent = game.meleeOnly ? 'MELEE COMBO' : (alt ? alt.name : '');
   const mobileUi = isTouch || document.body.classList.contains('touch-mode');
   if (hud.flashBtn) hud.flashBtn.textContent = mobileUi ? (flashlight.visible ? 'FLASH ON' : 'FLASH OFF') : (flashlight.visible ? 'FLASHLIGHT [F] ON' : 'FLASHLIGHT [F] OFF');
   if (el('depotBtn')) el('depotBtn').textContent = mobileUi ? 'DEPOT' : 'DEPOT [B]';
   if (el('tutSkipBtn')) el('tutSkipBtn').textContent = mobileUi ? 'SKIP' : 'SKIP [TAB]';
   if (hud.altState) {
     const nextUnlock = KILL_WEAPON_UNLOCKS.find((u) => !ammo.unlocked[u.index]);
-    hud.altState.textContent = ammo.altCooldown > 0
-      ? `${ammo.altCooldown.toFixed(1)}S`
-      : nextUnlock && !game.meleeOnly
-        ? `${alt && !mobileUi ? `[${keyLabel(bindFor('altFire'))}] · ` : ''}NEXT: ${game.kills}/${nextUnlock.kills}K`
-        : alt ? (mobileUi ? 'READY' : `[${keyLabel(bindFor('altFire'))}]`) : '';
-    hud.altState.classList.toggle('cooling', ammo.altCooldown > 0);
+    hud.altState.textContent = game.meleeOnly
+      ? '3-HIT CLEAVE'
+      : ammo.altCooldown > 0
+        ? `${ammo.altCooldown.toFixed(1)}S`
+        : nextUnlock
+          ? `${alt && !mobileUi ? `[${keyLabel(bindFor('altFire'))}] · ` : ''}NEXT: ${game.kills}/${nextUnlock.kills}K`
+          : alt ? (mobileUi ? 'READY' : `[${keyLabel(bindFor('altFire'))}]`) : '';
+    hud.altState.classList.toggle('cooling', !game.meleeOnly && ammo.altCooldown > 0);
   }
 
   // Melee durability is shared across the whole blade tier, not per-gun.
@@ -4378,7 +4381,8 @@ function updateWaveHud() {
   const surge = !!(game.plan && game.plan.surge);
   // The opening intermission runs at wave 0 internally; showing "WAVE 0" for
   // the first two seconds of a run reads as a bug, so clamp it to one.
-  hud.wave.textContent = String(Math.max(1, game.wave));
+  const shownWave = (game.intermission > 0 && game.spawnQueue.length === 0) ? game.wave + 1 : game.wave;
+  hud.wave.textContent = String(Math.max(1, shownWave));
   hud.surgeBadge.hidden = !surge;
   document.body.classList.toggle('surge', surge);
   hud.kills.textContent = String(game.kills);
@@ -4600,6 +4604,17 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   rng = makeRng(game.seed);
   game.endlessStacks = [];
   game.boss = null;
+  if (hud.boss) { hud.boss.classList.remove('show'); hud.boss.style.opacity = '0'; }
+  streakCount = 0;
+  streakTimer = 0;
+  streakHudTimer = 0;
+  hitstopTimer = 0;
+  radioTimer = 0;
+  if (hud.radioHud) hud.radioHud.classList.remove('show');
+  if (hud.streakHud) hud.streakHud.classList.remove('show');
+  _lastNavX = 1e9;
+  _lastNavZ = 1e9;
+  if (flashlight) flashlight.visible = true;
   game.hordeTimer = 0;
   document.body.classList.remove('surge');
   world.setBlackout(false);
@@ -4623,11 +4638,13 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   trackAnalyticsEvent('run_start', { mode: game.endlessMode ? 'endless' : 'standard', class_id: game.selectedClass || 'enforcer', start_wave: jumpTo || 1 });
   updateAmmoHud();
   updateWaveHud();
+  if (jumpTo > 0 && hud.wave) hud.wave.textContent = String(jumpTo);
   showBanner('OUTBREAK', 'DEAD SIGNAL', 'Hold the relay. They are already coming.', 2600);
   if (!jumpTo || jumpTo <= 1) {
     showRadio(storyBeatForWave(1), '', 7500);
   }
-  if (!mouseLocked && isTouch) {
+  const mobileStart = isTouch || document.body.classList.contains('touch-mode');
+  if (!mouseLocked && mobileStart) {
     showHint('TOUCH CONTROLS ON', 1600);
   } else if (!mouseLocked) {
     showHint('CLICK TO LOOK \u00b7 MOUSE LOCK UNAVAILABLE', 1600);
@@ -4719,7 +4736,16 @@ function endRun(victory = false) {
   if (isBest) saveBest({ wave: game.wave, kills: game.kills, score });
   refreshBestLine();
 
-  el('overWave').textContent = String(game.wave);
+  if (hud.radioHud) hud.radioHud.classList.remove('show');
+  if (hud.streakHud) hud.streakHud.classList.remove('show');
+  if (hud.boss) { hud.boss.classList.remove('show'); hud.boss.style.opacity = '0'; }
+  if (tutorialCardEl) tutorialCardEl.classList.add('hidden');
+  document.body.classList.remove('tutorial-active');
+  streakCount = 0;
+  hitstopTimer = 0;
+  radioTimer = 0;
+  const dispWave = Math.max(1, game.wave || 0);
+  el('overWave').textContent = String(dispWave);
   el('overKills').textContent = String(game.kills);
   el('overHeads').textContent = String(game.headshots);
   el('overScore').textContent = String(score);
@@ -4762,8 +4788,8 @@ function endRun(victory = false) {
     renderChallenges();
   }
   el('overSub').textContent = (isBest
-    ? `New personal best. You held until wave ${game.wave}.`
-    : `You held until wave ${game.wave}. The relay kept transmitting without you.`) + challengeLine + ladderLine;
+    ? `New personal best. You held until wave ${dispWave}.`
+    : `You held until wave ${dispWave}. The relay kept transmitting without you.`) + challengeLine + ladderLine;
   hud.over.classList.remove('hidden');
   trackAnalyticsEvent('run_end', { victory: !!victory, wave: game.wave, kills: game.kills, score });
 }
@@ -5048,12 +5074,14 @@ function renderTutorial() {
   if (!tutorialCardEl) return;
   if (tutorialStep < 0 || tutorialStep >= TUTORIAL_STEPS.length || !game.running || game.over) {
     tutorialCardEl.classList.add('hidden');
+    document.body.classList.remove('tutorial-active');
     return;
   }
   const mobile = isTouch || document.body.classList.contains('touch-mode');
   const steps = mobile ? TUTORIAL_STEPS_TOUCH : TUTORIAL_STEPS_DESK;
   const s = steps[tutorialStep];
   tutorialCardEl.classList.remove('hidden');
+  document.body.classList.add('tutorial-active');
   if (el('tutStepLabel')) el('tutStepLabel').textContent = `TRAINING ${tutorialStep + 1}/${steps.length}`;
   if (el('tutTitle')) el('tutTitle').textContent = s.title;
   if (el('tutDesc')) el('tutDesc').textContent = s.desc;
@@ -5354,11 +5382,12 @@ function quickRestockDepot() {
   return true;
 }
 
-function buyItem(item) {
-  if (!game.running || game.over) return;
+function buyItem(item, overrideCost = null) {
+  if (!game.running || game.over) return false;
   const state = shopState(item);
-  if (state.maxed || !state.affordable) { audio.dryFire(); return; }
-  game.credits -= state.cost;
+  const charge = overrideCost !== null ? overrideCost : state.cost;
+  if (state.maxed || !canAfford(game.credits, charge)) { audio.dryFire(); return false; }
+  game.credits -= charge;
   audio.pickup();
 
   switch (item.id) {
@@ -5445,6 +5474,7 @@ function buyItem(item) {
   updateAmmoHud();
   updateWaveHud();
   renderShop();
+  return true;
 }
 
 function renderShop() {
@@ -5504,12 +5534,12 @@ function renderShop() {
         if (alreadyBought) return;
         const baseItem = SHOP_ITEMS.find((i) => i.id === deal.targetId);
         if (!baseItem || !canAfford(game.credits, deal.cost)) return;
-        if (!game.bmBought) game.bmBought = new Set();
-        game.bmBought.add(dealKey);
-        const savedCost = baseItem.baseCost;
-        baseItem.baseCost = deal.cost;
-        buyItem(baseItem);
-        baseItem.baseCost = savedCost;
+        const ok = buyItem(baseItem, deal.cost);
+        if (ok) {
+          if (!game.bmBought) game.bmBought = new Set();
+          game.bmBought.add(dealKey);
+          renderShop();
+        }
       });
 
       const foot = document.createElement('div');

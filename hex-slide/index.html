@@ -59,9 +59,10 @@
   <main>
     <h1>HEX SLIDE</h1>
     <div class="bar">
+      <span class="pill">LVL <b id="lvl" style="color:#a78bfa">1</b></span>
       <span class="pill">MOVES <b id="moves">0</b></span>
-      <span class="pill">⏱ <b id="time">0</b>s</span>
-      <span class="pill" id="status">ORDER 1–15</span>
+      <span class="pill" id="timePill">TIME <b id="time" style="color:#38bdf8">60</b>s</span>
+      <span class="pill" id="status">ORDER 1–8</span>
     </div>
     <div class="grid" id="grid"></div>
     <div class="note">Tap any tile adjacent to the empty space to slide it into place.</div>
@@ -75,47 +76,118 @@
 
 <script>
 (() => {
-  let board = [], moves = 0, secs = 0, timer = null, over = false;
+  const LEVELS = [
+    { size: 3, shuffles: 45, timeLimit: 60 },
+    { size: 3, shuffles: 85, timeLimit: 45 },
+    { size: 4, shuffles: 120, timeLimit: 120 },
+    { size: 4, shuffles: 160, timeLimit: 100 },
+    { size: 4, shuffles: 190, timeLimit: 85 }
+  ];
+  let level = 1, N = 3, timeLimit = 60, timeLeft = 60, board = [], moves = 0, timer = null, over = false;
 
-  function init() {
-    clearInterval(timer); timer = null; secs = 0; moves = 0; over = false;
-    board = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0];
-    // Guaranteed solvable random walk from solved state
-    let empty = 15, prev = -1;
-    for (let i = 0; i < 160; i++) {
-      const r = Math.floor(empty / 4), c = empty % 4, nbrs = [];
-      if (r > 0) nbrs.push(empty - 4);
-      if (r < 3) nbrs.push(empty + 4);
+  function getCfg(lvl) {
+    if (lvl <= LEVELS.length) return LEVELS[lvl - 1];
+    return { size: 4, shuffles: 200, timeLimit: Math.max(60, 85 - (lvl - LEVELS.length) * 5) };
+  }
+
+  function init(lvl = level) {
+    level = lvl;
+    const cfg = getCfg(level);
+    N = cfg.size; timeLimit = cfg.timeLimit; timeLeft = timeLimit;
+    clearInterval(timer); timer = null; moves = 0; over = false;
+    const total = N * N;
+    board = Array.from({ length: total }, (_, i) => (i === total - 1 ? 0 : i + 1));
+    let empty = total - 1, prev = -1;
+    for (let i = 0; i < cfg.shuffles; i++) {
+      const r = Math.floor(empty / N), c = empty % N, nbrs = [];
+      if (r > 0) nbrs.push(empty - N);
+      if (r < N - 1) nbrs.push(empty + N);
       if (c > 0) nbrs.push(empty - 1);
-      if (c < 3) nbrs.push(empty + 1);
+      if (c < N - 1) nbrs.push(empty + 1);
       const choices = nbrs.filter((n) => n !== prev);
       const pick = choices[Math.floor(Math.random() * choices.length)];
       [board[empty], board[pick]] = [board[pick], board[empty]];
       prev = empty; empty = pick;
     }
-    document.getElementById('status').textContent = 'ORDER 1–15';
-    document.getElementById('time').textContent = '0';
+    document.getElementById('lvl').textContent = level;
+    document.getElementById('status').textContent = `ORDER 1–${total - 1}`;
+    document.getElementById('time').textContent = timeLeft;
+    document.getElementById('time').style.color = '#38bdf8';
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'hexslide_start');
+    if (window.gtag) gtag('event', 'hexslide_start', { level, size: N });
+  }
+
+  function startTimer() {
+    if (timer) return;
+    timer = setInterval(() => {
+      if (over) return;
+      timeLeft--;
+      const tEl = document.getElementById('time');
+      tEl.textContent = Math.max(0, timeLeft);
+      if (timeLeft <= 10) tEl.style.color = '#fb7185';
+      if (timeLeft <= 0) {
+        over = true; clearInterval(timer); timer = null;
+        document.getElementById('status').textContent = "TIME'S UP!";
+        if (window.ValixisShell) {
+          ValixisShell.showResult({
+            won: false,
+            title: "TIME'S UP!",
+            subtitle: `You ran out of time (${timeLimit}s) on Level ${level}. Try again!`,
+            stats: [
+              { label: 'LEVEL', value: level },
+              { label: 'MOVES', value: moves },
+              { label: 'LIMIT', value: `${timeLimit}s` }
+            ],
+            primaryLabel: 'RETRY LEVEL',
+            onPrimary: () => init(level),
+            secondaryLabel: 'EXIT',
+            onSecondary: () => { window.location.href = '../'; }
+          });
+        }
+      }
+    }, 1000);
   }
 
   function clickTile(i) {
     if (over || board[i] === 0) return;
     const empty = board.indexOf(0);
-    const r1 = Math.floor(i / 4), c1 = i % 4, r2 = Math.floor(empty / 4), c2 = empty % 4;
+    const r1 = Math.floor(i / N), c1 = i % N, r2 = Math.floor(empty / N), c2 = empty % N;
     if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
-    if (!timer) timer = setInterval(() => { secs++; document.getElementById('time').textContent = secs; }, 1000);
+    startTimer();
+    if (window.ValixisAudio) ValixisAudio.play('move');
     [board[i], board[empty]] = [board[empty], board[i]];
     moves++;
-    if (board.every((v, idx) => idx === 15 ? v === 0 : v === idx + 1)) {
-      over = true; clearInterval(timer);
-      document.getElementById('status').textContent = `SOLVED ${secs}s!`;
+    const total = N * N;
+    if (board.every((v, idx) => idx === total - 1 ? v === 0 : v === idx + 1)) {
+      over = true; clearInterval(timer); timer = null;
+      const used = timeLimit - timeLeft;
+      document.getElementById('status').textContent = `SOLVED ${used}s!`;
+      const nextCfg = getCfg(level + 1);
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: true,
+          title: `LEVEL ${level} COMPLETE!`,
+          subtitle: `Solved in ${used}s with ${timeLeft}s left! Next: Level ${level + 1} (${nextCfg.size}×${nextCfg.size} in ${nextCfg.timeLimit}s).`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'MOVES', value: moves },
+            { label: 'TIME USED', value: `${used}s` }
+          ],
+          primaryLabel: 'NEXT LEVEL →',
+          onPrimary: () => init(level + 1),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
     }
     render();
   }
 
   function render() {
-    const g = document.getElementById('grid'); g.innerHTML = '';
+    const g = document.getElementById('grid');
+    g.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+    g.innerHTML = '';
     board.forEach((v, i) => {
       const d = document.createElement('div');
       d.className = 'tile' + (v === 0 ? ' empty' : (v === i + 1 ? ' right' : ''));
@@ -126,15 +198,13 @@
     document.getElementById('moves').textContent = moves;
   }
 
-  document.getElementById('newBtn').onclick = init;
-  init();
+  document.getElementById('newBtn').onclick = () => init(level);
+  init(1);
 })();
 </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'hex-slide',title:'Hex Slide',about:'Classic 15-puzzle sliding tile board with guaranteed solvable shuffles.',rules:['Slide numbered tiles into the empty space until 1–15 are in order.','Green borders show tiles already in their correct home slot!'],controls:'Tap any tile adjacent to the empty slot.',tips:'Solve the top row (1–4) and left column first, then finish the bottom-right 3×3.'});</script>
-
-  <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
-  <section id="valixis-game-guide" aria-label="Hex Slide Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'hex-slide',title:'Hex Slide',about:'Slide numbered tiles into order before the countdown timer hits zero.',rules:['Tap any tile next to the empty space to slide it.','Put all numbers in order (1–8 on 3×3, 1–15 on 4×4) before time runs out.','Green borders show tiles already in their right spot!'],controls:'Tap any tile next to the empty slot.',tips:'Finish the top row first, then solve the remaining rows.'});</script>
+<section id="valixis-game-guide" aria-label="Hex Slide Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#00e5ff;font-weight:700;margin-bottom:6px;">Sliding Tile Logic Puzzle &bull; VALIXIS Games</div>
     <h2 style="margin:0 0 10px;font-size:19px;color:#f8fafc;">How to Play Hex Slide</h2>
     <p style="margin:0 0 12px;">Hex Slide is a precision sliding-tile puzzle where you reorder numbered tiles into sequential order using a single open slot.</p>
@@ -152,6 +222,5 @@
       <a href="../contact/" style="color:#94a3b8;text-decoration:none;">Contact</a>
     </div>
   </section>
-
 </body>
 </html>

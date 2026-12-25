@@ -58,6 +58,8 @@
   </div>
   <main>
     <div class="bar">
+      <span class="pill">ROUND <b id="round" style="color:#a3ff33">1</b></span>
+      <span class="pill">ORBS <b id="orbs" style="color:#fb7185">0/5</b></span>
       <span class="pill">SCORE <b id="score">0</b></span>
       <span class="pill">BEST <b id="best">0</b></span>
       <button class="chip" data-spd="130">CHILL</button>
@@ -80,7 +82,12 @@
   const N = 20, SZ = 480 / N, KEY = 'valixisNeonSnakeBest';
   let best = 0; try { best = Number(localStorage.getItem(KEY) || '0') || 0; } catch (e) {}
   document.getElementById('best').textContent = best;
+  let round = 1, orbs = 0, target = 5;
   let snake, dir, nextDir, food, gold, score = 0, spd = 95, wrap = false, timer = null, sx = 0, sy = 0;
+
+  function roundTarget(r) {
+    return 3 + r * 2; // Round 1 = 5 orbs, Round 2 = 7 orbs, Round 3 = 9 orbs...
+  }
 
   function placeFood() {
     let p;
@@ -89,15 +96,23 @@
     return p;
   }
 
-  function start() {
+  function start(r = round, keepScore = false) {
     clearInterval(timer);
+    round = r;
+    target = roundTarget(round);
+    orbs = 0;
+    if (!keepScore) score = 0;
     snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
     dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
-    score = 0; food = placeFood(); gold = null;
-    document.getElementById('score').textContent = '0';
-    document.getElementById('msg').textContent = 'Running...';
+    food = placeFood(); gold = null;
+    document.getElementById('round').textContent = round;
+    document.getElementById('orbs').textContent = `0/${target}`;
+    document.getElementById('score').textContent = score;
+    document.getElementById('msg').textContent = `Round ${round}: Eat ${target} orbs!`;
+    if (window.ValixisShell) ValixisShell.hideResult();
+    draw();
     timer = setInterval(tick, spd);
-    if (window.gtag) gtag('event', 'snake_start', { spd, wrap });
+    if (window.gtag) gtag('event', 'snake_start', { round, spd, wrap });
   }
 
   function tick() {
@@ -108,21 +123,62 @@
     if (snake.some((s) => s.x === nx && s.y === ny)) return over();
     snake.unshift({ x: nx, y: ny });
     if (nx === food.x && ny === food.y) {
-      score += 10; food = placeFood();
+      score += 10; orbs++;
+      if (window.ValixisAudio) ValixisAudio.play('collect');
+      food = placeFood();
       if (!gold && Math.random() < 0.25) gold = { ...placeFood(), life: 36 };
     } else if (gold && nx === gold.x && ny === gold.y) {
-      score += 35; gold = null;
+      score += 35; orbs++;
+      if (window.ValixisAudio) ValixisAudio.play('collect');
+      gold = null;
     } else snake.pop();
     if (gold) { gold.life--; if (gold.life <= 0) gold = null; }
     if (score > best) { best = score; try { localStorage.setItem(KEY, String(best)); } catch (e) {} }
     document.getElementById('score').textContent = score;
     document.getElementById('best').textContent = best;
+    document.getElementById('orbs').textContent = `${orbs}/${target}`;
     draw();
+    if (orbs >= target) {
+      clearInterval(timer); timer = null;
+      document.getElementById('msg').textContent = `ROUND ${round} COMPLETE!`;
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: true,
+          title: `ROUND ${round} COMPLETE!`,
+          subtitle: `You ate ${target} orbs! Next: Round ${round + 1} (${roundTarget(round + 1)} orbs).`,
+          stats: [
+            { label: 'ROUND', value: round },
+            { label: 'SCORE', value: score },
+            { label: 'BEST', value: best }
+          ],
+          primaryLabel: 'NEXT ROUND →',
+          onPrimary: () => start(round + 1, true),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+    }
   }
 
   function over() {
     clearInterval(timer); timer = null;
     document.getElementById('msg').textContent = `GAME OVER — Score ${score}`;
+    if (window.ValixisShell) {
+      ValixisShell.showResult({
+        won: false,
+        title: `ROUND ${round} FAILED`,
+        subtitle: `You crashed! Reach ${target} orbs to pass Round ${round}.`,
+        stats: [
+          { label: 'ROUND', value: round },
+          { label: 'ORBS', value: `${orbs}/${target}` },
+          { label: 'SCORE', value: score }
+        ],
+        primaryLabel: 'RETRY ROUND',
+        onPrimary: () => start(round, false),
+        secondaryLabel: 'EXIT',
+        onSecondary: () => { window.location.href = '../'; }
+      });
+    }
   }
 
   function draw() {
@@ -164,7 +220,7 @@
     setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
   });
   document.querySelectorAll('[data-dir]').forEach((b) => b.onclick = () => setDir(b.dataset.dir));
-  document.getElementById('playBtn').onclick = start;
+  document.getElementById('playBtn').onclick = () => start(round, false);
   document.getElementById('wrapBtn').onclick = (e) => { wrap = !wrap; e.target.textContent = wrap ? 'WALLS: WRAP' : 'WALLS: SOLID'; };
   document.querySelectorAll('[data-spd]').forEach((b) => b.onclick = () => {
     spd = Number(b.dataset.spd);
@@ -183,10 +239,8 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'neon-snake',title:'Neon Snake',about:'Classic arcade snake with 3 speed modes, golden bonus orbs, and Solid/Wrap wall modes.',rules:['Eat pink energy orbs (+10) to grow longer and score points.','Catch fading golden bonus orbs (+35) before they vanish!','Avoid hitting your own tail (and walls in SOLID mode).'],controls:'Mobile: Swipe on the grid or tap the D-Pad. Desktop: Arrow keys or WASD.',tips:'Try WALLS: WRAP mode for high-speed loop-around maneuvers!'});</script>
-
-  <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
-  <section id="valixis-game-guide" aria-label="Neon Snake Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'neon-snake',title:'Neon Snake',about:'Guide the neon snake to eat energy orbs and clear each round.',rules:['Tap PLAY to start moving.','Eat pink and gold orbs to grow and fill the round goal.','Avoid hitting your own tail or solid walls to reach the next round!'],controls:'Swipe on the board, use the D-Pad, or press Arrow Keys / WASD.',tips:'Switch WALLS: WRAP in the top bar if you want to pass through screen edges.'});</script>
+<section id="valixis-game-guide" aria-label="Neon Snake Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#00e5ff;font-weight:700;margin-bottom:6px;">Arcade Reflex Action &bull; VALIXIS Games</div>
     <h2 style="margin:0 0 10px;font-size:19px;color:#f8fafc;">How to Play Neon Snake</h2>
     <p style="margin:0 0 12px;">Neon Snake is a smooth, responsive arcade classic set on a glowing cyber grid where every energy node you collect extends your tail and raises your speed.</p>
@@ -204,6 +258,5 @@
       <a href="../contact/" style="color:#94a3b8;text-decoration:none;">Contact</a>
     </div>
   </section>
-
 </body>
 </html>

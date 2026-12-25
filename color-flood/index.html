@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0d0d1a">
-  <title>Color Flood — 12×12 Strategy Fill Puzzle | VALIXIS Games</title>
-  <meta name="description" content="Play Color Flood free in your browser. Flood the entire 12x12 board with one color in 22 moves or fewer using 6 vibrant hues.">
+  <title>Color Flood — Strategy Fill Puzzle | VALIXIS Games</title>
+  <meta name="description" content="Play Color Flood free in your browser. Progressive strategy fill puzzle — flood the entire board with one color before your moves run out.">
   <link rel="canonical" href="https://games.valixis.tech/color-flood/">
   <link rel="icon" href="../favicon-32x32.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -60,12 +60,13 @@
   <main>
     <h1>COLOR FLOOD</h1>
     <div class="bar">
-      <span class="pill">MOVES <b id="moves">0</b> / 22</span>
+      <span class="pill">LVL <b id="lvl" style="color:#f472b6">1</b></span>
+      <span class="pill">MOVES <b id="moves">0</b> / <b id="maxMoves">16</b></span>
       <span class="pill" id="status">PICK A COLOR</span>
     </div>
     <div class="board" id="board"></div>
     <div class="palette" id="palette"></div>
-    <div class="note">Start from the top-left corner and flood the entire board into one color in 22 moves!</div>
+    <div class="note">Start from the top-left corner and flood the entire board into one color before your moves run out!</div>
     <div class="more">
       <a href="../simon-echo/">SIMON ECHO</a>
       <a href="../signal-toggle/">SIGNAL TOGGLE</a>
@@ -76,16 +77,31 @@
 
 <script>
 (() => {
-  const N = 12, MAX = 22;
+  const LEVELS = [
+    { n: 8, max: 16 },
+    { n: 10, max: 19 },
+    { n: 12, max: 22 },
+    { n: 14, max: 25 }
+  ];
   const COLORS = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
-  let grid, moves = 0, over = false;
+  let level = 1, N = 8, MAX = 16, grid, moves = 0, over = false;
 
-  function init() {
+  function getCfg(lvl) {
+    if (lvl <= LEVELS.length) return LEVELS[lvl - 1];
+    return { n: 14, max: Math.max(21, 25 - (lvl - LEVELS.length)) };
+  }
+
+  function init(lvl = level) {
+    level = lvl;
+    ({ n: N, max: MAX } = getCfg(level));
     grid = Array.from({ length: N }, () => Array.from({ length: N }, () => Math.floor(Math.random() * COLORS.length)));
     moves = 0; over = false;
+    document.getElementById('lvl').textContent = level;
+    document.getElementById('maxMoves').textContent = MAX;
     document.getElementById('status').textContent = 'PICK A COLOR';
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'colorflood_start');
+    if (window.gtag) gtag('event', 'colorflood_start', { level });
   }
 
   function flood(targetColor) {
@@ -106,13 +122,53 @@
     }
     moves++;
     const allSame = grid.every((row) => row.every((v) => v === targetColor));
-    if (allSame) { over = true; document.getElementById('status').textContent = `FLOODED IN ${moves}!`; }
-    else if (moves >= MAX) { over = true; document.getElementById('status').textContent = 'OUT OF MOVES!'; }
+    if (allSame) {
+      over = true;
+      document.getElementById('status').textContent = `FLOODED IN ${moves}!`;
+      const nextCfg = getCfg(level + 1);
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: true,
+          title: `LEVEL ${level} COMPLETE!`,
+          subtitle: `You flooded the whole ${N}×${N} board in ${moves} moves! Next: Level ${level + 1} (${nextCfg.n}×${nextCfg.n}, ${nextCfg.max} moves).`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'MOVES', value: `${moves}/${MAX}` }
+          ],
+          primaryLabel: 'NEXT LEVEL →',
+          onPrimary: () => init(level + 1),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+    } else if (moves >= MAX) {
+      over = true;
+      document.getElementById('status').textContent = 'OUT OF MOVES!';
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: false,
+          title: 'OUT OF MOVES!',
+          subtitle: `You ran out of moves on Level ${level} (${N}×${N}).`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'MOVES', value: `${moves}/${MAX}` }
+          ],
+          primaryLabel: 'RETRY LEVEL',
+          onPrimary: () => init(level),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+    } else if (window.ValixisAudio) {
+      ValixisAudio.play('flip');
+    }
     render();
   }
 
   function render() {
-    const b = document.getElementById('board'); b.innerHTML = '';
+    const b = document.getElementById('board');
+    b.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+    b.innerHTML = '';
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       const d = document.createElement('div'); d.className = 'cell';
       d.style.background = COLORS[grid[r][c]];
@@ -127,15 +183,13 @@
     s.onclick = () => flood(i);
     pal.appendChild(s);
   });
-  document.getElementById('newBtn').onclick = init;
-  init();
+  document.getElementById('newBtn').onclick = () => init(level);
+  init(1);
 })();
 </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'color-flood',title:'Color Flood',about:'12×12 color-spreading territory puzzle in 22 moves or fewer.',rules:['Your territory starts at the top-left corner tile.','Pick a color from the palette to flood your connected region and absorb matching neighbors.','Turn the entire 12×12 board into one solid color within 22 moves!'],controls:'Tap any color swatch below the board.',tips:'Choose the color that expands furthest toward the center and bottom-right corner.'});</script>
-
-  <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
-  <section id="valixis-game-guide" aria-label="Color Flood Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'color-flood',title:'Color Flood',about:'Turn the entire board into one solid color before your moves run out.',rules:['Your color area starts at the top-left corner.','Tap any color below the board to paint your area and connect matching neighbors.','Fill the whole board within the move limit to advance to the next level!'],controls:'Tap any color square below the board.',tips:'Pick the color that touches the most tiles near the middle of the board.'});</script>
+<section id="valixis-game-guide" aria-label="Color Flood Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#00e5ff;font-weight:700;margin-bottom:6px;">Logic & Pattern Puzzle &bull; VALIXIS Games</div>
     <h2 style="margin:0 0 10px;font-size:19px;color:#f8fafc;">How to Play Color Flood</h2>
     <p style="margin:0 0 12px;">Color Flood is a turn-based chromatic strategy puzzle where you unify an entire multi-colored grid into a single color from the top-left origin tile within a strict move limit.</p>
@@ -153,6 +207,5 @@
       <a href="../contact/" style="color:#94a3b8;text-decoration:none;">Contact</a>
     </div>
   </section>
-
 </body>
 </html>

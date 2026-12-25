@@ -31,29 +31,29 @@
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fbbf24; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
     .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
-    main { max-width: 520px; margin: 0 auto; padding: 16px 12px; text-align: center; }
-    h1 { font-size: clamp(26px, 5vw, 36px); letter-spacing: 2px; background: linear-gradient(90deg, #fbbf24, #f43f5e, #38bdf8); -webkit-background-clip: text; color: transparent; margin-bottom: 6px; }
-    .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 11px/1 ui-monospace, monospace; }
-    .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
-    .secret-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; padding: 10px; background: #0f172a; border-radius: 12px; border: 1px solid rgba(251,191,36,0.28); }
-    .peg { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); background: #1e293b; display: grid; place-items: center; font: 900 14px/1 ui-monospace, monospace; color: #94a3b8; }
-    .peg.sm { width: 28px; height: 28px; }
-    .board { display: grid; gap: 6px; background: #0d1526; border: 2px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 10px; margin-bottom: 12px; }
-    .row { display: grid; grid-template-columns: 28px 1fr 56px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 10px; background: rgba(255,255,255,0.025); }
+    main { max-width: 480px; margin: 0 auto; padding: 6px 10px; text-align: center; min-height: calc(100dvh - 128px); display: flex; flex-direction: column; justify-content: center; }
+    h1 { font-size: clamp(20px, 4vw, 26px); letter-spacing: 2px; background: linear-gradient(90deg, #fbbf24, #f43f5e, #38bdf8); -webkit-background-clip: text; color: transparent; margin-bottom: 4px; }
+    .bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 6px; font: 800 11px/1 ui-monospace, monospace; }
+    .pill { padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
+    .secret-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 6px; padding: 6px; background: #0f172a; border-radius: 10px; border: 1px solid rgba(251,191,36,0.28); }
+    .peg { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); background: #1e293b; display: grid; place-items: center; font: 900 12px/1 ui-monospace, monospace; color: #94a3b8; }
+    .peg.sm { width: 21px; height: 21px; }
+    .board { display: grid; gap: 3px; background: #0d1526; border: 2px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 6px; margin-bottom: 8px; }
+    .row { display: grid; grid-template-columns: 24px 1fr 48px; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 8px; background: rgba(255,255,255,0.025); }
     .row.active { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.35); }
-    .rnum { font: 800 11px/1 ui-monospace, monospace; color: #64748b; }
-    .slots { display: flex; justify-content: center; gap: 10px; }
-    .clues { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; justify-items: center; width: 36px; margin: 0 auto; }
-    .clue { width: 12px; height: 12px; border-radius: 50%; background: #1e293b; border: 1px solid rgba(255,255,255,0.15); }
+    .rnum { font: 800 10px/1 ui-monospace, monospace; color: #64748b; }
+    .slots { display: flex; justify-content: center; gap: 8px; }
+    .clues { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; justify-items: center; width: 30px; margin: 0 auto; }
+    .clue { width: 10px; height: 10px; border-radius: 50%; background: #1e293b; border: 1px solid rgba(255,255,255,0.15); }
     .clue.exact { background: #4ade80; border-color: #bbf7d0; box-shadow: 0 0 6px #4ade80; }
     .clue.near { background: #f8fafc; border-color: #cbd5e1; }
-    .palette { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-    .swatch { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); cursor: pointer; transition: transform .12s; }
+    .palette { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); cursor: pointer; transition: transform .12s; }
     .swatch:hover { transform: scale(1.1); }
     .actions { display: flex; gap: 8px; justify-content: center; }
-    .btn { cursor: pointer; border: none; border-radius: 10px; padding: 11px 22px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.2px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #070c16; }
+    .btn { cursor: pointer; border: none; border-radius: 10px; padding: 9px 18px; font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.2px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #070c16; }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .legend { margin-top: 10px; font-size: 11px; color: #94a3b8; }
+    .legend { margin-top: 6px; font-size: 11px; color: #94a3b8; }
     .more { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
     .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     @media (max-width: 600px) {
@@ -76,7 +76,8 @@
   <main>
     <h1>MASTER CODE</h1>
     <div class="bar">
-      <span class="pill">TURN <b id="turn">1</b> / 10</span>
+      <span class="pill">LVL <b id="lvl" style="color:#fbbf24">1</b></span>
+      <span class="pill">TURN <b id="turn">1</b> / <b id="maxTurns">10</b></span>
       <span class="pill" id="status">CRACK THE CODE</span>
     </div>
     <div class="secret-row" id="secretRow"></div>
@@ -87,27 +88,54 @@
       <button class="btn" id="checkBtn" disabled>CHECK</button>
       <button class="chip" id="shareBtn">SHARE</button>
     </div>
-    <div class="legend">🟢 = right color &amp; right spot &nbsp;&middot;&nbsp; ⚪ = right color, wrong spot</div>
-    <div class="more">
-      <a href="../peg-solitaire/">PEG SOLITAIRE</a>
-      <a href="../word-quest/">WORD QUEST</a>
-      <a href="../valixis-sudoku/">VALIXIS SUDOKU</a>
-      <a href="../dead-signal/">DEAD SIGNAL</a>
-    </div>
+    <div class="legend">Green = right color &amp; spot &nbsp;&middot;&nbsp; White = right color, wrong spot</div>
   </main>
 
 <script>
 (() => {
-  const COLORS = ['#ef4444', '#f59e0b', '#eab308', '#22c55e', '#38bdf8', '#a855f7'];
-  const MAX_TURNS = 10;
-  let secret = [], rows = [], cur = [], over = false, won = false;
+  const ALL_COLORS = ['#ef4444', '#facc15', '#3b82f6', '#22c55e', '#a855f7', '#ec4899'];
+  const LEVELS = [
+    { colors: 4, turns: 10 },
+    { colors: 5, turns: 10 },
+    { colors: 6, turns: 10 },
+    { colors: 6, turns: 9 },
+    { colors: 6, turns: 8 }
+  ];
+  let level = 1, numColors = 4, maxTurns = 10, secret = [], rows = [], cur = [], over = false, won = false;
 
-  function init() {
-    secret = Array.from({ length: 4 }, () => Math.floor(Math.random() * COLORS.length));
+  function getCfg(lvl) {
+    return LEVELS[Math.min(lvl - 1, LEVELS.length - 1)];
+  }
+
+  function buildPalette() {
+    const pal = document.getElementById('palette');
+    pal.innerHTML = '';
+    ALL_COLORS.slice(0, numColors).forEach((col, i) => {
+      const sw = document.createElement('button'); sw.className = 'swatch'; sw.style.background = col;
+      sw.onclick = () => {
+        if (!over && cur.length < 4) {
+          if (window.ValixisAudio) ValixisAudio.play('click');
+          cur.push(i);
+          render();
+        }
+      };
+      pal.appendChild(sw);
+    });
+  }
+
+  function init(lvl = level) {
+    level = lvl;
+    const cfg = getCfg(level);
+    numColors = cfg.colors; maxTurns = cfg.turns;
+    secret = Array.from({ length: 4 }, () => Math.floor(Math.random() * numColors));
     rows = []; cur = []; over = false; won = false;
+    document.getElementById('lvl').textContent = level;
+    document.getElementById('maxTurns').textContent = maxTurns;
     document.getElementById('status').textContent = 'CRACK THE CODE';
+    if (window.ValixisShell) ValixisShell.hideResult();
+    buildPalette();
     render();
-    if (window.gtag) gtag('event', 'mastercode_start');
+    if (window.gtag) gtag('event', 'mastercode_start', { level });
   }
 
   function scoreGuess(g, s) {
@@ -132,10 +160,43 @@
     if (res.exact === 4) {
       over = true; won = true;
       document.getElementById('status').textContent = `CRACKED IN ${rows.length}!`;
-      if (window.gtag) gtag('event', 'mastercode_win', { turns: rows.length });
-    } else if (rows.length >= MAX_TURNS) {
+      if (window.gtag) gtag('event', 'mastercode_win', { level, turns: rows.length });
+      const nextCfg = getCfg(level + 1);
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: true,
+          title: `LEVEL ${level} CRACKED!`,
+          subtitle: `You broke the code in ${rows.length} turns! Next: Level ${level + 1} (${nextCfg.colors} colors, ${nextCfg.turns} turns).`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'TURNS', value: `${rows.length}/${maxTurns}` }
+          ],
+          primaryLabel: `NEXT LEVEL →`,
+          onPrimary: () => init(level + 1),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+    } else if (rows.length >= maxTurns) {
       over = true;
-      document.getElementById('status').textContent = 'CODE LOCKED — RETRY';
+      document.getElementById('status').textContent = 'CODE LOCKED';
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: false,
+          title: 'OUT OF TURNS!',
+          subtitle: `You didn't crack the secret code on Level ${level}. The secret is now revealed at the top.`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'TURNS', value: `${maxTurns}/${maxTurns}` }
+          ],
+          primaryLabel: 'RETRY LEVEL',
+          onPrimary: () => init(level),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+    } else if (window.ValixisAudio) {
+      ValixisAudio.play('move');
     }
     render();
   }
@@ -144,13 +205,13 @@
     const sr = document.getElementById('secretRow'); sr.innerHTML = '';
     for (let i = 0; i < 4; i++) {
       const p = document.createElement('div'); p.className = 'peg';
-      if (over) p.style.background = COLORS[secret[i]];
+      if (over) p.style.background = ALL_COLORS[secret[i]];
       else p.textContent = '?';
       sr.appendChild(p);
     }
 
     const b = document.getElementById('board'); b.innerHTML = '';
-    for (let r = 0; r < MAX_TURNS; r++) {
+    for (let r = 0; r < maxTurns; r++) {
       const row = document.createElement('div');
       const isCur = !over && r === rows.length;
       row.className = 'row' + (isCur ? ' active' : '');
@@ -160,7 +221,7 @@
       for (let i = 0; i < 4; i++) {
         const p = document.createElement('div'); p.className = 'peg sm';
         const col = entry ? entry.guess[i] : (isCur ? cur[i] : undefined);
-        if (col !== undefined) p.style.background = COLORS[col];
+        if (col !== undefined) p.style.background = ALL_COLORS[col];
         slots.appendChild(p);
       }
       const clues = document.createElement('div'); clues.className = 'clues';
@@ -174,33 +235,24 @@
       b.appendChild(row);
     }
 
-    document.getElementById('turn').textContent = Math.min(MAX_TURNS, rows.length + 1);
+    document.getElementById('turn').textContent = Math.min(maxTurns, rows.length + 1);
     document.getElementById('checkBtn').disabled = over || cur.length !== 4;
   }
 
-  const pal = document.getElementById('palette');
-  COLORS.forEach((col, i) => {
-    const sw = document.createElement('button'); sw.className = 'swatch'; sw.style.background = col;
-    sw.onclick = () => { if (!over && cur.length < 4) { cur.push(i); render(); } };
-    pal.appendChild(sw);
-  });
-
   document.getElementById('backBtn').onclick = () => { if (!over && cur.length) { cur.pop(); render(); } };
   document.getElementById('checkBtn').onclick = submit;
-  document.getElementById('newBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init(level);
   document.getElementById('shareBtn').onclick = async () => {
-    const txt = won ? `I cracked Master Code in ${rows.length}/10 turns on VALIXIS Games! https://games.valixis.tech/master-code/` : `Can you crack Master Code on VALIXIS Games? https://games.valixis.tech/master-code/`;
+    const txt = won ? `I cracked Master Code Level ${level} in ${rows.length}/${maxTurns} turns on VALIXIS Games! https://games.valixis.tech/master-code/` : `Can you crack Master Code on VALIXIS Games? https://games.valixis.tech/master-code/`;
     try { if (navigator.share) { await navigator.share({ title: 'Master Code', text: txt, url: 'https://games.valixis.tech/master-code/' }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; setTimeout(() => { document.getElementById('shareBtn').textContent = 'SHARE'; }, 1500); } catch (e) {}
   };
-  init();
+  init(1);
 })();
 </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'master-code',title:'Master Code',about:'Classic 4-peg secret code-breaking deduction game in 10 turns.',rules:['Pick 4 colored pegs and tap CHECK to test your guess.','Green clue = right color & right position. White clue = right color, wrong position.','Crack the hidden 4-peg code within 10 turns!'],controls:'Tap color swatches to fill slots, then tap CHECK.',tips:'Use your first two guesses with 4 distinct colors to identify which colors are in the code.'});</script>
-
-  <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
-  <section id="valixis-game-guide" aria-label="Master Code Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'master-code',compact:true,title:'Master Code',about:'Guess the hidden 4-color secret code before you run out of turns.',rules:['Tap 4 colors to build your guess, then tap CHECK.','Green dot = right color in the right spot. White dot = right color, wrong spot.','Crack the code before your turns run out to reach the next level!'],controls:'Tap the colored circles to fill slots, then tap CHECK.',tips:'Test different colors on your first two turns to find which colors are in the secret code.'});</script>
+<section id="valixis-game-guide" aria-label="Master Code Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#00e5ff;font-weight:700;margin-bottom:6px;">Deductive Codebreaking Puzzle &bull; VALIXIS Games</div>
     <h2 style="margin:0 0 10px;font-size:19px;color:#f8fafc;">How to Play Master Code</h2>
     <p style="margin:0 0 12px;">Master Code is a pure logic deduction challenge where you crack a hidden four-peg color sequence within limited guesses using exact and partial match clues.</p>
@@ -218,6 +270,5 @@
       <a href="../contact/" style="color:#94a3b8;text-decoration:none;">Contact</a>
     </div>
   </section>
-
 </body>
 </html>

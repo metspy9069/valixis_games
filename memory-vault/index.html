@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0e0a1a">
   <title>Memory Vault — Card Matching Puzzle | VALIXIS Games</title>
-  <meta name="description" content="Play Memory Vault free in your browser. Classic pair-matching memory board game with 3 grid sizes, move counter, timer, and best scores.">
+  <meta name="description" content="Play Memory Vault free in your browser. Progressive pair-matching memory puzzle with custom neon vector symbols, levels, move limits, and timer.">
   <link rel="canonical" href="https://games.valixis.tech/memory-vault/">
   <link rel="icon" href="../favicon-32x32.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -53,10 +53,11 @@
     .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 14px; font: 800 12px/1 ui-monospace, monospace; }
     .pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
     .grid { display: grid; gap: 10px; margin: 0 auto; max-width: 520px; }
-    .card { aspect-ratio: 1 / 1; border-radius: 12px; background: linear-gradient(135deg, #271a45, #18102d); border: 2px solid rgba(244,114,182,0.3); display: grid; place-items: center; font-size: clamp(24px, 6vw, 40px); cursor: pointer; transition: transform .16s, background .2s, border-color .2s; }
+    .card { aspect-ratio: 1 / 1; border-radius: 12px; background: linear-gradient(135deg, #271a45, #18102d); border: 2px solid rgba(244,114,182,0.3); display: grid; place-items: center; padding: 8%; cursor: pointer; transition: transform .16s, background .2s, border-color .2s; overflow: hidden; }
+    .card svg, .card img { width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 8px; object-fit: contain; }
     .card:hover { transform: scale(1.03); }
-    .card.open { background: #1e293b; border-color: #38bdf8; }
-    .card.matched { background: rgba(74,222,128,0.18); border-color: #4ade80; cursor: default; }
+    .card.open { background: #162036; border-color: #38bdf8; }
+    .card.matched { background: rgba(74,222,128,0.16); border-color: #4ade80; cursor: default; }
     .more { margin-top: 16px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font: 700 10px/1 ui-monospace, monospace; }
     .more a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); padding: 6px 10px; border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; }
     @media (max-width: 600px) {
@@ -72,16 +73,14 @@
 <body>
   <div class="topbar">
     <div class="brand"><a href="../">← ARCADE</a><span>MEMORY VAULT</span></div>
-    <button class="chip" id="newBtn">NEW GAME</button>
+    <button class="chip" id="newBtn">RESTART</button>
   </div>
   <main>
     <h1>MEMORY VAULT</h1>
     <div class="bar">
-      <button class="chip active" data-pairs="6">4×3</button>
-      <button class="chip" data-pairs="8">4×4</button>
-      <button class="chip" data-pairs="10">5×4</button>
-      <span class="pill">MOVES <b id="moves">0</b></span>
-      <span class="pill">⏱ <b id="time">0</b>s</span>
+      <span class="pill">LVL <b id="lvl" style="color:#f472b6">1</b></span>
+      <span class="pill">MOVES <b id="moves">0</b>/<b id="maxMoves">11</b></span>
+      <span class="pill">TIME <b id="time">0</b>s</span>
       <span class="pill" id="status">PLAY</span>
     </div>
     <div class="grid" id="grid"></div>
@@ -97,58 +96,167 @@
 
 <script>
 (() => {
-  const ICONS = ['⚡','🔥','💎','🛡️','🎯','🚀','🌙','⭐','🎲','👑','🔮','🏆'];
-  let pairs = 6, deck = [], first = null, lock = false, moves = 0, matched = 0, timer = null, secs = 0;
+  const LEVELS = [
+    { pairs: 3, cols: 3, maxMoves: 8 },
+    { pairs: 6, cols: 4, maxMoves: 16 },
+    { pairs: 8, cols: 4, maxMoves: 22 },
+    { pairs: 10, cols: 5, maxMoves: 28 },
+    { pairs: 12, cols: 6, maxMoves: 34 },
+    { pairs: 15, cols: 6, maxMoves: 42 },
+    { pairs: 18, cols: 6, maxMoves: 50 }
+  ];
 
-  function init() {
-    clearInterval(timer); timer = null; secs = 0; moves = 0; matched = 0; first = null; lock = false;
-    const pool = ICONS.slice(0, pairs);
-    deck = [...pool, ...pool].sort(() => Math.random() - 0.5).map((icon) => ({ icon, open: false, matched: false }));
+  const BACK_SVG = `<svg viewBox="0 0 64 64" fill="none"><rect x="10" y="10" width="44" height="44" rx="10" stroke="#f472b6" stroke-opacity="0.35" stroke-width="2.5"/><polygon points="32,18 46,32 32,46 18,32" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="2.5" fill="#f472b6" fill-opacity="0.12"/><circle cx="32" cy="32" r="4" fill="#f472b6" fill-opacity="0.65"/></svg>`;
+
+  const CARD_IMAGES = [
+    { src: '../assets/icons/pulse-breaker.svg', alt: 'Pulse Breaker' },
+    { src: '../assets/icons/neon-snake.svg', alt: 'Neon Snake' },
+    { src: '../assets/icons/valixis-chess.svg', alt: 'Chess' },
+    { src: '../assets/icons/crown-cross.svg', alt: 'Crown Cross' },
+    { src: '../assets/icons/fleet-grid.svg', alt: 'Fleet Grid' },
+    { src: '../assets/icons/dice-poker.svg', alt: 'Dice Poker' },
+    { src: '../assets/icons/neon-mines.svg', alt: 'Neon Mines' },
+    { src: '../assets/icons/valixis-sudoku.svg', alt: 'Sudoku' },
+    { src: '../assets/icons/tile-merge.svg', alt: 'Tile Merge' },
+    { src: '../assets/icons/word-quest.svg', alt: 'Word Quest' },
+    { src: '../assets/icons/disc-spire.svg', alt: 'Disc Spire' },
+    { src: '../assets/icons/simon-echo.svg', alt: 'Simon Echo' },
+    { src: '../assets/icons/color-flood.svg', alt: 'Color Flood' },
+    { src: '../assets/icons/master-code.svg', alt: 'Master Code' },
+    { src: '../assets/icons/peg-solitaire.svg', alt: 'Peg Solitaire' },
+    { src: '../assets/icons/hex-slide.svg', alt: 'Hex Slide' },
+    { src: '../assets/icons/signal-toggle.svg', alt: 'Signal Toggle' },
+    { src: '../assets/icons/skyline-baron.svg', alt: 'City Tycoon' }
+  ];
+
+  let level = 1, cfg = LEVELS[0], deck = [], first = null, lock = false, moves = 0, matched = 0, timer = null, secs = 0, over = false;
+
+  function getLevelCfg(lvl) {
+    return LEVELS[Math.min(lvl - 1, LEVELS.length - 1)];
+  }
+
+  function init(lvl = level) {
+    level = lvl;
+    cfg = getLevelCfg(level);
+    clearInterval(timer); timer = null; secs = 0; moves = 0; matched = 0; first = null; lock = false; over = false;
+    const pool = CARD_IMAGES.map((_, i) => i).slice(0, cfg.pairs);
+    deck = [...pool, ...pool].sort(() => Math.random() - 0.5).map((sym) => ({ sym, open: false, matched: false }));
+    document.getElementById('lvl').textContent = level;
+    document.getElementById('maxMoves').textContent = cfg.maxMoves;
     document.getElementById('status').textContent = 'PLAY';
     document.getElementById('time').textContent = '0';
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'memory_start', { pairs });
+    if (window.gtag) gtag('event', 'memory_start', { level, pairs: cfg.pairs });
   }
 
   function flip(i) {
-    if (lock || deck[i].open || deck[i].matched) return;
+    if (over || lock || deck[i].open || deck[i].matched) return;
     if (!timer) timer = setInterval(() => { secs++; document.getElementById('time').textContent = secs; }, 1000);
+    if (window.ValixisAudio) ValixisAudio.play('flip');
     deck[i].open = true;
     render();
     if (first === null) { first = i; return; }
     moves++;
-    if (deck[first].icon === deck[i].icon) {
+    if (deck[first].sym === deck[i].sym) {
       deck[first].matched = true; deck[i].matched = true;
       matched += 1; first = null;
-      if (matched === pairs) { clearInterval(timer); document.getElementById('status').textContent = `WON IN ${moves}!`; }
+      if (window.ValixisAudio) ValixisAudio.play('collect');
+      if (matched === cfg.pairs) {
+        over = true; clearInterval(timer);
+        document.getElementById('status').textContent = 'WON!';
+        const nextCfg = getLevelCfg(level + 1);
+        if (window.ValixisShell) {
+          ValixisShell.showResult({
+            won: true,
+            title: `LEVEL ${level} COMPLETE!`,
+            subtitle: `Next up: Level ${level + 1} (${nextCfg.pairs} pairs, max ${nextCfg.maxMoves} moves).`,
+            stats: [
+              { label: 'LEVEL', value: level },
+              { label: 'MOVES', value: `${moves}/${cfg.maxMoves}` },
+              { label: 'TIME', value: `${secs}s` }
+            ],
+            primaryLabel: 'NEXT LEVEL →',
+            onPrimary: () => init(level + 1),
+            secondaryLabel: 'EXIT',
+            onSecondary: () => { window.location.href = '../'; }
+          });
+        }
+      } else if (moves >= cfg.maxMoves) {
+        over = true; clearInterval(timer);
+        document.getElementById('status').textContent = 'OUT OF MOVES';
+        if (window.ValixisShell) {
+          ValixisShell.showResult({
+            won: false,
+            title: 'OUT OF MOVES!',
+            subtitle: `You matched ${matched} of ${cfg.pairs} pairs on Level ${level}.`,
+            stats: [
+              { label: 'LEVEL', value: level },
+              { label: 'MATCHED', value: `${matched}/${cfg.pairs}` },
+              { label: 'TIME', value: `${secs}s` }
+            ],
+            primaryLabel: 'RETRY LEVEL',
+            onPrimary: () => init(level),
+            secondaryLabel: 'EXIT',
+            onSecondary: () => { window.location.href = '../'; }
+          });
+        }
+      }
       render();
     } else {
       lock = true;
       const a = first, b = i;
       first = null;
-      setTimeout(() => { deck[a].open = false; deck[b].open = false; lock = false; render(); }, 620);
+      setTimeout(() => {
+        deck[a].open = false; deck[b].open = false; lock = false;
+        if (!over && moves >= cfg.maxMoves) {
+          over = true; clearInterval(timer);
+          document.getElementById('status').textContent = 'OUT OF MOVES';
+          if (window.ValixisShell) {
+            ValixisShell.showResult({
+              won: false,
+              title: 'OUT OF MOVES!',
+              subtitle: `You used all ${cfg.maxMoves} moves on Level ${level}.`,
+              stats: [
+                { label: 'LEVEL', value: level },
+                { label: 'MATCHED', value: `${matched}/${cfg.pairs}` },
+                { label: 'TIME', value: `${secs}s` }
+              ],
+              primaryLabel: 'RETRY LEVEL',
+              onPrimary: () => init(level),
+              secondaryLabel: 'RESTART LEVEL 1',
+              onSecondary: () => init(1)
+            });
+          }
+        }
+        render();
+      }, 600);
     }
   }
 
   function render() {
     const g = document.getElementById('grid');
-    g.style.gridTemplateColumns = `repeat(${pairs === 10 ? 5 : 4}, 1fr)`;
+    g.style.gridTemplateColumns = `repeat(${cfg.cols}, 1fr)`;
     g.innerHTML = '';
     deck.forEach((c, i) => {
       const el = document.createElement('div');
       el.className = 'card' + (c.open ? ' open' : '') + (c.matched ? ' matched' : '');
-      el.textContent = (c.open || c.matched) ? c.icon : '◆';
+      if (c.open || c.matched) {
+        const img = document.createElement('img');
+        img.src = CARD_IMAGES[c.sym].src;
+        img.alt = CARD_IMAGES[c.sym].alt;
+        el.appendChild(img);
+      } else {
+        el.innerHTML = BACK_SVG;
+      }
       el.onclick = () => flip(i);
       g.appendChild(el);
     });
     document.getElementById('moves').textContent = moves;
   }
 
-  document.getElementById('newBtn').onclick = init;
-  document.querySelectorAll('[data-pairs]').forEach((b) => {
-    b.onclick = () => { pairs = Number(b.dataset.pairs); document.querySelectorAll('[data-pairs]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
-  });
-  init();
+  document.getElementById('newBtn').onclick = () => init(level);
+  init(1);
 })();
 </script>
 
@@ -160,10 +268,8 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'memory-vault',title:'Memory Vault',about:'Pair-matching memory card puzzle with 4×3, 4×4, and 5×4 grid sizes.',rules:['Tap any two hidden cards to flip and reveal their symbols.','Matching pairs stay unlocked; mismatches flip back after a moment.','Clear all pairs in the fewest moves and fastest time!'],controls:'Tap any face-down card to flip it.',tips:'Scan rows systematically so you remember positions of unmatched symbols.'});</script>
-
-  <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
-  <section id="valixis-game-guide" aria-label="Memory Vault Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'memory-vault',title:'Memory Vault',about:'Flip cards to find matching neon symbol pairs and clear each level.',rules:['Tap any two hidden cards to flip them over.','If the symbols match, they stay open. If not, they flip back.','Match every pair before you run out of moves to unlock the next level!'],controls:'Tap any face-down card to flip it.',tips:'Remember where each shape sits so you save moves on later levels.'});</script>
+<section id="valixis-game-guide" aria-label="Memory Vault Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#00e5ff;font-weight:700;margin-bottom:6px;">Visual Recall & Speed Match &bull; VALIXIS Games</div>
     <h2 style="margin:0 0 10px;font-size:19px;color:#f8fafc;">How to Play Memory Vault</h2>
     <p style="margin:0 0 12px;">Memory Vault challenges your short-term spatial recall as you flip encrypted cyber cards to pair matching symbols in the fewest moves and fastest time.</p>
@@ -181,6 +287,5 @@
       <a href="../contact/" style="color:#94a3b8;text-decoration:none;">Contact</a>
     </div>
   </section>
-
 </body>
 </html>

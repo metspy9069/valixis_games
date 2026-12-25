@@ -208,15 +208,33 @@
       @media (max-width: 600px) { .vx-btn-label { display: none; } .vx-icon-btn { padding: 0 8px; } }
       .vx-info-backdrop { position: fixed; inset: 0; background: rgba(4,8,18,0.84); backdrop-filter: blur(8px); z-index: 95; display: flex; align-items: center; justify-content: center; padding: 16px; }
       .vx-info-backdrop.hidden { display: none; }
-      .vx-info-card { width: min(460px, 95vw); max-height: 84dvh; overflow-y: auto; background: #0d1628; border: 1px solid rgba(56,189,248,0.45); border-radius: 16px; padding: 22px 20px; color: #f1f5f9; box-shadow: 0 24px 64px rgba(0,0,0,0.75); text-align: left; }
-      .vx-info-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
-      .vx-info-head h2 { font: 900 20px/1.2 system-ui, sans-serif; color: #38bdf8; letter-spacing: 0.5px; }
+      .vx-info-card { width: min(460px, 95vw); max-height: 84dvh; overflow-y: auto; background: #0d1628; border: 1px solid rgba(56,189,248,0.45); border-radius: 16px; padding: 24px 22px; color: #f1f5f9; box-shadow: 0 24px 64px rgba(0,0,0,0.75); text-align: left; }
+      .vx-info-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+      .vx-info-head h2 { font: 900 22px/1.2 system-ui, sans-serif; color: #38bdf8; letter-spacing: 0.4px; }
       .vx-info-close { cursor: pointer; width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #f8fafc; font: 800 15px/1 sans-serif; flex-shrink: 0; }
-      .vx-info-sec { margin-bottom: 12px; }
-      .vx-info-sec h3 { font: 800 10px/1 ui-monospace, monospace; letter-spacing: 1.6px; color: #fbbf24; margin-bottom: 6px; text-transform: uppercase; }
-      .vx-info-sec p, .vx-info-sec li { font-size: 13px; line-height: 1.5; color: #cbd5e1; }
-      .vx-info-sec ol, .vx-info-sec ul { padding-left: 20px; display: grid; gap: 5px; }
-      .vx-info-play { cursor: pointer; width: 100%; margin-top: 8px; border: none; border-radius: 10px; padding: 13px 18px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #38bdf8, #4ade80); color: #05101b; }
+      .vx-info-sec { margin-bottom: 14px; }
+      .vx-info-sec h3 { font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.4px; color: #fbbf24; margin-bottom: 7px; text-transform: uppercase; }
+      .vx-info-sec p, .vx-info-sec li { font-size: 14.5px; line-height: 1.6; color: #e2e8f0; }
+      .vx-info-sec ol, .vx-info-sec ul { padding-left: 20px; display: grid; gap: 6px; }
+      .vx-info-play { cursor: pointer; width: 100%; margin-top: 8px; border: none; border-radius: 10px; padding: 14px 18px; font: 800 13px/1 ui-monospace, monospace; letter-spacing: 1.4px; background: linear-gradient(90deg, #38bdf8, #4ade80); color: #05101b; }
+
+      .vx-res-backdrop { position: fixed; inset: 0; background: rgba(4,8,18,0.86); backdrop-filter: blur(8px); z-index: 98; display: flex; align-items: center; justify-content: center; padding: 16px; }
+      .vx-res-backdrop.hidden { display: none; }
+      .vx-res-card { width: min(420px, 94vw); background: #0d1628; border: 2px solid rgba(74,222,128,0.55); border-radius: 18px; padding: 26px 22px 22px; color: #f8fafc; text-align: center; box-shadow: 0 24px 64px rgba(0,0,0,0.8); animation: vxPop .2s ease-out; }
+      .vx-res-card.lose { border-color: rgba(251,113,133,0.6); }
+      @keyframes vxPop { from { opacity: 0; transform: scale(0.92) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+      .vx-res-badge { width: 54px; height: 54px; border-radius: 14px; margin: 0 auto 12px; display: grid; place-items: center; background: rgba(74,222,128,0.14); border: 1px solid rgba(74,222,128,0.45); color: #4ade80; }
+      .vx-res-card.lose .vx-res-badge { background: rgba(251,113,133,0.14); border-color: rgba(251,113,133,0.45); color: #fb7185; }
+      .vx-res-title { font: 900 22px/1.2 system-ui, sans-serif; letter-spacing: 0.5px; color: #4ade80; margin-bottom: 6px; }
+      .vx-res-card.lose .vx-res-title { color: #fb7185; }
+      .vx-res-sub { font-size: 14px; line-height: 1.5; color: #cbd5e1; margin-bottom: 16px; }
+      .vx-res-stats { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+      .vx-res-stat { padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); font: 800 11px/1.2 ui-monospace, monospace; color: #94a3b8; }
+      .vx-res-stat b { display: block; font-size: 15px; color: #f8fafc; margin-top: 3px; }
+      .vx-res-actions { display: grid; gap: 8px; }
+      .vx-res-btn { cursor: pointer; width: 100%; border: none; border-radius: 10px; padding: 13px 16px; font: 800 12px/1 ui-monospace, monospace; letter-spacing: 1.3px; background: linear-gradient(90deg, #4ade80, #38bdf8); color: #05101b; }
+      .vx-res-card.lose .vx-res-btn { background: linear-gradient(90deg, #fb7185, #f59e0b); color: #0c060c; }
+      .vx-res-sec-btn { cursor: pointer; width: 100%; border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 11px 16px; font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.1px; background: rgba(255,255,255,0.06); color: #e2e8f0; }
 
       .vx-guide-card { max-width: 760px; width: calc(100% - 24px); margin: 18px auto 14px; background: rgba(13, 22, 40, 0.9); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 14px; padding: 16px 18px; text-align: left; color: #e2e8f0; }
       .vx-guide-card h3 { font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.8px; color: #fbbf24; margin-bottom: 8px; }
@@ -229,7 +247,7 @@
   }
 
   function mountKidGuide(cfg) {
-    if (cfg.fullscreen || document.getElementById('vxGuideCard')) return;
+    if (cfg.fullscreen || cfg.compact || document.getElementById('vxGuideCard')) return;
     const guide = document.createElement('section');
     guide.id = 'vxGuideCard';
     guide.className = 'vx-guide-card';
@@ -305,13 +323,13 @@
           <button type="button" class="vx-info-close" id="vxInfoClose" aria-label="Close">✕</button>
         </div>
         <div class="vx-info-sec">
-          <h3>HOW THIS GAME WORKS</h3>
+          <h3>WHAT YOU DO</h3>
           <p>${cfg.about || ''}</p>
         </div>
-        ${rulesHtml ? `<div class="vx-info-sec"><h3>STEP-BY-STEP RULES</h3><ol>${rulesHtml}</ol></div>` : ''}
+        ${rulesHtml ? `<div class="vx-info-sec"><h3>HOW TO PLAY</h3><ol>${rulesHtml}</ol></div>` : ''}
         ${cfg.controls ? `<div class="vx-info-sec"><h3>CONTROLS</h3><p>${cfg.controls}</p></div>` : ''}
-        ${cfg.tips ? `<div class="vx-info-sec"><h3>PRO TIP</h3><p>${cfg.tips}</p></div>` : ''}
-        <button type="button" class="vx-info-play" id="vxInfoPlay">GOT IT — PLAY!</button>
+        ${cfg.tips ? `<div class="vx-info-sec"><h3>QUICK TIP</h3><p>${cfg.tips}</p></div>` : ''}
+        <button type="button" class="vx-info-play" id="vxInfoPlay">START PLAYING</button>
       </div>
     `;
     document.body.appendChild(modal);
@@ -333,6 +351,25 @@
     }
   }
 
+  function ensureResultModal() {
+    let modal = document.getElementById('vxResultModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'vxResultModal';
+    modal.className = 'vx-res-backdrop hidden';
+    modal.innerHTML = `
+      <div class="vx-res-card" role="dialog" aria-modal="true" aria-labelledby="vxResTitle">
+        <div class="vx-res-badge" id="vxResBadge"></div>
+        <h2 class="vx-res-title" id="vxResTitle"></h2>
+        <p class="vx-res-sub" id="vxResSub"></p>
+        <div class="vx-res-stats" id="vxResStats"></div>
+        <div class="vx-res-actions" id="vxResActions"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    return modal;
+  }
+
   window.ValixisShell = {
     init(cfg = {}) {
       activeTheme = cfg.musicTheme || GAME_THEMES[cfg.gameId] || 'board';
@@ -346,6 +383,52 @@
       };
       window.addEventListener('pointerdown', unlockOnce, { passive: true });
       window.addEventListener('keydown', unlockOnce, { passive: true });
+    },
+    showResult(opts = {}) {
+      injectStyles();
+      const modal = ensureResultModal();
+      const card = modal.querySelector('.vx-res-card');
+      const won = opts.won !== false;
+      card.classList.toggle('lose', !won);
+      modal.querySelector('#vxResBadge').innerHTML = won
+        ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>'
+        : '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+      modal.querySelector('#vxResTitle').textContent = opts.title || (won ? 'LEVEL COMPLETE!' : 'GAME OVER');
+      modal.querySelector('#vxResSub').textContent = opts.subtitle || '';
+      const statsEl = modal.querySelector('#vxResStats');
+      statsEl.innerHTML = (opts.stats || []).map((s) => `<div class="vx-res-stat">${s.label}<b>${s.value}</b></div>`).join('');
+      const actEl = modal.querySelector('#vxResActions');
+      actEl.innerHTML = '';
+      if (opts.primaryLabel) {
+        const b1 = document.createElement('button');
+        b1.type = 'button';
+        b1.className = 'vx-res-btn';
+        b1.textContent = opts.primaryLabel;
+        b1.onclick = () => {
+          modal.classList.add('hidden');
+          ValixisAudio.play('click');
+          if (opts.onPrimary) opts.onPrimary();
+        };
+        actEl.appendChild(b1);
+      }
+      if (opts.secondaryLabel) {
+        const b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.className = 'vx-res-sec-btn';
+        b2.textContent = opts.secondaryLabel;
+        b2.onclick = () => {
+          modal.classList.add('hidden');
+          ValixisAudio.play('click');
+          if (opts.onSecondary) opts.onSecondary();
+        };
+        actEl.appendChild(b2);
+      }
+      modal.classList.remove('hidden');
+      ValixisAudio.play(won ? 'levelup' : 'lose');
+    },
+    hideResult() {
+      const modal = document.getElementById('vxResultModal');
+      if (modal) modal.classList.add('hidden');
     }
   };
 })();

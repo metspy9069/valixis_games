@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0a0f1c">
   <title>Neon Mines — Classic Minesweeper Puzzle | VALIXIS Games</title>
-  <meta name="description" content="Play Neon Mines free in your browser. Classic Minesweeper logic puzzle with Easy, Medium, and Hard grids, first-click safety, flag toggle for mobile, timer, and best times.">
+  <meta name="description" content="Play Neon Mines free in your browser. Progressive Minesweeper logic puzzle with expanding levels, first-click safety, flag mode, and timer.">
   <link rel="canonical" href="https://games.valixis.tech/neon-mines/">
   <link rel="icon" href="../favicon-32x32.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -78,11 +78,9 @@
   <main>
     <h1>NEON MINES</h1>
     <div class="bar">
-      <button class="chip active" data-diff="easy">9×9</button>
-      <button class="chip" data-diff="med">12×12</button>
-      <button class="chip" data-diff="hard">14×12</button>
-      <span class="pill">💣 <b id="left">10</b></span>
-      <span class="pill">⏱ <b id="time">0</b>s</span>
+      <span class="pill">LVL <b id="lvl" style="color:#38bdf8">1</b></span>
+      <span class="pill">MINES <b id="left">4</b></span>
+      <span class="pill">TIME <b id="time">0</b>s</span>
       <span class="pill" id="status">READY</span>
     </div>
     <div class="grid" id="grid"></div>
@@ -98,17 +96,32 @@
 
 <script>
 (() => {
-  const DIFFS = { easy: { r: 9, c: 9, m: 10 }, med: { r: 12, c: 12, m: 24 }, hard: { r: 12, c: 14, m: 34 } };
-  let diff = 'easy', R = 9, C = 9, M = 10, cells = [], first = true, over = false, flagMode = false, timer = null, secs = 0;
+  const LEVELS = [
+    { r: 6, c: 6, m: 4 },
+    { r: 8, c: 8, m: 8 },
+    { r: 9, c: 9, m: 12 },
+    { r: 10, c: 10, m: 16 },
+    { r: 12, c: 12, m: 24 },
+    { r: 12, c: 14, m: 32 }
+  ];
+  let level = 1, R = 6, C = 6, M = 4, cells = [], first = true, over = false, flagMode = false, timer = null, secs = 0;
 
-  function init() {
+  function getCfg(lvl) {
+    if (lvl <= LEVELS.length) return LEVELS[lvl - 1];
+    return { r: 12, c: 14, m: Math.min(48, 32 + (lvl - LEVELS.length) * 3) };
+  }
+
+  function init(lvl = level) {
+    level = lvl;
     clearInterval(timer); timer = null; secs = 0; first = true; over = false;
-    ({ r: R, c: C, m: M } = DIFFS[diff]);
+    ({ r: R, c: C, m: M } = getCfg(level));
     cells = Array.from({ length: R * C }, () => ({ mine: false, open: false, flag: false, n: 0 }));
+    document.getElementById('lvl').textContent = level;
     document.getElementById('status').textContent = 'READY';
     document.getElementById('time').textContent = '0';
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'mines_start', { diff });
+    if (window.gtag) gtag('event', 'mines_start', { level });
   }
 
   function placeMines(safeIdx) {
@@ -131,7 +144,7 @@
     timer = setInterval(() => { secs++; document.getElementById('time').textContent = secs; }, 1000);
   }
 
-  function reveal(i) {
+  function reveal(i, silent = false) {
     if (over || cells[i].open || cells[i].flag) return;
     if (first) { first = false; placeMines(i); document.getElementById('status').textContent = 'ACTIVE'; }
     const c = cells[i]; c.open = true;
@@ -139,32 +152,69 @@
       over = true; clearInterval(timer);
       cells.forEach((x) => { if (x.mine) x.open = true; });
       document.getElementById('status').textContent = 'BOOM!';
-      render(); return;
+      render();
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: false,
+          title: 'MINE TRIGGERED!',
+          subtitle: `You hit a hidden mine on Level ${level}.`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'GRID', value: `${C}×${R}` },
+            { label: 'TIME', value: `${secs}s` }
+          ],
+          primaryLabel: 'RETRY LEVEL',
+          onPrimary: () => init(level),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
+    if (!silent && window.ValixisAudio) ValixisAudio.play('click');
     if (c.n === 0) {
       const r = Math.floor(i / C), col = i % C;
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
         const nr = r + dr, nc = col + dc;
-        if (nr >= 0 && nr < R && nc >= 0 && nc < C) reveal(nr * C + nc);
+        if (nr >= 0 && nr < R && nc >= 0 && nc < C) reveal(nr * C + nc, true);
       }
     }
     const safeLeft = cells.filter((x) => !x.mine && !x.open).length;
     if (safeLeft === 0) {
       over = true; clearInterval(timer);
       document.getElementById('status').textContent = `CLEARED ${secs}s!`;
+      const nextCfg = getCfg(level + 1);
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: true,
+          title: `LEVEL ${level} CLEARED!`,
+          subtitle: `Next: Level ${level + 1} (${nextCfg.c}×${nextCfg.r} grid, ${nextCfg.m} mines).`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'MINES', value: M },
+            { label: 'TIME', value: `${secs}s` }
+          ],
+          primaryLabel: 'NEXT LEVEL →',
+          onPrimary: () => init(level + 1),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
     }
-    render();
+    if (!silent) render();
   }
 
   function toggleFlag(i) {
     if (over || cells[i].open) return;
-    cells[i].flag = !cells[i].flag; render();
+    cells[i].flag = !cells[i].flag;
+    if (window.ValixisAudio) ValixisAudio.play('move');
+    render();
   }
 
   function render() {
     const g = document.getElementById('grid');
     g.style.gridTemplateColumns = `repeat(${C}, minmax(0, 1fr))`;
-    g.style.width = `min(100%, ${C * 38 + 20}px)`;
+    g.style.width = `min(100%, ${C * 42 + 20}px)`;
     g.innerHTML = '';
     let flags = 0;
     cells.forEach((c, i) => {
@@ -179,16 +229,13 @@
     document.getElementById('left').textContent = Math.max(0, M - flags);
   }
 
-  document.getElementById('newBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init(level);
   document.getElementById('flagModeBtn').onclick = (e) => {
     flagMode = !flagMode;
     e.target.textContent = flagMode ? 'FLAG: ON' : 'FLAG: OFF';
     e.target.classList.toggle('active', flagMode);
   };
-  document.querySelectorAll('[data-diff]').forEach((b) => {
-    b.onclick = () => { diff = b.dataset.diff; document.querySelectorAll('[data-diff]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
-  });
-  init();
+  init(1);
 })();
 </script>
 
@@ -200,10 +247,8 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'neon-mines',title:'Neon Mines',about:'Classic Minesweeper logic puzzle across 9×9, 12×12, and 14×12 grids.',rules:['First tap is always safe and opens a clear zone.','Numbers tell you how many mines touch that tile (all 8 directions).','Flag suspected mines using FLAG mode (mobile) or Right-Click (desktop).'],controls:'Tap a tile to reveal. Toggle FLAG: ON in the top bar to place flags on mobile.',tips:'Start from corners where 1s and 2s give guaranteed safe neighbor reveals.'});</script>
-
-  <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
-  <section id="valixis-game-guide" aria-label="Neon Mines Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'neon-mines',title:'Neon Mines',about:'Open all safe tiles without hitting a hidden mine. Grids grow larger each level.',rules:['Your first tap is always safe.','Each number shows how many mines touch that tile.','Use FLAG mode (or right-click) to mark mines, and open every safe tile to win!'],controls:'Tap a tile to open it. Tap FLAG: ON in the top bar to place flags.',tips:'Look for corner 1s — if a 1 only touches one closed tile, that tile is a mine.'});</script>
+<section id="valixis-game-guide" aria-label="Neon Mines Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#00e5ff;font-weight:700;margin-bottom:6px;">Tactical Minefield Deduction &bull; VALIXIS Games</div>
     <h2 style="margin:0 0 10px;font-size:19px;color:#f8fafc;">How to Play Neon Mines</h2>
     <p style="margin:0 0 12px;">Neon Mines is a crisp, high-contrast Minesweeper engine with safe first-click protection, chord clearing, and multiple grid sizes.</p>
@@ -221,6 +266,5 @@
       <a href="../contact/" style="color:#94a3b8;text-decoration:none;">Contact</a>
     </div>
   </section>
-
 </body>
 </html>

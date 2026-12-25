@@ -59,7 +59,7 @@
     <h1>SIGNAL TOGGLE</h1>
     <div class="bar">
       <span class="pill">LVL <b id="lvl" style="color:#2dd4bf">1</b></span>
-      <span class="pill">MOVES <b id="moves">0</b></span>
+      <span class="pill">MOVES <b id="moves">0</b> / <b id="maxMoves">14</b></span>
       <span class="pill" id="status">TURN ALL OFF</span>
     </div>
     <div class="grid" id="grid"></div>
@@ -75,7 +75,7 @@
 <script>
 (() => {
   const N = 5;
-  let grid, level = 1, moves = 0, solved = false;
+  let grid, level = 1, moves = 0, maxMoves = 10, over = false;
 
   function applyToggle(g, r, c) {
     [[0,0],[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
@@ -85,25 +85,61 @@
   }
 
   function init(lvl = level) {
-    level = lvl; moves = 0; solved = false;
+    level = lvl; moves = 0; over = false;
+    const taps = Math.min(18, 3 + level * 2);
+    maxMoves = taps * 2 + 4;
     grid = Array.from({ length: N }, () => Array(N).fill(false));
-    // Guarantee solvability by applying random toggles to an all-off board
-    const taps = Math.min(18, 4 + level * 2);
     for (let i = 0; i < taps; i++) applyToggle(grid, Math.floor(Math.random() * N), Math.floor(Math.random() * N));
     if (grid.every((row) => row.every((v) => !v))) applyToggle(grid, 2, 2);
+    document.getElementById('maxMoves').textContent = maxMoves;
     document.getElementById('status').textContent = 'TURN ALL OFF';
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
     if (window.gtag) gtag('event', 'signaltoggle_start', { level });
   }
 
   function tap(r, c) {
-    if (solved) return;
+    if (over) return;
     applyToggle(grid, r, c);
     moves++;
     if (grid.every((row) => row.every((v) => !v))) {
-      solved = true;
+      over = true;
       document.getElementById('status').textContent = `CLEARED IN ${moves}!`;
-      setTimeout(() => init(level + 1), 1100);
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: true,
+          title: `LEVEL ${level} CLEARED!`,
+          subtitle: `All signals shut down in ${moves} moves! Ready for Level ${level + 1}?`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'MOVES', value: `${moves}/${maxMoves}` }
+          ],
+          primaryLabel: 'NEXT LEVEL →',
+          onPrimary: () => init(level + 1),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+    } else if (moves >= maxMoves) {
+      over = true;
+      document.getElementById('status').textContent = 'OUT OF MOVES!';
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: false,
+          title: 'OUT OF MOVES!',
+          subtitle: `You used all ${maxMoves} moves on Level ${level}.`,
+          stats: [
+            { label: 'LEVEL', value: level },
+            { label: 'MOVES', value: `${moves}/${maxMoves}` }
+          ],
+          primaryLabel: 'RETRY LEVEL',
+          onPrimary: () => init(level),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+    } else if (window.ValixisAudio) {
+      ValixisAudio.play('flip');
     }
     render();
   }
@@ -125,10 +161,8 @@
 })();
 </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'signal-toggle',title:'Signal Toggle',about:'Classic Lights-Out 5×5 grid logic puzzle with escalating levels.',rules:['Tapping any tile flips it and its 4 orthogonal neighbors (up, down, left, right).','Shut down every glowing tile on the board to clear the level!'],controls:'Tap any tile on the 5×5 grid.',tips:'Work row by row from top to bottom — clear row 1 by tapping the row below it!'});</script>
-
-  <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
-  <section id="valixis-game-guide" aria-label="Signal Toggle Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'signal-toggle',title:'Signal Toggle',about:'Turn off all glowing lights on the 5×5 grid before your moves run out.',rules:['Tapping a tile flips it plus its 4 neighbors (up, down, left, right).','Turn every glowing tile off within the move limit to clear the level!'],controls:'Tap any tile on the 5×5 grid.',tips:'Clear the top row first by tapping the tiles directly underneath any lit tiles.'});</script>
+<section id="valixis-game-guide" aria-label="Signal Toggle Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">
     <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#00e5ff;font-weight:700;margin-bottom:6px;">Binary Grid Logic Puzzle &bull; VALIXIS Games</div>
     <h2 style="margin:0 0 10px;font-size:19px;color:#f8fafc;">How to Play Signal Toggle</h2>
     <p style="margin:0 0 12px;">Signal Toggle (Lights Out) is a pure Boolean grid puzzle where toggling any node flips its own state and its four orthogonal neighbors.</p>
@@ -146,6 +180,5 @@
       <a href="../contact/" style="color:#94a3b8;text-decoration:none;">Contact</a>
     </div>
   </section>
-
 </body>
 </html>

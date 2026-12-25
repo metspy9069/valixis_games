@@ -3,7 +3,7 @@ import {HEROES} from './roster.js';
 
 export const KEY='soul_ember_v4';
 export const COLORBLIND_MODES={none:'Standard',protanopia:'Protanopia (Red-Weak)',deuteranopia:'Deuteranopia (Green-Weak)',tritanopia:'Tritanopia (Blue-Yellow)'};
-export const QUALITY_MODES={auto:'Auto (Adaptive)',performance:'Smooth 60+ FPS (Low Cost)',high:'High Visuals'};
+export const QUALITY_MODES={auto:'Balanced Calm (Default)',performance:'Potato / Low-End (Max FPS)',high:'High Visuals'};
 export const DEFAULT_KEYBINDS={dash:' ',skill0:'q',skill1:'e',ultimate:'r',shop:'b'};
 export const LEGACY_KEY='soul_ember_illustrated_v3';
 const base=()=>({version:4,runs:0,victories:0,bestAscension:0,gold:0,totalKills:0,bossKills:0,records:[],selected:'cinder',muted:false,reduced:false,damageNumbers:true,screenShake:1.0,spatialAudio:true,colorblind:'none',highContrast:false,mouseAim:false,tutorialDone:false,quality:'auto',challengesCleared:{},keybinds:{...DEFAULT_KEYBINDS},audio:{master:.75,music:.55,sfx:.8,ambience:.5},armory:blankArmory(),mastery:blankMastery(Object.keys(HEROES))});

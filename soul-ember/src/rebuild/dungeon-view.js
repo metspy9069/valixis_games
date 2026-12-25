@@ -4,7 +4,7 @@ import {ROOMS,WALLS,FLOORS,PILLARS,TORCHES} from './dungeon.js';
 
 function stoneTexture(){
  if(typeof document==='undefined')return new T.Texture();
- const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');ctx.fillStyle='#252924';ctx.fillRect(0,0,1024,1024);let seed=912;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};
+ const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle='#252924';ctx.fillRect(0,0,512,512);ctx.scale(0.5,0.5);let seed=912;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};
  for(let row=0;row<8;row++)for(let col=0;col<8;col++){
   const x=col*128,y=row*128,v=88+rand()*24;ctx.fillStyle=`rgb(${v+6},${v+5},${v})`;ctx.beginPath();ctx.moveTo(x+4,y+5);ctx.lineTo(x+120,y+3);ctx.lineTo(x+125,y+12);ctx.lineTo(x+123,y+119);ctx.lineTo(x+113,y+125);ctx.lineTo(x+5,y+122);ctx.closePath();ctx.fill();
   ctx.strokeStyle='#d0c5a426';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+5,y+120);ctx.lineTo(x+5,y+5);ctx.lineTo(x+119,y+5);ctx.stroke();
@@ -14,7 +14,7 @@ function stoneTexture(){
  }
  // Worn processional cuts avoid circular targeting-like marks under actors.
  ctx.strokeStyle='#b6a7792b';ctx.lineWidth=3;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(430+i*24,430);ctx.lineTo(448+i*21,448);ctx.lineTo(430+i*24,466);ctx.stroke();ctx.beginPath();ctx.moveTo(594-i*24,558);ctx.lineTo(576-i*21,576);ctx.lineTo(594-i*24,594);ctx.stroke();}
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2,2);tex.anisotropy=4;return tex;
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2,2);tex.anisotropy=1;return tex;
 }
 export class DungeonView{
  constructor(scene){
@@ -51,7 +51,7 @@ export class DungeonView{
     const banner=new T.Mesh(new T.PlaneGeometry(1.5,2),this.cloth);banner.position.set(room.x+side*7,1.65,room.z-11.25);group.add(banner);
     add(this.brass,room.x+side*7,1.7,room.z-11.2,.06,1.1,.02);add(this.brass,room.x+side*7,1.9,room.z-11.2,.55,.06,.02);
    }
-   for(const [material,geometries]of buckets){const merged=mergeGeometries(geometries);geometries.forEach(g=>g.dispose());const mesh=new T.Mesh(merged,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);}
+   for(const [material,geometries]of buckets){const merged=mergeGeometries(geometries);geometries.forEach(g=>g.dispose());const mesh=new T.Mesh(merged,material);mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);}
   });box.dispose();
   // Center Cathedral: Grand Guardian Dais and Boss Arena Braziers
   this.bossArena=new T.Group();this.root.add(this.bossArena);
@@ -231,32 +231,42 @@ export class DungeonView{
   this.root.add(this.nebulaMesh);
   this.flames=new T.InstancedMesh(new T.ConeGeometry(.18,.65,5),new T.MeshBasicMaterial({color:0xffb65a}),TORCHES.length);this.flames.frustumCulled=false;this.root.add(this.flames);this.dummy=new T.Object3D();
   for(const t of TORCHES){const sconce=new T.Mesh(new T.CylinderGeometry(.28,.12,.18,6),this.iron);sconce.position.set(t.x,t.y-.3,t.z);this.root.add(sconce);}
-  this.lights=Array.from({length:4},()=>{const light=new T.PointLight(0xffa657,35,13,2);scene.add(light);return light;});
+  this.lights=Array.from({length:2},()=>{const light=new T.PointLight(0xffa657,0,18,2);scene.add(light);return light;});
+  this._staticTorchSet=false;
   const points=new Float32Array(180*3);for(let i=0;i<180;i++){points[i*3]=Math.sin(i*2.39)*20;points[i*3+1]=(i%20)*.15;points[i*3+2]=Math.cos(i*2.39)*20;}const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(points,3));this.dust=new T.Points(geometry,new T.PointsMaterial({color:0xe3b878,size:.035,transparent:true,opacity:.45,depthWrite:false}));scene.add(this.dust);
  }
- update(player,time,biome,reduced,bossActive=false,bossPhase=1){
-  this.regionProps.forEach((g,i)=>g.visible=i===biome);this.cloth.color.setHex([0x62302d,0x345957,0x515737,0x3b185f][biome]||0x3b185f);
+ update(player,time,biome,reduced,bossActive=false,bossPhase=1,highVisuals=false){
+  const bIdx=biome%8;
+  this.regionProps.forEach((g,i)=>g.visible=i===bIdx||(bIdx>=4&&i===(bIdx%3)));
+  this.cloth.color.setHex([0x62302d,0x345957,0x515737,0x3b185f,0x8a6128,0x356482,0x7d2c20,0x4c3682][bIdx]||0x3b185f);
   const abbotTones=[0xff4411,0x2288ff,0xaa22ff];
-  const tones=[0xffaf62,0x99c9c3,0xb4c38a,0xa78bfa];
-  const bossTones=[abbotTones[Math.min(2,Math.max(0,bossPhase-1))],bossPhase>=3?0x0feeee:0x22eedd,bossPhase>=3?0x77ff33:0x55ff44,bossPhase>=3?0xe879f9:0xc084fc];
-  const activeColor=bossActive?(bossTones[biome]||0xc084fc):(tones[biome]||0xa78bfa);
+  const tones=[0xffaf62,0x99c9c3,0xb4c38a,0xa78bfa,0xf5b951,0x8ad0f0,0xeb6a42,0xc8b8ff];
+  const bossTones=[abbotTones[Math.min(2,Math.max(0,bossPhase-1))],bossPhase>=3?0x0feeee:0x22eedd,bossPhase>=3?0x77ff33:0x55ff44,bossPhase>=3?0xe879f9:0xc084fc,0xfde047,0x7dd3fc,0xf97316,0xd8b4fe];
+  const activeColor=bossActive?(bossTones[bIdx]||0xc084fc):(tones[bIdx]||0xa78bfa);
   this.arches.forEach(({arch,x,z})=>arch.visible=!(Math.abs(player.x-x)<6&&player.z<z+1&&player.z>z-8));
   this.rooms.forEach(({group,room})=>group.visible=Math.hypot(player.x-room.x,player.z-room.z)<45);
   this.flames.material.color.setHex(activeColor);
-  TORCHES.forEach((t,i)=>{this.dummy.position.set(t.x,t.y,t.z);this.dummy.scale.set(1,reduced?1:1+Math.sin(time*(bossActive?18:13)+i)*(bossActive?.35:.2),1);this.dummy.rotation.z=reduced?0:Math.sin(time*8+i)*.08;this.dummy.updateMatrix();this.flames.setMatrixAt(i,this.dummy.matrix);});
-  this.flames.instanceMatrix.needsUpdate=true;
-  const nearest=[...TORCHES].sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z));
-  this.lights.forEach((light,i)=>{const t=nearest[i];light.position.set(t.x,t.y,t.z+1);light.color.setHex(activeColor);light.intensity=reduced?35:(bossActive?50:35)+Math.sin(time*9+i)*4;});
-  // Guardian Altar & Braziers reaction during Boss encounter
+  if(!this._staticTorchSet){
+   TORCHES.forEach((t,i)=>{this.dummy.position.set(t.x,t.y,t.z);this.dummy.scale.set(1,1,1);this.dummy.rotation.z=0;this.dummy.updateMatrix();this.flames.setMatrixAt(i,this.dummy.matrix);});
+   this.flames.instanceMatrix.needsUpdate=true;
+   this._staticTorchSet=true;
+  }
+  this.lights.forEach((light,i)=>{
+   if(!highVisuals||reduced){light.intensity=0;return;}
+   light.position.set(player.x+(i===0?-7:7),3.4,player.z-7);
+   light.color.setHex(activeColor);
+   light.intensity=bossActive?26:18;
+  });
+  // Guardian Altar & Braziers: calm steady glow (zero strobe flicker)
   if(this.altarRuneMat){
    this.altarRuneMat.color.setHex(activeColor);
    this.altarRuneMat.emissive.setHex(activeColor);
-   this.altarRuneMat.emissiveIntensity=bossActive?(1.8+Math.sin(time*6)*0.9+bossPhase*0.4):0.35;
+   this.altarRuneMat.emissiveIntensity=bossActive?0.95:0.42;
   }
-  if(this.braziers)this.braziers.forEach((b,i)=>{
+  if(this.braziers)this.braziers.forEach(b=>{
    b.mat.color.setHex(activeColor);
-   const flareMult=bossActive?(1+(bossPhase-1)*0.35):1;
-   b.flame.scale.set((bossActive?1.4:1)*flareMult,(bossActive?(1.6+Math.sin(time*12+i)*.4):1)*flareMult,(bossActive?1.4:1)*flareMult);
+   const flareMult=bossActive?(1.15+(bossPhase-1)*0.18):1;
+   b.flame.scale.set(flareMult,flareMult,flareMult);
   });
   // Abbot Inner Sanctuary Periodic Flame Vents
   if(this.flameVents){

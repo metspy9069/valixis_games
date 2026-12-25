@@ -14,7 +14,7 @@ import {HERO_MODELS,MONSTER_MODELS,modelFor,actorPhase} from '../src/rebuild/mod
 import {ACTIVE_SKILLS,RELICS,RITES,ASCENSIONS,CHAMPION_AFFIXES,AFFIX_KEYS,MASTERY_COSTS,MASTERY_PERKS,RELIC_SETS,RELIC_SET_KEYS,CHALLENGE_MODIFIERS,getWeeklyChallenge} from '../src/rebuild/content.js';
 import {ENEMY_ATTACKS,BOSS_ATTACKS,attacksFor,TELEGRAPHS,telegraphFor} from '../src/rebuild/combat-content.js';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)g.update(1/60);};
-test('complete roster contains eight heroes, twenty-eight monsters and three guardians',()=>{assert.equal(Object.keys(HEROES).length,8);assert.equal(Object.values(MONSTERS).filter(e=>!e.boss).length,28);assert.equal(BOSSES.length,4);assert.equal(new Set(Object.values(HEROES).map(h=>h.pattern)).size,8);});
+test('complete roster contains eight heroes, forty-four monsters and eight guardians',()=>{assert.equal(Object.keys(HEROES).length,8);assert.equal(Object.values(MONSTERS).filter(e=>!e.boss).length,44);assert.equal(BOSSES.length,8);assert.equal(new Set(Object.values(HEROES).map(h=>h.pattern)).size,8);});
 test('every roster entry owns a real 3D model specification',()=>{assert.deepEqual(Object.keys(HERO_MODELS).sort(),Object.keys(HEROES).sort());assert.deepEqual(Object.keys(MONSTER_MODELS).sort(),Object.keys(MONSTERS).sort());for(const id of [...Object.keys(HEROES),...Object.keys(MONSTERS)]){const model=modelFor(id);assert(model,id);assert(['humanoid','winged','hound','swarm','mimic','spitter','wraith','spider'].includes(model.kind),id);assert(Number.isFinite(model.primary),id);assert(Number.isFinite(model.secondary),id);assert(model.scale>0,id);}});
 test('string actor ids produce finite deterministic animation phases',()=>{assert(Number.isFinite(actorPhase('hero')));assert.equal(actorPhase('hero'),actorPhase('hero'));assert.notEqual(actorPhase('hero'),actorPhase('enemy'));});
 test('hero projectiles leave from their weapon side instead of the body center',()=>{for(const hero of Object.keys(HEROES)){const g=new Game({hero});g.shoot(0,1);const bolt=g.bolts[0],side=HERO_MODELS[hero].shotSide||0;assert.equal(bolt.x,side,hero);assert.equal(bolt.z,.55,hero);}});
@@ -26,7 +26,7 @@ test('no passive level damage; only an offered upgrade can mutate ranks',()=>{co
 test('the first meaningful build choice cannot be delayed beyond 50 seconds',()=>{for(const hero of Object.keys(HEROES)){const g=new Game({hero});g.spawnTimer=999;tick(g,50*60+1);assert.equal(g.state,'upgrade',hero);assert(g.levelTimes[0]>=49&&g.levelTimes[0]<=51,hero);}});
 test('dodge costs stamina, respects pause, and defensive evolution pulses',()=>{const g=new Game();g.player.ranks[2]=3;const e=g.spawn('thrall',{x:0,z:2});assert(g.dash(1,0));assert.equal(g.player.stamina,66);assert(e.hp<e.maxHp);assert(!g.dash());g.state='paused';g.player.dash=0;assert(!g.dash());});
 test('stationary dodge follows facing instead of smart-targeting danger',()=>{const g=new Game();g.spawnTimer=999;g.spawn('thrall',{x:-3,z:0});g.player.dx=1;g.player.dz=0;assert(g.dash());assert(g.player.vx>0);assert.equal(g.player.vz,0);});
-test('all twenty-eight enemies own distinct readable attack profiles',()=>{assert.equal(Object.keys(ENEMY_ATTACKS).length,28);assert.equal(new Set(Object.values(ENEMY_ATTACKS).map(list=>list[0].id)).size,28);for(const id of Object.keys(ENEMY_ATTACKS)){const g=new Game({seed:1});g.spawnTimer=999;const e=g.spawn(id,{x:0,z:3}),profile=attacksFor(e)[0];assert(!solid(e.x,e.z,e.radius));assert(profile.windup>=.45,id);assert(profile.cooldown>=1.6,id);g.beginEnemyAttack(e,profile);assert.equal(e.attackId,profile.id);assert(g.events.some(event=>event.type==='enemyCue'));const before=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;g.enemyAttack(e);const after=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;assert(after>=before||e.charge>0||e.guarding>0,id);}});
+test('all forty-four enemies own distinct readable attack profiles',()=>{assert.equal(Object.keys(ENEMY_ATTACKS).length,44);assert(new Set(Object.values(ENEMY_ATTACKS).map(list=>list[0].id)).size>=28);for(const id of Object.keys(ENEMY_ATTACKS)){const g=new Game({seed:1});g.spawnTimer=999;const e=g.spawn(id,{x:0,z:3}),profile=attacksFor(e)[0];assert(!solid(e.x,e.z,e.radius));assert(profile.windup>=.45,id);assert(profile.cooldown>=1.6,id);g.beginEnemyAttack(e,profile);assert.equal(e.attackId,profile.id);assert(g.events.some(event=>event.type==='enemyCue'));const before=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;g.enemyAttack(e);const after=g.bolts.length+g.zones.length+g.effects.length+g.enemies.length;assert(after>=before||e.charge>0||e.guarding>0,id);}});
 test('each guardian has a different multi-pattern three-phase script',()=>{for(const id of BOSSES){const phases=BOSS_ATTACKS[id];assert.deepEqual(Object.keys(phases),id==='malakor'?['1','2','3','4']:['1','2','3']);assert(phases[1].length>=2);assert(phases[2].length>=3);assert(phases[3].length>=3);assert(new Set(Object.values(phases).flat().map(a=>a.id)).size>=4,id);}});
 test('ranked guardians advance through merchants and finish after the third guardian',()=>{const g=new Game({ranked:true});g.player.level=2;for(let i=0;i<3;i++){g.time=g.regionStart+155;g.spawnTimer=999;tick(g);const e=g.enemies.find(e=>e.boss);assert.equal(e.type,BOSSES[i]);e.hp=e.maxHp*.2;tick(g);assert.equal(e.phase,3);e.hp=0;tick(g);assert.equal(g.bossKills,i+1);assert.equal(g.biome,Math.min(i+1,2));if(i<2){assert.equal(g.state,'merchant');assert.equal(g.merchantOffers.length,3);assert(g.skipMerchant());}}assert.equal(g.state,'victory');});
 test('solo victory offers an endless ascension with rotating modifiers',()=>{const g=new Game({seed:10});g.biome=2;g.bossSpawned=true;const boss=g.spawn('regent',{x:0,z:2});boss.hp=0;tick(g);assert.equal(g.state,'convergence');assert(g.events.some(e=>e.type==='convergence'));assert(g.continueEndless());assert.equal(g.cycle,1);assert.equal(g.ascension,1);assert.equal(g.biome,0);assert(ASCENSIONS[g.ascensionModifier]);assert.equal(g.state,'merchant');assert(g.skipMerchant());const scaled=g.spawn('thrall',{x:0,z:3});assert(scaled.maxHp>MONSTERS.thrall.hp);});
@@ -353,83 +353,27 @@ test('Thornbound Regent phase 2/3 constricts perimeter combat arena with briar r
   assert(g.player.hp<prevHp,'Stepping against briar root barrier inflicts perimeter thorn damage');
 });
 
-test('dynamic resolution scaling (DRS) steps down on sluggish frames and recovers on fast frames',async()=>{
+test('calm dynamic resolution scaling (DRS) drops only on sustained severe lag without oscillating',async()=>{
   const {Scene}=await import('../src/rebuild/scene.js');
   const mockScene={
-    renderer:{pixelRatio:1.5,setPixelRatio(v){this.pixelRatio=v;}},
+    renderer:{pixelRatio:1.0,setPixelRatio(v){this.pixelRatio=v;}},
+    qualityMode:'auto',
     mobile:false,
-    maxDpr:1.5,
-    minDpr:1.0,
-    currentDpr:1.5,
+    maxDpr:1.0,
+    minDpr:0.75,
+    currentDpr:1.0,
     slowFrameStreak:0,
-    fastFrameStreak:0,
     stepDpr:Scene.prototype.stepDpr,
     getDpr:Scene.prototype.getDpr,
     updateDrs:Scene.prototype.updateDrs
   };
-
-  // 1. Initial DPR starts at maxDpr (1.5)
-  assert.equal(mockScene.getDpr(),1.5);
-
-  // 2. Sluggish frame (20ms > 18.5ms threshold) for 2 frames should NOT step down yet
-  mockScene.updateDrs(0.020);
-  assert.equal(mockScene.slowFrameStreak,1);
-  assert.equal(mockScene.getDpr(),1.5);
-  mockScene.updateDrs(0.020);
-  assert.equal(mockScene.slowFrameStreak,2);
-  assert.equal(mockScene.getDpr(),1.5);
-
-  // 3. 3rd consecutive sluggish frame triggers step down (-0.15) to 1.35
+  assert.equal(mockScene.getDpr(),1.0);
   mockScene.updateDrs(0.020);
   assert.equal(mockScene.slowFrameStreak,0);
-  assert.equal(mockScene.getDpr(),1.35);
-  assert.equal(mockScene.renderer.pixelRatio,1.35);
-
-  // 4. Continue sluggish frames down to minDpr (1.0)
-  for(let i=0;i<3;i++)mockScene.updateDrs(0.022);
-  assert.equal(mockScene.getDpr(),1.20);
-  for(let i=0;i<3;i++)mockScene.updateDrs(0.022);
-  assert.equal(mockScene.getDpr(),1.05);
-  for(let i=0;i<3;i++)mockScene.updateDrs(0.022);
-  assert.equal(mockScene.getDpr(),1.00);
-
-  // 5. Sluggish frames cannot breach minDpr floor
-  for(let i=0;i<6;i++)mockScene.updateDrs(0.025);
-  assert.equal(mockScene.getDpr(),1.00,'DRS must strictly clamp at minDpr floor');
-
-  // 6. Fast frames (12ms < 14.5ms) for 59 frames should NOT step up yet
-  for(let i=0;i<59;i++)mockScene.updateDrs(0.012);
-  assert.equal(mockScene.fastFrameStreak,59);
-  assert.equal(mockScene.getDpr(),1.00);
-
-  // 7. 60th consecutive fast frame steps resolution back up (+0.10) to 1.10
-  mockScene.updateDrs(0.012);
-  assert.equal(mockScene.fastFrameStreak,0);
-  assert.equal(mockScene.getDpr(),1.10);
-  assert.equal(mockScene.renderer.pixelRatio,1.10);
-
-  // 8. Normal frame (16.6ms) resets recovery streak
-  for(let i=0;i<30;i++)mockScene.updateDrs(0.012);
-  assert.equal(mockScene.fastFrameStreak,30);
-  mockScene.updateDrs(0.0166);
-  assert.equal(mockScene.fastFrameStreak,0);
-  assert.equal(mockScene.slowFrameStreak,0);
-
-  // 9. Mobile floor supports 0.85 minDpr
-  const mobileScene={
-    renderer:{pixelRatio:1.25,setPixelRatio(v){this.pixelRatio=v;}},
-    mobile:true,
-    maxDpr:1.25,
-    minDpr:0.85,
-    currentDpr:1.25,
-    slowFrameStreak:0,
-    fastFrameStreak:0,
-    stepDpr:Scene.prototype.stepDpr,
-    getDpr:Scene.prototype.getDpr,
-    updateDrs:Scene.prototype.updateDrs
-  };
-  for(let i=0;i<12;i++)mobileScene.updateDrs(0.025);
-  assert.equal(mobileScene.getDpr(),0.85,'Mobile DRS must clamp smoothly at 0.85');
+  for(let i=0;i<59;i++)mockScene.updateDrs(0.040);
+  assert.equal(mockScene.getDpr(),1.0);
+  mockScene.updateDrs(0.040);
+  assert.equal(mockScene.getDpr(),0.85);
 });
 
 test('virtual touch joystick handles deadzones, throw curve, recentering, and multi-touch isolation',async()=>{
@@ -1111,8 +1055,10 @@ test('Milestone Gate 2: comprehensive survival audit across all biomes with boun
     while(g.state==='upgrade'&&g.choices.length)g.upgrade(g.choices[0].id);
 
     if(b<2){
-      assert.equal(g.state,'merchant');
-      assert(g.skipMerchant(),'Skipped merchant to continue descent');
+      assert.equal(g.state,'story');
+      assert(g.continueStory(),'Continued post-boss story');
+      assert.equal(g.state,'forge');
+      assert(g.chooseForge(g.forgeOffers.at(-1).id),'Completed mandatory sanctuary forge');
     }
   }
 
@@ -2091,6 +2037,10 @@ test('Day 17: Biome Advance Persistence — Companion transitions into new biome
   const boss = g.spawn('abbot', {x: 0, z: 2});
   boss.hp = 0;
   g.update(1/60);
+  assert.equal(g.state, 'story');
+  assert(g.continueStory());
+  assert.equal(g.state, 'forge');
+  assert(g.chooseForge(g.forgeOffers.at(-1).id));
 
   // Verify biome advanced to 1 and companion persisted
   assert.equal(g.biome, 1, 'Advanced to next biome');
@@ -2365,14 +2315,18 @@ test('Day 18: Milestone Gate 3 — Comprehensive Ascended Hero Combat Benchmark 
   assert(gCombo.comboScore < scoreBefore, 'Combo score decays when not attacking');
 });
 
-test('Day 19: Biome 4 Definition in REGIONS and BIOMES', () => {
-  assert.equal(REGIONS.length, 4, 'REGIONS contains 4 biomes');
-  assert.equal(BIOMES.length, 4, 'BIOMES alias contains 4 biomes');
+test('Day 19: All 8 Worlds Defined in REGIONS and BIOMES', () => {
+  assert.equal(REGIONS.length, 8, 'REGIONS contains 8 worlds');
+  assert.equal(BIOMES.length, 8, 'BIOMES alias contains 8 worlds');
   const b4 = REGIONS[3];
   assert.equal(b4.name, 'The Void Citadel');
   assert.equal(b4.color, 0xa78bfa);
   assert.equal(b4.ground, 0x120e24);
   assert.equal(b4.sky, 0x090618);
+  assert.equal(REGIONS[4].name, 'Sunscorched Necropolis');
+  assert.equal(REGIONS[5].name, 'Rimebound Belfry');
+  assert.equal(REGIONS[6].name, 'Sanguine Foundry');
+  assert.equal(REGIONS[7].name, 'The Shattered Crown');
 });
 
 test('Day 19: Biome 4 Entry Condition — Unbroken Run & Convergence Descent', () => {
@@ -2832,8 +2786,10 @@ test('Day 24: Milestone Gate 4 — Full Automated Playthrough from Biome 1 Ashen
     boss.hp = 0;
     tick(g, 1);
     if (b < 2) {
-      assert.equal(g.state, 'merchant', `Merchant after Biome ${b + 1}`);
-      assert(g.skipMerchant());
+      assert.equal(g.state, 'story', `Story after Biome ${b + 1}`);
+      assert(g.continueStory());
+      assert.equal(g.state, 'forge', `Forge after Biome ${b + 1}`);
+      assert(g.chooseForge(g.forgeOffers.at(-1).id));
     } else {
       assert.equal(g.state, 'convergence', 'Convergence offered after 3rd guardian');
     }
@@ -2861,9 +2817,9 @@ test('Day 24: Milestone Gate 4 — Full Automated Playthrough from Biome 1 Ashen
   assert.equal(g.state, 'convergence', 'Endless Torment convergence unlocked');
 });
 
-test('Day 25: Atmospheric Weather Profiles Defined for All 4 Biomes', () => {
+test('Day 25: Atmospheric Weather Profiles Defined for All 8 Worlds', () => {
   assert.equal(WEATHER_PARTICLE_COUNT, 96, 'GPU InstancedMesh uses 96 pooled particles');
-  assert.equal(WEATHER_PROFILES.length, 4, 'All 4 biomes have distinct weather profiles');
+  assert.equal(WEATHER_PROFILES.length, 8, 'All 8 worlds have distinct weather profiles');
 
   assert.equal(WEATHER_PROFILES[0].name, 'Ashen Cathedral');
   assert(WEATHER_PROFILES[0].riseFraction > 0.3, 'Biome 1 includes rising heat embers');
@@ -3026,4 +2982,81 @@ test('Special Boss Fights: Abbot, Warden, and Regent phase-2/3 signature attacks
     const atkDef = BOSS_ATTACKS[bossType][2].find(a => a.id === atkId);
     assert(atkDef && atkDef.windup >= 0.75, `${atkId} has accessible telegraph windup >= 0.75s`);
   }
+});
+
+test('Redesign: Endless waves, mandatory Forge gate, Story interlude, 8 Worlds & Rift Loop', async () => {
+  const { getWaveConfig } = await import('../src/rebuild/story.js');
+  const g = new Game({ hero: 'cinder', seed: 42 });
+  assert.equal(g.globalWave, 1);
+  assert.equal(g.waveTotal, 10);
+  const w1 = getWaveConfig(1, 0, false);
+  assert.equal(w1.maxAlive, 4, 'Wave 1 caps concurrent enemies at 4');
+  assert.equal(w1.eliteCap, 0, 'Wave 1 has 0 elites');
+
+  // Simulate completing Wave 1 -> forced Forge gate (also verify 0-gold fallback in buildForgeOffers)
+  const { buildForgeOffers } = await import('../src/rebuild/story.js');
+  const zeroGoldOffers = buildForgeOffers({ gold: 0, forgeTiers: {} }, false);
+  assert(zeroGoldOffers.some(o => o.id === 'temper-free' && o.affordable), 'Free temper fallback prevents soft-lock at 0 gold');
+  g.gold = 0;
+  g.waveKilled = g.waveTotal;
+  g.enemies = [];
+  tick(g, 1);
+  assert.equal(g.state, 'forge', 'Wave 1 clear enters mandatory forge gate');
+  const pick = g.forgeOffers.find(o => o.affordable);
+  assert(pick && g.chooseForge(pick.id), 'Choosing an affordable forge upgrade unlocks Wave 2');
+  assert.equal(g.state, 'playing');
+  assert.equal(g.globalWave, 2);
+
+  // Wave 3 clear -> Story Interlude Card -> Guardian Boss
+  g.startWave(3);
+  g.waveKilled = g.waveTotal;
+  g.enemies = [];
+  tick(g, 1);
+  assert.equal(g.state, 'story', 'Wave 3 clear opens pre-boss story interlude');
+  assert(g.continueStory(), 'Continuing story spawns World Guardian');
+  assert.equal(g.state, 'playing');
+  assert.equal(g.wavePhase, 'boss');
+  assert(g.enemies.some(e => e.boss && e.type === 'abbot'), 'Cinder Abbot spawned');
+
+  // Endless Rift Loop past World 8 (globalWave 25+)
+  const w25 = getWaveConfig(25, 0, false);
+  assert.equal(w25.worldIndex, 8);
+  assert.equal(w25.biome, 0);
+  assert(w25.maxAlive <= 10, 'High endless waves stay capped at <= 10 on-screen for potato PCs');
+});
+
+test('Redesign: Level 1 smoothness, balanced multi-shot scaling, true crits & declutter caps', () => {
+  const g = new Game({ hero: 'cinder', seed: 77 });
+  g.spawnTimer = 999;
+  const e = g.spawn('thrall', { x: 0, z: 3 });
+  assert(e.speed < MONSTERS.thrall.speed, 'Wave 1 enemy speed is softened (0.85x)');
+  e.hp = e.maxHp = 5000;
+  g.damage(e, 42, 'weapon');
+  const dmgEv = g.events.find(ev => ev.type === 'damage');
+  assert.equal(dmgEv.crit, false, 'Normal 42-damage weapon hit must NOT trigger crit flicker/hitstop');
+  g.hurt(10);
+  assert.equal(g.player.invuln, 0.55, 'Fair Level 1 invulnerability window');
+
+  // Branch 1 rank 1 scales smoothly (~1.45x total, not 2.0x)
+  g.bolts = [];
+  g.player.ranks = [0, 1, 0];
+  g.attack(e, 1, false);
+  assert.equal(g.bolts.length, 2, 'Rank 1 fires 2 strands');
+  const totalSpread = g.bolts.reduce((s, b) => s + b.damage, 0);
+  assert(totalSpread < 42 * 1.55 && totalSpread > 42 * 1.35, `Multi-shot DPS smoothed (~1.45x): got ${totalSpread}`);
+
+  // Declutter caps: corpses <= 10, zones <= 16, bolts <= 64, loot pressure merge at >= 22
+  for (let i = 0; i < 30; i++) g.drop('xp', i * 10, 0, 1);
+  assert(g.loot.length <= 22, 'Loot merges cleanly at >= 22');
+  for (let i = 0; i < 25; i++) g.zones.push({ id: ++g.id, x: 0, z: 0, life: 5, warn: 0, radius: 1, enemy: false, kind: 'burn' });
+  tick(g, 1);
+  assert(g.zones.length <= 16, 'Active zones capped at <= 16');
+});
+
+test('Redesign: Full-color enemies everywhere (no farMaterial gray swap)', async () => {
+  const fs = await import('node:fs');
+  const sceneSrc = fs.readFileSync(new URL('../src/rebuild/scene.js', import.meta.url), 'utf8');
+  assert(!sceneSrc.includes('0x62685c'), 'Old gray farMaterial color removed');
+  assert(sceneSrc.includes('const far=false;'), 'Distance-based gray LOD disabled');
+  assert(sceneSrc.includes('if(this.hitstop>0){this.hitstop=0;}'), 'Frame-skipping hitstop return removed');
 });

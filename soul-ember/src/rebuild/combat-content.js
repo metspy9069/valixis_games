@@ -29,6 +29,22 @@ export const ENEMY_ATTACKS={
  siphon:[attack('siphon-pulse',5.5,.85,3.0,2.5),attack('siphon-detonate',4.5,.7,4.0)],
  chrono:[attack('chrono-dilation',11,.9,3.6,3.5),attack('chrono-bolt',12,.6,2.0,3.5)],
  devourer:[attack('devourer-charge',10,.72,2.8),attack('devourer-sweep',5.2,.85,3.2)],
+ dune_mummy:[attack('thrall-combo',2.2,.52,1.7)],
+ jackal_raider:[attack('hound-charge',9,.58,2.3)],
+ solar_acolyte:[attack('censer-lob',11,.78,2.4,3.4)],
+ obelisk_guard:[attack('sentinel-sweep',4.4,.85,2.8),attack('shield-bash',2.6,.65,2.3)],
+ frost_thrall:[attack('husk-sweep',3.2,.7,2.2)],
+ glacier_hound:[attack('hound-charge',9.5,.58,2.3)],
+ rime_archer:[attack('archer-lead',12,.64,2.1,3.5)],
+ ice_colossus:[attack('golem-slam',4.5,1.05,3.1)],
+ slag_brute:[attack('hulk-slam',4.0,.95,2.9)],
+ cinder_stalker:[attack('stalker-flank',8.5,.54,2.1)],
+ bellows_mage:[attack('censer-lob',11,.75,2.3,3.2)],
+ anvil_golem:[attack('golem-slam',4.6,1.05,3.0)],
+ star_wraith:[attack('wraith-phase',10,.72,2.5,2.2)],
+ prism_sentinel:[attack('sentinel-counter',3.1,.62,2.1),attack('sentinel-sweep',4.5,.85,2.8)],
+ crown_weaver:[attack('weaver-spore',11,.68,2.4,3.8)],
+ eclipse_hound:[attack('devourer-charge',9.5,.7,2.6)],
 };
 
 export const BOSS_ATTACKS={
@@ -52,6 +68,26 @@ export const BOSS_ATTACKS={
   2:[attack('malakor-eclipse-scythes',6.5,.85,2.5),attack('malakor-void-rifts',12,1.0,3.2,5),attack('malakor-eclipse-charge',12,.9,2.8)],
   3:[attack('malakor-singularity-pull',16,1.1,3.5,8),attack('malakor-void-stars',16,1.0,2.8,8),attack('malakor-void-rifts',12,.9,3.0,5)],
   4:[attack('malakor-desperation-beams',16,.85,2.0,6),attack('malakor-void-stars',16,.80,1.8,6),attack('malakor-eclipse-scythes',6.5,.75,1.8)],
+ },
+ ramesk:{
+  1:[attack('ramesk-sun-rays',13,1.05,3.2,8),attack('ramesk-sand-pyre',13,1.0,3.4,9)],
+  2:[attack('ramesk-solar-cross',13,1.0,3.2,8),attack('ramesk-sun-rays',13,.9,2.8,8),attack('ramesk-scarab-call',13,1.15,4.2,9)],
+  3:[attack('ramesk-solar-cross',13,.88,2.7,8),attack('ramesk-sand-pyre',13,.82,2.5,8),attack('ramesk-sun-rays',13,.82,2.4,8)],
+ },
+ vaelis:{
+  1:[attack('vaelis-rime-sweep',5.2,1.0,3.0),attack('vaelis-frost-choir',13,1.05,3.3,9)],
+  2:[attack('vaelis-ice-pillars',13,1.0,3.2,8),attack('vaelis-frost-choir',13,.92,2.8,9),attack('vaelis-glacier-charge',13,.9,2.9)],
+  3:[attack('vaelis-ice-pillars',13,.86,2.6,8),attack('vaelis-glacier-charge',13,.82,2.4),attack('vaelis-rime-sweep',5.4,.82,2.4)],
+ },
+ korrath:{
+  1:[attack('korrath-anvil-slam',5.2,1.05,3.2),attack('korrath-molten-fan',13,1.0,3.2,8)],
+  2:[attack('korrath-slag-ring',13,1.0,3.1,8),attack('korrath-anvil-slam',5.4,.92,2.8),attack('korrath-foundry-charge',13,.92,2.9)],
+  3:[attack('korrath-slag-ring',13,.85,2.5,8),attack('korrath-molten-fan',13,.82,2.4,8),attack('korrath-anvil-slam',5.6,.82,2.3)],
+ },
+ vespera:{
+  1:[attack('vespera-star-barrage',14,1.0,3.0,8),attack('vespera-crown-beam',14,1.05,3.2,8)],
+  2:[attack('vespera-astral-ring',14,.95,3.0,8),attack('vespera-crown-beam',14,.88,2.6,8),attack('vespera-rift-sweep',6.2,.86,2.6)],
+  3:[attack('vespera-astral-ring',14,.82,2.4,8),attack('vespera-star-barrage',14,.78,2.2,8),attack('vespera-rift-sweep',6.5,.75,2.1)],
  },
 };
 
@@ -125,7 +161,23 @@ export const TELEGRAPHS={
  'malakor-eclipse-charge':{shape:'charge',radius:12,anchor:'self',width:1.3},
  'malakor-singularity-pull':{shape:'ring',radius:7.5,anchor:'self'},
  'malakor-void-stars':{shape:'ring',radius:6.0,anchor:'self'},
- 'malakor-desperation-beams':{shape:'charge',radius:16,anchor:'self',width:1.2}
+ 'malakor-desperation-beams':{shape:'charge',radius:16,anchor:'self',width:1.2},
+ 'ramesk-sun-rays':{shape:'cone',radius:12,anchor:'self',spread:Math.PI/3},
+ 'ramesk-sand-pyre':{shape:'ring',radius:4.2,anchor:'target'},
+ 'ramesk-solar-cross':{shape:'ring',radius:4.8,anchor:'self'},
+ 'ramesk-scarab-call':{shape:'ring',radius:3.5,anchor:'self'},
+ 'vaelis-rime-sweep':{shape:'cone',radius:5.2,anchor:'self',spread:Math.PI/3},
+ 'vaelis-frost-choir':{shape:'ring',radius:4.6,anchor:'self'},
+ 'vaelis-ice-pillars':{shape:'ring',radius:4.2,anchor:'target'},
+ 'vaelis-glacier-charge':{shape:'charge',radius:13,anchor:'self',width:1.2},
+ 'korrath-anvil-slam':{shape:'ring',radius:5.2,anchor:'self'},
+ 'korrath-molten-fan':{shape:'cone',radius:12,anchor:'self',spread:Math.PI/3},
+ 'korrath-slag-ring':{shape:'ring',radius:4.8,anchor:'self'},
+ 'korrath-foundry-charge':{shape:'charge',radius:13,anchor:'self',width:1.3},
+ 'vespera-star-barrage':{shape:'ring',radius:5.4,anchor:'self'},
+ 'vespera-crown-beam':{shape:'charge',radius:14,anchor:'self',width:1.2},
+ 'vespera-astral-ring':{shape:'ring',radius:5.2,anchor:'target'},
+ 'vespera-rift-sweep':{shape:'cone',radius:6.4,anchor:'self',spread:Math.PI/2}
 };
 
 export function telegraphFor(atk){

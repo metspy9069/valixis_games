@@ -26,22 +26,31 @@ export const REGIONS=[
  {name:'Ashen Cathedral',color:0xc78c5f,ground:0x282422},
  {name:'Drowned Catacombs',color:0x79a6a3,ground:0x1c2b2c},
  {name:'Thornbound Ossuary',color:0x9faa75,ground:0x282c22},
- {name:'The Void Citadel',color:0xa78bfa,ground:0x120e24,sky:0x090618}
+ {name:'The Void Citadel',color:0xa78bfa,ground:0x120e24,sky:0x090618},
+ {name:'Sunscorched Necropolis',color:0xc99846,ground:0x2d1f11,sky:0x1b1209},
+ {name:'Rimebound Belfry',color:0x7bb6d4,ground:0x112230,sky:0x0b1620},
+ {name:'Sanguine Foundry',color:0xa84432,ground:0x26110e,sky:0x160907},
+ {name:'The Shattered Crown',color:0xc4b5fd,ground:0x140b26,sky:0x090516}
 ];
 const rows=[
  ['thrall','Ash Thrall','chase',42,2.7,2,0],['shield','Shieldbearer','guard',105,1.85,4,0],['censer','Censer Acolyte','ranged',65,2.25,4,0],['ringer','Bell Ringer','pulse',90,2.2,5,0],['hound','Ember Hound','charge',48,4.45,3,0],['gargoyle','Gargoyle','ambush',140,2.55,8,0],['golem','Obsidian Golem','guard',380,1.55,14,0],['priest','Pyre Priest','summon',110,2.3,7,0],
  ['husk','Drowned Husk','chase',78,2.5,3,1],['archer','Bone Archer','ranged',62,2.7,4,1],['leech','Leech Swarm','swarm',30,4.7,2,1],['mimic','Coffin Mimic','ambush',135,4.05,6,1],['spitter','Mire Spitter','pool',90,2.2,5,1],['wraith','Lantern Wraith','ranged',70,3.3,5,1],['siren','Abyssal Siren','ranged',135,2.6,8,1],['hulk','Barnacle Hulk','chase',420,1.7,14,1],
  ['thornling','Thornling','swarm',62,4.15,3,2],['root','Root Brute','pulse',210,1.95,9,2],['stalker','Carrion Stalker','charge',95,4.4,5,2],['brood','Brood Mother','summon',165,1.95,7,2],['hex','Hex Weaver','pool',105,2.55,6,2],['sentinel','Ossuary Sentinel','guard',240,2.15,12,2],['shifter','Bramble Shifter','ambush',150,3.8,7,2],['weaver','Spore Weaver','ranged',95,2.4,7,2],
  ['void_stalker','Void Stalker','ambush',165,4.2,8,3],['siphon','Null Siphon','guard',280,2.1,10,3],['chrono','Chrono Warden','ranged',220,2.4,10,3],['devourer','Astral Devourer','charge',480,3.2,16,3],
- ['abbot','Cinder Abbot','boss',4200,2.35,40,0],['warden','Drowned Warden','boss',6800,2.25,55,1],['regent','Thorn Regent','boss',9600,2.15,70,2],['malakor','Malakor, The Eclipse Sovereign','boss',6800,2.55,100,3]
+ ['dune_mummy','Dune Mummy','chase',145,2.55,6,4],['jackal_raider','Jackal Raider','charge',130,4.2,7,4],['solar_acolyte','Solar Acolyte','ranged',120,2.45,7,4],['obelisk_guard','Obelisk Guard','guard',290,1.95,11,4],
+ ['frost_thrall','Frost Thrall','chase',165,2.6,7,5],['glacier_hound','Glacier Hound','charge',150,4.35,8,5],['rime_archer','Rime Archer','ranged',135,2.7,8,5],['ice_colossus','Ice Colossus','guard',360,1.75,13,5],
+ ['slag_brute','Slag Brute','chase',240,2.25,9,6],['cinder_stalker','Cinder Stalker','charge',165,4.45,9,6],['bellows_mage','Bellows Mage','pool',155,2.3,9,6],['anvil_golem','Anvil Golem','guard',430,1.65,15,6],
+ ['star_wraith','Star Wraith','ranged',190,3.1,10,7],['prism_sentinel','Prism Sentinel','guard',350,2.25,13,7],['crown_weaver','Crown Weaver','pool',190,2.5,11,7],['eclipse_hound','Eclipse Hound','charge',205,4.5,11,7],
+ ['abbot','Cinder Abbot','boss',4200,2.35,40,0],['warden','Drowned Warden','boss',6800,2.25,55,1],['regent','Thorn Regent','boss',9600,2.15,70,2],['malakor','Malakor, The Eclipse Sovereign','boss',6800,2.55,100,3],
+ ['ramesk','Ramesk, The Ember Pharaoh','boss',10500,2.3,120,4],['vaelis','Vaelis, The Pale Cantor','boss',12000,2.25,135,5],['korrath','Korrath, The Forge Tyrant','boss',13800,2.2,150,6],['vespera','Vespera, The Star-Eater','boss',16000,2.45,175,7]
 ];
 export const MONSTERS=Object.fromEntries(rows.map(([id,name,behavior,hp,speed,xp,region])=>[id,{id,name,behavior,hp,speed,xp,region,boss:behavior==='boss'}]));
-export const BOSSES=['abbot','warden','regent','malakor'];
+export const BOSSES=['abbot','warden','regent','malakor','ramesk','vaelis','korrath','vespera'];
 export const ANIMATION_MANIFEST={version:5,source:'Articulated procedural 3D actors with batched geometry and weapon-specific equipment',collisionRadius:.45,states:{idle:{duration:1.6},run:{duration:.48},attack:{duration:.28},cast:{duration:.42},dodge:{duration:.24},hit:{duration:.18},death:{duration:.65}},directions:['north','south','east','west']};
 export function branchEffect(hero,branch,rank){
  const h=HEROES[hero];
  if(branch===0)return `${Math.round((1+rank*.22)*100)}% weapon damage${rank===3?' · '+h.weapon+' evolution: empowered impacts':''}`;
- if(branch===1)return `${1+rank} attack ${h.pattern==='cleave'?'arcs':'strands'}${rank===3?' · converging spread evolution':''}`;
+ if(branch===1)return `${1+rank} attack ${h.pattern==='cleave'?'arcs':'strands'} (${Math.round((1+rank*(h.pattern==='cleave'||h.pattern==='wave'?.14:.45))*100)}% total power)${rank===3?' · converging spread evolution':''}`;
  return `${Math.round(rank*8)}% damage reduction · ${Math.round(rank*12)}% faster signature charge${rank===3?' · dodge releases a protective pulse':''}`;
 }
 export function upgradeOffers(game){

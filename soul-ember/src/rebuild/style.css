@@ -47,12 +47,12 @@ nav .primary span{color:#171d17}
 .playing #brand,.playing #footer{display:none}
 #records{font-size:11px;font-family:'Cinzel',serif;border:0;background:transparent;padding:8px 0;text-decoration:underline;text-underline-offset:4px}
 .hud-top{position:fixed;top:20px;left:24px;right:24px;display:flex;gap:20px;align-items:center}
-.hud-top>div{background:rgba(18,28,22,0.88);padding:12px 20px;border-left:3px solid #d4af37;border-radius:2px;backdrop-filter:blur(6px);box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.hud-top>div{background:rgba(15,22,19,0.94);padding:12px 20px;border-left:3px solid #d4af37;border-radius:2px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .hud-top span,.meter>span{display:block;font-size:9px;letter-spacing:1.5px;color:#b9b79e;font-family:'Cinzel',serif}
 .hud-top strong{font:24px 'Cinzel',Georgia;display:block;margin-top:4px;letter-spacing:1px}
 .hud-top button:first-of-type{margin-left:auto}
 .hud-top button{background:#141c18dd;font-size:11px;font-family:'Cinzel',serif;letter-spacing:1px}
-.hud-bottom{position:fixed;bottom:24px;left:24px;display:grid;gap:10px;width:330px;padding:18px;background:rgba(17,26,22,0.92);border:1px solid #635c40;border-radius:4px;backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.6)}
+.hud-bottom{position:fixed;bottom:24px;left:24px;display:grid;gap:10px;width:330px;padding:18px;background:rgba(14,21,18,0.95);border:1px solid #635c40;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .meter progress{width:100%;height:7px;border:0;border-radius:4px;display:block;margin-top:8px;background:#262e24;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
 progress::-webkit-progress-bar{background:#262e24;border-radius:4px}
 progress::-webkit-progress-value{border-radius:4px;transition:width .2s ease-out}
@@ -90,9 +90,9 @@ progress::-webkit-progress-value{border-radius:4px;transition:width .2s ease-out
 .tut-skip{background:transparent;border:1px solid rgba(255,255,255,0.22);color:#cbd5d1;border-radius:4px;padding:4px 8px;font-size:11px;cursor:pointer;flex-shrink:0}
 .tut-skip:hover{border-color:#d4af37;color:#ffd700}
 #boss:not([hidden]) + #guide{top:150px}
-#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px) scale(0.96);padding:12px 22px;background:rgba(18,28,22,0.95);border:1px solid #d4af37;border-radius:4px;opacity:0;pointer-events:none;z-index:100;font-family:'Cinzel',serif;letter-spacing:1px;box-shadow:0 12px 40px rgba(0,0,0,.7),0 0 20px rgba(212,175,55,.2);backdrop-filter:blur(8px);transition:opacity .22s cubic-bezier(.16,1,.3,1),transform .22s cubic-bezier(.16,1,.3,1);max-width:90vw}
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px) scale(0.96);padding:12px 22px;background:rgba(16,24,20,0.96);border:1px solid #d4af37;border-radius:4px;opacity:0;pointer-events:none;z-index:100;font-family:'Cinzel',serif;letter-spacing:1px;box-shadow:0 8px 24px rgba(0,0,0,.6);transition:opacity .22s ease-out,transform .22s ease-out;max-width:90vw}
 #toast.visible{opacity:1;transform:translate(-50%,0) scale(1)}
-#modal{position:fixed;inset:0;background:rgba(6,11,8,0.85);display:grid;place-items:center;z-index:80;padding:24px;backdrop-filter:blur(8px);animation:modal-backdrop-in .2s ease-out}
+#modal{position:fixed;inset:0;background:rgba(6,11,8,0.88);display:grid;place-items:center;z-index:80;padding:24px;animation:modal-backdrop-in .2s ease-out}
 .modal-card{width:min(1040px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(145deg,#1e281f,#111a14);border:1px solid #8c7e53;padding:34px;box-shadow:0 24px 90px rgba(0,0,0,.85),0 0 90px rgba(212,175,55,.12);position:relative;animation:modal-fade-in .26s cubic-bezier(.16,1,.3,1)}
 .modal-card:before{content:"";position:absolute;inset:9px;border:1px solid #b6a16a18;pointer-events:none}
 h2{font:700 36px/1.1 'Cinzel','Cormorant Garamond',Georgia;margin:17px 0 24px;color:#e1d9c1;letter-spacing:1.5px}
@@ -206,7 +206,7 @@ h2{font-size:29px}
 @keyframes modal-fade-in{0%{opacity:0;transform:scale(.94) translateY(12px);filter:blur(4px)}100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}}
 @keyframes modal-backdrop-in{0%{opacity:0}100%{opacity:1}}
 
-#combo-meter{position:fixed;top:84px;right:24px;display:flex;flex-direction:column;align-items:center;padding:8px 16px;background:rgba(18,22,20,.88);border:1.5px solid #d4af37;border-radius:6px;pointer-events:none;z-index:90;backdrop-filter:blur(6px);animation:combo-pop .2s ease-out;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#combo-meter{position:fixed;top:84px;right:24px;display:flex;flex-direction:column;align-items:center;padding:8px 16px;background:rgba(16,20,18,.94);border:1.5px solid #d4af37;border-radius:6px;pointer-events:none;z-index:90;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 #combo-meter .combo-rank{font:900 32px/1 'Cinzel',serif;color:#ffd700;letter-spacing:2px;text-shadow:0 0 12px rgba(255,215,0,.8)}
 #combo-meter small{font:700 9px/1 'Cinzel',sans-serif;color:#c2bca3;letter-spacing:1px;margin-top:2px}
 #combo-meter.rank-sss{border-color:#ff4500;box-shadow:0 0 20px rgba(255,69,0,.6)}
@@ -219,9 +219,9 @@ h2{font-size:29px}
 #combo-meter.rank-c{border-color:#aaa}
 #combo-meter.rank-c .combo-rank{color:#bbb}
 
-.ember-flash #vignette{box-shadow:inset 0 0 120px 40px rgba(255,226,119,.5)!important;filter:brightness(1.25);transition:all .1s ease}
+.ember-flash #vignette{box-shadow:inset 0 0 80px 12px rgba(255,226,119,.24)!important;transition:box-shadow .18s ease}
 /* Critical Finisher Impact Amber Flash */
-body.crit-flash #vignette{box-shadow:inset 0 0 110px rgba(255,215,0,.42)!important;filter:contrast(1.15) brightness(1.12);transition:none}
+body.crit-flash #vignette{box-shadow:inset 0 0 60px rgba(255,215,0,.18)!important;transition:none}
 @keyframes combo-pop{0%{transform:scale(.8)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
 
 
@@ -413,17 +413,22 @@ body.crit-flash #vignette{box-shadow:inset 0 0 110px rgba(255,215,0,.42)!importa
  30% { filter: brightness(1.8) saturate(1.6) contrast(1.2); }
  100% { filter: brightness(1) saturate(1); }
 }
-body.boss-cinematic-flare #world {
- animation: bossFlareEffect 0.85s ease-out forwards;
-}
+body.boss-cinematic-flare #world{animation:none}
 
-.bounty-badge{display:flex;align-items:center;gap:8px;background:rgba(28,24,14,0.92);border:1px solid #d4af37;border-left:3px solid #ffd700;padding:8px 14px;border-radius:2px;backdrop-filter:blur(6px);box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 10px rgba(212,175,55,.15);animation:bounty-pulse 3s ease-in-out infinite}
+.bounty-badge{display:flex;align-items:center;gap:8px;background:rgba(24,20,13,0.95);border:1px solid #d4af37;border-left:3px solid #ffd700;padding:8px 14px;border-radius:2px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .bounty-badge.target-present{border-color:#f59e0b;box-shadow:0 0 16px rgba(245,158,11,.45)}
 .bounty-badge #bounty-label{font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;color:#facc15}
 .bounty-badge #bounty-reward{font-family:'Cinzel',serif;font-weight:700;font-size:11px;color:#ffd700;background:rgba(212,175,55,.18);padding:2px 5px;border-radius:2px}
 @keyframes bounty-pulse{0%,100%{opacity:.92}50%{opacity:1;box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 14px rgba(212,175,55,.3)}}
 
-body.weapon-morph-flash #vignette{box-shadow:inset 0 0 150px 60px rgba(255,215,0,.65)!important;filter:brightness(1.35) contrast(1.2);transition:all .2s ease}
+body.weapon-morph-flash #vignette{box-shadow:inset 0 0 90px 18px rgba(255,215,0,.28)!important;transition:box-shadow .25s ease}
+.wave-badge{border-left-color:#38bdf8!important}
+.wave-badge strong{font-size:18px!important;color:#f8e6b4}
+#story-banner{position:fixed;top:92px;left:50%;transform:translateX(-50%);max-width:560px;width:max-content;padding:10px 20px;background:rgba(14,20,18,0.95);border:1px solid #9c864e;border-radius:4px;color:#ede4cb;font:italic 14px/1.45 'Cormorant Garamond',Georgia,serif;letter-spacing:.3px;text-align:center;z-index:70;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+.forge-card{border-color:#9e8544!important;background:#1c251e!important}
+.forge-card.free{border-color:#38bdf8!important;background:#152229!important}
+.forge-card strong{display:block;margin-top:10px;color:#ffd700;font:700 13px 'Cinzel',serif;letter-spacing:1px}
+.story-card-body{font:18px/1.6 'Cormorant Garamond',Georgia,serif;color:#e5dcc5;max-width:680px;margin:8px 0 24px}
 
 /* Day 27: Accessibility, Colorblind Modes & High-Contrast Typography */
 body.high-contrast{color:#ffffff;font-weight:600}
@@ -461,4 +466,12 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
  .meter progress{height:5px;margin-top:4px}
  .skill-actions button,.combat-actions button{min-height:36px;padding:6px;font-size:10px}
  #stick{left:16px;bottom:16px;width:96px;height:96px}
+ .wave-badge strong{font-size:13px!important}
+ #bounty-badge{display:none!important}
+ #boss{top:58px!important;left:22%!important;right:22%!important}
+ #story-banner{top:54px;max-width:74vw;padding:6px 12px;font-size:12px}
+ .modal-card{padding:18px 20px}
+ .modal-card h2{font-size:22px;margin:8px 0 12px}
+ .cards{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+ .card{padding:12px}
 }

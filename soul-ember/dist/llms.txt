@@ -1,15 +1,16 @@
-# Soul Ember
+# Soul Ember — The Last Light
 
-Soul Ember: The Last Light is a free-to-play dark-fantasy action roguelite by VALIXIS Games.
+Soul Ember: The Last Light is a free-to-play 3D dark-fantasy wave & boss action roguelite by VALIXIS Games.
 
 ## Gameplay
 
 - Eight playable heroes with distinct weapons, active skills, and signatures.
-- Eighteen enemy archetypes and three multi-phase guardians.
-- Keyboard-first combat: move with WASD or arrows, use Q and E skills, dodge with Space, and activate the signature with R.
-- No account is required to play.
+- Eight fallen worlds, 44 enemy archetypes, and 8 multi-phase World Guardians, followed by endless Rift Loops.
+- Escalating wave progression with mandatory between-wave Forge Upgrade Gates and dark-fantasy story interludes.
+- Smooth performance presets for both low-end/potato PCs (Balanced Calm / Potato Max FPS) and High Visuals.
+- Desktop (WASD / arrows, Q / E, Space, R) + Gamepad + Mobile Landscape touch controls. No account required.
 
 ## Publisher
 
 - VALIXIS Games
-- Website: https://valixis.tech/
+- Website: https://games.valixis.tech/soul-ember/

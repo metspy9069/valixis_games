@@ -372,6 +372,7 @@
 
   window.ValixisShell = {
     init(cfg = {}) {
+      try { sessionStorage.setItem('valixis_portal_booted', '1'); } catch (e) {}
       activeTheme = cfg.musicTheme || GAME_THEMES[cfg.gameId] || 'board';
       injectStyles();
       mountKidGuide(cfg);

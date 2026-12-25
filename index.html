@@ -1380,6 +1380,18 @@
        REAL ASSET & WEBGL BOOT PRELOADER
        ======================================================================== -->
   <div id="portal-loader" class="portal-loader" aria-label="Portal Boot Sequence">
+  <script>
+    (function () {
+      try {
+        var direct = location.search.indexOf('direct=1') !== -1 || sessionStorage.getItem('valixis_portal_booted') === '1';
+        if (direct) {
+          var el = document.getElementById('portal-loader');
+          if (el) el.style.display = 'none';
+          window.__VALIXIS_SKIP_LOADER = true;
+        }
+      } catch (e) {}
+    })();
+  </script>
     <div class="loader-bg-grid"></div>
     <div class="loader-center">
       <!-- Concentric Holographic Rings with Official Brand Mark -->
@@ -2351,7 +2363,7 @@
 
     let completedTasks = 0;
     const totalTasks = coreAssets.length + 2; // Images + Fonts + WebGL Precompile
-    let isLoaderClosed = false;
+    let isLoaderClosed = !!window.__VALIXIS_SKIP_LOADER;
 
     function advanceProgress(label) {
       if (isLoaderClosed) return;
@@ -2370,6 +2382,7 @@
     function dismissLoader() {
       if (isLoaderClosed) return;
       isLoaderClosed = true;
+      try { sessionStorage.setItem('valixis_portal_booted', '1'); } catch (e) {}
       loader.classList.add('warp-exit');
       setTimeout(() => {
         loader.style.display = 'none';
@@ -2377,8 +2390,17 @@
       }, 750);
     }
 
-    // Safety timeout: Never keep the user waiting more than 3.5 seconds regardless of network
-    setTimeout(dismissLoader, 3500);
+    if (window.__VALIXIS_SKIP_LOADER) {
+      if (loader) loader.style.display = 'none';
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => initPageMotion(), { once: true });
+      } else {
+        setTimeout(initPageMotion, 0);
+      }
+    } else {
+      // Safety timeout: Never keep the user waiting more than 3.5 seconds regardless of network
+      setTimeout(dismissLoader, 3500);
+    }
 
     // 1. Preload Core Images
     coreAssets.forEach((src) => {

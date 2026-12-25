@@ -201,6 +201,9 @@
     const st = document.createElement('style');
     st.id = 'valixis-shell-css';
     st.textContent = `
+      .more { display: none !important; }
+      #valixis-game-guide { margin: 12px auto 16px !important; padding: 14px 18px !important; }
+      #valixis-game-guide h2, #valixis-game-guide h3, #valixis-game-guide p { display: none !important; }
       .vx-shell-controls { display: inline-flex; align-items: center; gap: 6px; pointer-events: auto; }
       .vx-icon-btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; min-width: 32px; padding: 0 9px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; font: 800 11px/1 ui-monospace, Consolas, monospace; touch-action: manipulation; transition: border-color .15s, background .15s; }
       .vx-icon-btn:hover { border-color: #38bdf8; background: rgba(56,189,248,0.16); color: #fff; }
@@ -345,8 +348,8 @@
     modal.querySelector('#vxInfoPlay').onclick = closeModal;
     modal.onclick = (e) => { if (e.target === modal) closeModal(); };
 
-    // Auto-display tutorial popup on game open (unless explicitly disabled)
-    if (cfg.autoShowRules !== false) {
+    // Only open tutorial popup when player clicks INFO (or if autoShowRules is explicitly true)
+    if (cfg.autoShowRules === true) {
       modal.classList.remove('hidden');
     }
   }

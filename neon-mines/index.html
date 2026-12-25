@@ -48,8 +48,8 @@
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
     .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
     .chip.active { border-color: #fbbf24; color: #fbbf24; background: rgba(251,191,36,0.14); }
-    main { max-width: 680px; margin: 0 auto; padding: 16px 12px; text-align: center; }
-    h1 { font-size: clamp(26px, 5vw, 38px); letter-spacing: 2px; color: #38bdf8; margin-bottom: 10px; }
+    main { max-width: 680px; margin: 0 auto; padding: 6px 10px; text-align: center; min-height: calc(100dvh - 128px); display: flex; flex-direction: column; justify-content: center; }
+    h1 { font-size: clamp(20px, 4vw, 28px); letter-spacing: 2px; color: #38bdf8; margin-bottom: 6px; }
     .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 12px; font: 800 12px/1 ui-monospace, monospace; }
     .pill { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
     .grid { display: grid; gap: 3px; justify-content: center; margin: 0 auto; width: 100%; max-width: 100%; background: #0f172a; padding: 8px; border-radius: 12px; border: 2px solid rgba(56,189,248,0.28); }
@@ -214,7 +214,7 @@
   function render() {
     const g = document.getElementById('grid');
     g.style.gridTemplateColumns = `repeat(${C}, minmax(0, 1fr))`;
-    g.style.width = `min(100%, ${C * 42 + 20}px)`;
+    g.style.width = `min(94vw, calc(54dvh * ${C} / ${R}), ${C * 42 + 20}px)`;
     g.innerHTML = '';
     let flags = 0;
     cells.forEach((c, i) => {

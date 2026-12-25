@@ -30,11 +30,11 @@
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #fbbf24; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
     .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
-    main { max-width: 480px; margin: 0 auto; padding: 20px 12px; text-align: center; }
-    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; background: linear-gradient(90deg, #4ade80, #38bdf8, #f43f5e, #fbbf24); -webkit-background-clip: text; color: transparent; margin-bottom: 8px; }
+    main { max-width: 480px; margin: 0 auto; padding: 6px 10px; text-align: center; min-height: calc(100dvh - 128px); display: flex; flex-direction: column; justify-content: center; }
+    h1 { font-size: clamp(20px, 4vw, 28px); letter-spacing: 2px; background: linear-gradient(90deg, #4ade80, #38bdf8, #f43f5e, #fbbf24); -webkit-background-clip: text; color: transparent; margin-bottom: 6px; }
     .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 16px; font: 800 12px/1 ui-monospace, monospace; }
     .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
-    .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 360px; margin: 0 auto 18px; aspect-ratio: 1 / 1; }
+    .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: min(84vw, 44dvh, 330px); margin: 0 auto 12px; aspect-ratio: 1 / 1; }
     .pad { border-radius: 22px; border: 3px solid rgba(255,255,255,0.14); cursor: pointer; opacity: 0.68; transition: opacity .1s, transform .1s, box-shadow .1s; }
     .pad.lit { opacity: 1; transform: scale(1.03); }
     .p0 { background: #16a34a; } .p0.lit { box-shadow: 0 0 32px #4ade80; border-color: #bbf7d0; }

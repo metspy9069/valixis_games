@@ -30,11 +30,11 @@
     .brand { display: flex; align-items: center; gap: 12px; font: 800 13px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.5px; color: #2dd4bf; }
     .brand a { color: #94a3b8; text-decoration: none; border: 1px solid rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 8px; font-size: 11px; }
     .chip { cursor: pointer; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; border-radius: 8px; padding: 7px 11px; font: 700 11px/1 ui-monospace, monospace; }
-    main { max-width: 480px; margin: 0 auto; padding: 20px 12px; text-align: center; }
-    h1 { font-size: clamp(28px, 5vw, 38px); letter-spacing: 2px; color: #2dd4bf; margin-bottom: 8px; }
+    main { max-width: 480px; margin: 0 auto; padding: 6px 10px; text-align: center; min-height: calc(100dvh - 128px); display: flex; flex-direction: column; justify-content: center; }
+    h1 { font-size: clamp(20px, 4vw, 28px); letter-spacing: 2px; color: #2dd4bf; margin-bottom: 6px; }
     .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; margin-bottom: 14px; font: 800 12px/1 ui-monospace, monospace; }
     .pill { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); }
-    .grid { aspect-ratio: 1 / 1; width: 100%; max-width: 420px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: #0c1a24; padding: 12px; border-radius: 16px; border: 2px solid rgba(45,212,191,0.3); box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+    .grid { aspect-ratio: 1 / 1; width: 100%; max-width: min(90vw, 48dvh, 380px); margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: #0c1a24; padding: 10px; border-radius: 16px; border: 2px solid rgba(45,212,191,0.3); box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
     .cell { border-radius: 12px; background: #132836; border: 2px solid rgba(255,255,255,0.08); cursor: pointer; transition: background .15s, box-shadow .15s, transform .1s; }
     .cell:active { transform: scale(0.94); }
     .cell.on { background: linear-gradient(135deg, #2dd4bf, #06b6d4); border-color: #99f6e4; box-shadow: 0 0 18px rgba(45,212,191,0.6); }

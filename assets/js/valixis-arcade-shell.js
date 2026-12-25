@@ -247,7 +247,7 @@
   }
 
   function mountKidGuide(cfg) {
-    if (cfg.fullscreen || cfg.compact || document.getElementById('vxGuideCard')) return;
+    return;
     const guide = document.createElement('section');
     guide.id = 'vxGuideCard';
     guide.className = 'vx-guide-card';

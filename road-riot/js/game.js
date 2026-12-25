@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-
 import { audio } from './audio.js';
 import { WorldManager } from './world.js';
+import {
+  detectDefaultQualityTier,
+  getTierConfig,
+  normalizeQualityTier
+} from './perfConfig.js';
 import {
   PlayerCar,
   VEHICLE_ROSTER,
@@ -44,28 +44,45 @@ class RoadRiotGame {
     this.audio = audio;
     this.mobileDevice = matchMedia('(max-width: 768px), (pointer: coarse)').matches;
 
-    // Three.js Core with High-Precision Native Multi-Sampling & Anti-Aliasing
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: true,
-      powerPreference: 'high-performance',
-      precision: 'highp'
-    });
     this.isMobileDevice = typeof window !== 'undefined' && (
       window.matchMedia('(max-width: 768px)').matches ||
       window.matchMedia('(pointer: coarse)').matches ||
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')
     );
-    // Safe DPR ceiling to prevent GPU memory exhaust and 4K FBO stalls on high-DPI displays
-    const maxDpr = this.isMobileDevice ? 1.0 : 1.25;
-    const dpr = Math.max(0.85, Math.min(window.devicePixelRatio || 1, maxDpr));
-    this.renderer.setPixelRatio(dpr);
+
+    // Hardware-aware initial tier: Potato on mobile/weak iGPU/low cores, Mid on desktop
+    let savedManualTier = null;
+    try {
+      if (typeof localStorage !== 'undefined') savedManualTier = localStorage.getItem('rr_quality_manual');
+    } catch (e) {}
+    const initialQuality = savedManualTier ? normalizeQualityTier(savedManualTier) : detectDefaultQualityTier(null);
+    this.tierConfig = getTierConfig(initialQuality);
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: Boolean(this.tierConfig.antialias),
+      powerPreference: 'high-performance',
+      precision: this.tierConfig.precision || 'mediump'
+    });
+
+    // Re-check GPU renderer string when user hasn't picked a manual tier
+    if (!savedManualTier) {
+      const detected = detectDefaultQualityTier(this.renderer);
+      if (detected !== this.tierConfig.id) {
+        this.tierConfig = getTierConfig(detected);
+      }
+    }
+    this.currentDpr = Math.max(this.tierConfig.minDpr || 0.65, Math.min(window.devicePixelRatio || 1, this.tierConfig.maxDpr || 1.0));
+    this.renderer.setPixelRatio(this.currentDpr);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = !this.isMobileDevice;
-    this.renderer.shadowMap.type = THREE.BasicShadowMap;
+    this.renderer.shadowMap.enabled = Boolean(this.tierConfig.shadowMap);
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.35;
+    this.renderer.toneMapping = this.tierConfig.toneMapping ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    this.renderer.toneMappingExposure = 1.25;
+
+    // Audio lite mode on Potato PC
+    audio.liteAudio = (this.tierConfig.audioProfile === 'lite');
 
     // Graceful WebGL Context Lost recovery
     this.canvas.addEventListener('webglcontextlost', (e) => {
@@ -74,13 +91,12 @@ class RoadRiotGame {
     }, false);
     this.canvas.addEventListener('webglcontextrestored', () => {
       console.info('[Road Riot] WebGL context restored.');
-      this.initPostProcessing();
     }, false);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0x0c1322, 130, 480);
+    this.scene.fog = new THREE.Fog(0x0c1322, this.tierConfig.fogNear || 95, this.tierConfig.fogFar || 280);
 
-    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 700);
+    this.camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, this.tierConfig.cameraFar || 300);
     this.defaultCamPos = new THREE.Vector3(0, 3.8, 1.2);
     this.introCamPos = new THREE.Vector3(-4.2, 2.8, -13);
     this.scratchVec = new THREE.Vector3();
@@ -184,57 +200,58 @@ class RoadRiotGame {
     };
 
     this.loadingManager.onLoad = () => {
-      this.preloaderTelemetry.complete = true;
-      if (this.ui?.preloaderStatus) {
-        this.ui.preloaderStatus.textContent = 'STREAMING COMPLETE • ASSETS MOUNTED';
-      }
-      if (this.ui?.preloaderOverlay) {
-        this.ui.preloaderOverlay.classList.add('fade-out');
-        setTimeout(() => {
-          this.ui.preloaderOverlay?.classList.add('hidden');
-        }, 500);
-      }
+      this._dismissPreloader('STREAMING COMPLETE • ASSETS MOUNTED');
+    };
+    this.loadingManager.onError = (url) => {
+      console.warn('[Road Riot] Asset failed to load (using procedural fallback):', url);
     };
 
-    // Assets Prototypes & Loaders with Draco + KTX2 GPU Texture Support
+    // Assets Prototypes & Local Draco Loader (cross-version unpkg KTX2 transcoder REMOVED!)
     this.assetPrototypes = {};
+    this._loadedUrls = new Map();
+    this._inFlightUrls = new Map();
     this.gltfLoader = new GLTFLoader(this.loadingManager);
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath('./assets/draco/');
     this.gltfLoader.setDRACOLoader(dracoLoader);
+    this.ktx2Loader = null;
 
-    // KTX2 GPU compressed texture streaming support with safe fallback
-    try {
-      this.ktx2Loader = new KTX2Loader(this.loadingManager)
-        .setTranscoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/basis/')
-        .detectSupport(this.renderer);
-      this.gltfLoader.setKTX2Loader(this.ktx2Loader);
-    } catch (e) {
-      console.warn('[Road Riot] KTX2 GPU texture loader skipped or unsupported:', e);
-    }
-
-    // Subsystems
-    this.world = new WorldManager(this.scene, this.renderer);
-    this.traffic = new TrafficManager(this.scene, this.assetPrototypes);
-    this.player = new PlayerCar(this.scene, this.assetPrototypes);
+    // Subsystems initialized with active performance tier
+    this.world = new WorldManager(this.scene, this.renderer, this.tierConfig.id);
+    this.traffic = new TrafficManager(this.scene, this.assetPrototypes, this.tierConfig.id);
+    this.player = new PlayerCar(this.scene, this.assetPrototypes, this.tierConfig.id);
     this.initPostProcessing();
 
-    // Wandering Pedestrian Manager on Sidewalks
-    this.pedestrianManager = new PedestrianManager(this.scene);
+    // Wandering Pedestrian Manager (0 on Potato, shared/zero-light/zero-shadow on Mid/High)
+    this.pedestrianManager = new PedestrianManager(this.scene, this.tierConfig);
+    this.pedestrianManager.setVisible(false); // Hidden in Menu/Garage Showroom
 
-    // NPC Traffic Loop Cars using NPCCar
+    // Lightweight NPC Traffic Loop Cars (disabled on Potato, hidden in Menu/Garage Showroom)
     this.npcCars = [];
-    const npcLoopPoints = [
-      new THREE.Vector3(-6, 0, -15),
-      new THREE.Vector3(-6, 0, -180),
-      new THREE.Vector3(0, 0, -250),
-      new THREE.Vector3(6, 0, -180),
-      new THREE.Vector3(6, 0, -15),
-      new THREE.Vector3(0, 0, 0)
-    ];
-    this.npcCars.push(new NPCCar(this.scene, npcLoopPoints, 0x00d9ff, 19));
-    this.npcCars.push(new NPCCar(this.scene, npcLoopPoints, 0xff2a85, 23));
-    this.npcCars.push(new NPCCar(this.scene, npcLoopPoints, 0xffb800, 16));
+    if (this.tierConfig.id !== 'potato') {
+      const npcLoopPoints = [
+        new THREE.Vector3(-6, 0, -15),
+        new THREE.Vector3(-6, 0, -180),
+        new THREE.Vector3(0, 0, -250),
+        new THREE.Vector3(6, 0, -180),
+        new THREE.Vector3(6, 0, -15),
+        new THREE.Vector3(0, 0, 0)
+      ];
+      const npc1 = new NPCCar(this.scene, npcLoopPoints, 0x00d9ff, 19, this.tierConfig);
+      const npc2 = new NPCCar(this.scene, npcLoopPoints, 0xff2a85, 23, this.tierConfig);
+      npc1.setVisible(false);
+      npc2.setVisible(false);
+      this.npcCars.push(npc1, npc2);
+    }
+
+    // HUD throttling & FPS governor state
+    this._hudAccum = 0;
+    this._hudCache = {};
+    this._radarBlipPools = { left: [], center: [], right: [] };
+    this._fpsAccumTime = 0;
+    this._fpsFrameCount = 0;
+    this._fpsSlowStreak = 0;
+    this._speedLinesWasActive = false;
 
     // Pure Racing Speed Checkpoint Milestones
     this.checkpointDistance = 380;
@@ -551,12 +568,8 @@ class RoadRiotGame {
       const ghostGroup = new THREE.Group();
       ghostGroup.name = 'GhostCar';
 
-      const ghostMat = new THREE.MeshStandardMaterial({
+      const ghostMat = new THREE.MeshBasicMaterial({
         color: 0x00f0ff,
-        emissive: 0x00d9ff,
-        emissiveIntensity: 0.95,
-        roughness: 0.2,
-        metalness: 0.8,
         transparent: true,
         opacity: 0.42,
         blending: THREE.AdditiveBlending,
@@ -742,10 +755,8 @@ class RoadRiotGame {
       blueBeacon.position.set(0.35, 1.48, 0.1);
       group.add(blueBeacon);
 
-      // Point Light
-      const sirenLight = new THREE.PointLight(0xff0044, 2.8, 12.0);
-      sirenLight.position.set(0, 1.6, 0.1);
-      group.add(sirenLight);
+      // Dynamic PointLight removed for performance; beacons use emissive MeshBasicMaterial
+      const sirenLight = null;
 
       // Heavy Front Bullbar / Push-Bar
       const bullMat = new THREE.MeshStandardMaterial({ color: 0x0d121c, metalness: 0.9, roughness: 0.2 });
@@ -795,13 +806,11 @@ class RoadRiotGame {
     // Chassis / lower body
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.58, 4.5), bodyMat);
     chassis.position.y = 0.38;
-    chassis.castShadow = true;
     group.add(chassis);
 
     // Aerodynamic cockpit cabin
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.48, 2.3), glassMat);
     cabin.position.set(0, 0.85, -0.2);
-    cabin.castShadow = true;
     group.add(cabin);
 
     // Rear Outlaw GT Wing
@@ -1375,28 +1384,19 @@ class RoadRiotGame {
   }
 
   spawnFireballExplosion(x, y, z) {
-    // 3D Fireball sphere blast with expanding ring and particle debris
-    const fireGeo = new THREE.SphereGeometry(2.4, 16, 16);
-    const fireMat = new THREE.MeshBasicMaterial({ color: 0xff4400, wireframe: true, transparent: true, opacity: 0.95 });
-    const fireball = new THREE.Mesh(fireGeo, fireMat);
+    // 3D Fireball blast animated via requestAnimationFrame-synced expiry (no setInterval)
+    if (!this._fireballGeo) {
+      this._fireballGeo = new THREE.SphereGeometry(2.4, 10, 8);
+    }
+    const fireMat = new THREE.MeshBasicMaterial({ color: 0xff4400, wireframe: true, transparent: true, opacity: 0.9 });
+    const fireball = new THREE.Mesh(this._fireballGeo, fireMat);
     fireball.position.set(x, y + 0.6, z);
     this.scene.add(fireball);
-
-    let scale = 1.0;
-    const interval = setInterval(() => {
-      scale += 0.45;
-      fireball.scale.set(scale, scale, scale);
-      fireMat.opacity -= 0.12;
-      if (fireMat.opacity <= 0) {
-        clearInterval(interval);
-        this.scene.remove(fireball);
-        fireGeo.dispose();
-        fireMat.dispose();
-      }
-    }, 40);
+    if (!this._activeBlasts) this._activeBlasts = [];
+    this._activeBlasts.push({ mesh: fireball, mat: fireMat, scale: 1.0, rate: 5.5, fade: 2.2 });
 
     if (this.traffic && this.traffic.spawnExplosion) {
-      this.traffic.spawnExplosion(this.scratchVec.set(x, y, z), 0xff2200, 28);
+      this.traffic.spawnExplosion(this.scratchVec.set(x, y, z), 0xff2200, 14);
     }
   }
 
@@ -1527,8 +1527,137 @@ class RoadRiotGame {
     };
   }
 
+  _dismissPreloader(msg = 'READY') {
+    if (this.preloaderTelemetry.complete) return;
+    this.preloaderTelemetry.complete = true;
+    this.preloaderTelemetry.progressPct = 100;
+    if (this._preloaderTimeout) {
+      clearTimeout(this._preloaderTimeout);
+      this._preloaderTimeout = null;
+    }
+    if (this.ui?.preloaderBar) this.ui.preloaderBar.style.width = '100%';
+    if (this.ui?.preloaderPct) this.ui.preloaderPct.textContent = '100%';
+    if (this.ui?.preloaderStatus) this.ui.preloaderStatus.textContent = msg;
+    if (this.ui?.preloaderOverlay) {
+      this.ui.preloaderOverlay.classList.add('fade-out');
+      setTimeout(() => {
+        this.ui.preloaderOverlay?.classList.add('hidden');
+      }, 300);
+    }
+  }
+
+  returnToMenu() {
+    this.ui.pauseModal?.classList.add('hidden');
+    this.ui.gameoverModal?.classList.add('hidden');
+    this.ui.hud?.classList.add('hidden');
+    this.ui.checkpointBanner?.classList.add('hidden');
+    this.ui.overlayRedAlert?.classList.add('hidden');
+    this.ui.draftingContainer?.classList.add('hidden');
+    this.ui.apexFlowOverlay?.classList.add('hidden');
+
+    this.state = 'MENU';
+    this.traffic?.clear();
+    this.removePoliceLightbar?.();
+    this.clearInterceptorSuspects?.();
+    this.clearSpikeStrips?.();
+    this.clearEliminationGrid?.();
+    this.pedestrianManager?.setVisible(false);
+    if (this.npcCars) this.npcCars.forEach(n => n.setVisible(false));
+
+    if (this.turntableMesh) {
+      this.turntableMesh.position.set(-0.5, 0, -8);
+      this.turntableMesh.visible = true;
+    }
+    this.player.reset();
+    this.player.mesh.position.set(-0.5, 0.19, -8);
+    this.player.x = -0.5;
+    this.turntableAngle = 2.45;
+    if (this.player.chassis) {
+      this.player.chassis.position.set(0, 0, 0);
+      this.player.chassis.rotation.set(0, 2.45, 0);
+    }
+
+    audio.stopPoliceSiren();
+    audio.updateDraftingVortex(0);
+    audio.stopEngine();
+    audio.stopMusic();
+
+    this.ui.menuModal?.classList.remove('hidden');
+    this.updateMenuVehicleDisplay();
+  }
+
+  ensureTrafficAssetsLoaded() {
+    if (this.tierConfig && !this.tierConfig.useLowPolyTraffic && !this.assetPrototypes.sports) {
+      [
+        { url: './assets/sports.glb', keys: ['sports', 'sedan-sports', 'spectre'] },
+        { url: './assets/police.glb', keys: ['police'] },
+        { url: './assets/suv.glb', keys: ['suv'] },
+        { url: './assets/van.glb', keys: ['van'] },
+        { url: './assets/taxi.glb', keys: ['taxi'] },
+        { url: './assets/ambulance.glb', keys: ['ambulance'] },
+        { url: './assets/delivery.glb', keys: ['delivery'] },
+        { url: './assets/sedan.glb', keys: ['sedan'] },
+        { url: './assets/construction-barrier.glb', keys: ['barrier'] },
+        { url: './assets/construction-cone.glb', keys: ['cone'] },
+        { url: './assets/coin-gold.glb', keys: ['coin'] }
+      ].forEach(entry => this._loadUniqueGltf(entry.url, entry.keys));
+    }
+  }
+
+  _getPreviewPath(carId) {
+    const alias = { valkyrie: 'hyperion', juggernaut: 'titan', lmp1: 'apex' };
+    return `./assets/previews/${alias[carId] || carId}.png`;
+  }
+
+  ensureVehicleAssetLoaded(carId) {
+    if (!carId || carId === 'juggernaut' || carId === 'lmp1') return;
+    if (this.assetPrototypes[carId]) return;
+    const car = VEHICLE_ROSTER[carId];
+    if (!car || !car.modelAsset) return;
+    this._loadUniqueGltf(car.modelAsset, [carId], () => {
+      if (this.player && this.player.currentVehicleId === carId) {
+        this.player.rebuildCarModel();
+      }
+    });
+  }
+
+  _loadUniqueGltf(url, keys, onReady = null) {
+    if (this._loadedUrls.has(url)) {
+      const scene = this._loadedUrls.get(url);
+      keys.forEach(k => { this.assetPrototypes[k] = scene; });
+      if (onReady) onReady(scene);
+      return;
+    }
+    if (this._inFlightUrls.has(url)) {
+      this._inFlightUrls.get(url).push({ keys, onReady });
+      return;
+    }
+    this._inFlightUrls.set(url, [{ keys, onReady }]);
+    this.gltfLoader.load(
+      url,
+      gltf => {
+        this._loadedUrls.set(url, gltf.scene);
+        const waiters = this._inFlightUrls.get(url) || [];
+        this._inFlightUrls.delete(url);
+        for (const w of waiters) {
+          w.keys.forEach(k => { this.assetPrototypes[k] = gltf.scene; });
+        }
+        this.player.assetPrototypes = this.assetPrototypes;
+        this.traffic.assetPrototypes = this.assetPrototypes;
+        this.world.assetPrototypes = this.assetPrototypes;
+        for (const w of waiters) {
+          if (w.onReady) w.onReady(gltf.scene);
+        }
+      },
+      undefined,
+      () => {
+        this._inFlightUrls.delete(url);
+      }
+    );
+  }
+
   buildTurntableMesh() {
-    return buildShowroomTurntableMesh(this.isMobileDevice);
+    return buildShowroomTurntableMesh(this.tierConfig.id === 'potato', this.tierConfig.id);
   }
 
   applySavedSettings() {
@@ -1568,62 +1697,79 @@ class RoadRiotGame {
       this.ui.toggleGamepadRumble.classList.toggle('active', s.gamepadRumbleEnabled);
     }
 
-    this.applyGraphicsQuality(s.graphicsQuality || 'high');
+    // Apply auto-detected tier (Potato or Mid) unless user explicitly chose a preset
+    let manual = null;
+    try {
+      if (typeof localStorage !== 'undefined') manual = localStorage.getItem('rr_quality_manual');
+    } catch (e) {}
+    this.applyGraphicsQuality(manual || this.tierConfig.id, false);
   }
 
   initPostProcessing() {
+    // EffectComposer & UnrealBloomPass disabled on Potato/Mid/default to save full-res FP16 FBO allocations
     this.bloomEnabled = false;
     this.composer = null;
     this.bloomPass = null;
     this.renderPass = null;
-
-    if (typeof window === 'undefined' || !this.renderer || this.isMobileDevice) return;
-
-    try {
-      const w = window.innerWidth || 1280;
-      const h = window.innerHeight || 720;
-      this.renderPass = new RenderPass(this.scene, this.camera);
-      this.bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(w, h),
-        0.48, // bloom strength
-        0.35, // bloom radius
-        0.82  // bloom threshold
-      );
-      this.composer = new EffectComposer(this.renderer);
-      this.composer.addPass(this.renderPass);
-      this.composer.addPass(this.bloomPass);
-
-      const q = (progression && progression.data && progression.data.settings && progression.data.settings.graphicsQuality) || 'med';
-      this.bloomEnabled = (q === 'high' || q === 'ultra');
-    } catch (e) {
-      console.warn('EffectComposer post-processing init skipped or unsupported in environment:', e);
-      this.composer = null;
-      this.bloomPass = null;
-      this.bloomEnabled = false;
-    }
   }
 
-  applyGraphicsQuality(quality) {
-    progression.data.settings.graphicsQuality = quality;
-    progression.save();
+  applyGraphicsQuality(quality, isManual = true) {
+    const tierId = normalizeQualityTier(quality);
+    this.tierConfig = getTierConfig(tierId);
+
+    if (isManual) {
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.setItem('rr_quality_manual', tierId);
+      } catch (e) {}
+    }
+    progression.data.settings.graphicsQuality = tierId;
+    if (isManual) progression.save();
 
     this.ui.qualityBtns?.forEach(b => {
-      b.classList.toggle('active', b.dataset.quality === quality);
+      const bTier = normalizeQualityTier(b.dataset.quality);
+      b.classList.toggle('active', bTier === tierId);
     });
 
-    if (this.isMobileDevice || quality === 'low') {
-      this.renderer.shadowMap.enabled = false;
-      this.renderer.setPixelRatio(1.0);
-      this.bloomEnabled = false;
-    } else if (quality === 'med') {
-      this.renderer.shadowMap.enabled = false;
-      this.renderer.setPixelRatio(1.0);
-      this.bloomEnabled = false;
-    } else {
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.BasicShadowMap;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
-      this.bloomEnabled = false; // Direct renderer.render() for maximum FPS
+    this.currentDpr = Math.max(this.tierConfig.minDpr || 0.65, Math.min(window.devicePixelRatio || 1, this.tierConfig.maxDpr || 1.0));
+    if (this.renderer) {
+      this.renderer.shadowMap.enabled = Boolean(this.tierConfig.shadowMap);
+      this.renderer.setPixelRatio(this.currentDpr);
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.renderer.toneMapping = this.tierConfig.toneMapping ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    }
+    if (this.camera) {
+      this.camera.far = this.tierConfig.cameraFar || 300;
+      this.camera.updateProjectionMatrix();
+    }
+    if (this.scene && this.scene.fog) {
+      this.scene.fog.near = this.tierConfig.fogNear || 95;
+      this.scene.fog.far = this.tierConfig.fogFar || 280;
+    }
+    this.bloomEnabled = false;
+    audio.liteAudio = (this.tierConfig.audioProfile === 'lite');
+
+    if (this.player && this.player.setQualityTier) this.player.setQualityTier(tierId);
+    if (this.world && this.world.setQualityTier) this.world.setQualityTier(tierId);
+    if (this.traffic && this.traffic.setQualityTier) this.traffic.setQualityTier(tierId);
+    this.ensureTrafficAssetsLoaded();
+    if (this.pedestrianManager && this.pedestrianManager.setQualityTier) {
+      this.pedestrianManager.setQualityTier(this.tierConfig);
+      this.pedestrianManager.setVisible(this.state === 'RUNNING');
+    }
+    if (this.npcCars) {
+      this.npcCars.forEach(n => n.setVisible(this.state === 'RUNNING' && tierId !== 'potato'));
+    }
+    if (this.speedLinesCanvas) {
+      this.speedLinesCanvas.style.display = this.tierConfig.speedLines ? 'block' : 'none';
+    }
+    if (this.turntableMesh && this.scene) {
+      const pos = this.turntableMesh.position.clone();
+      const vis = this.turntableMesh.visible;
+      this.scene.remove(this.turntableMesh);
+      this.turntableMesh = this.buildTurntableMesh();
+      this.turntableMesh.position.copy(pos);
+      this.turntableMesh.visible = vis;
+      this.scene.add(this.turntableMesh);
     }
   }
 
@@ -1681,20 +1827,15 @@ class RoadRiotGame {
       }
     });
 
-    // Window Resize with Exact 1:1 Pixel Mapping
+    // Window Resize enforcing active tier DPR cap (fixes jump back to 2.0 DPR!)
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
-      const maxDpr = this.isMobileDevice ? 1.35 : 2.0;
-      const newDpr = Math.max(1, Math.min(window.devicePixelRatio || 1, maxDpr));
-      this.renderer.setPixelRatio(newDpr);
+      const maxDpr = this.tierConfig ? this.tierConfig.maxDpr : 1.0;
+      const minDpr = this.tierConfig ? this.tierConfig.minDpr : 0.65;
+      this.currentDpr = Math.max(minDpr, Math.min(window.devicePixelRatio || 1, maxDpr));
+      this.renderer.setPixelRatio(this.currentDpr);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      if (this.composer) {
-        this.composer.setSize(window.innerWidth, window.innerHeight);
-      }
-      if (this.bloomPass && this.bloomPass.resolution) {
-        this.bloomPass.resolution.set(window.innerWidth, window.innerHeight);
-      }
     });
 
     // Mobile Virtual Floating Steering Joystick
@@ -1819,10 +1960,20 @@ class RoadRiotGame {
       resetJoystickVisual();
       document.querySelectorAll('.touch-btn.is-pressed').forEach(b => b.classList.remove('is-pressed'));
     };
-    window.addEventListener('blur', clearAllInputs);
+    const pauseOnBackground = () => {
+      clearAllInputs();
+      if (this.state === 'RUNNING') {
+        this.togglePause();
+      }
+    };
+    window.addEventListener('blur', pauseOnBackground);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) clearAllInputs();
+      if (document.hidden) pauseOnBackground();
     });
+    // iOS Safari / mobile WebAudio unlock on first user gesture
+    document.addEventListener('pointerdown', () => {
+      audio.resume();
+    }, { once: true, passive: true });
 
     // Gamepad API Connection Listeners
     window.addEventListener('gamepadconnected', e => {
@@ -1861,22 +2012,8 @@ class RoadRiotGame {
     this.ui.settingsBtn?.addEventListener('click', () => this.openSettings());
     this.ui.menuSettingsBtn?.addEventListener('click', () => this.openSettings());
     this.ui.pauseSettingsBtn?.addEventListener('click', () => this.openSettings());
-    document.querySelector('#pause-menu-btn')?.addEventListener('click', () => {
-      this.ui.pauseModal?.classList.add('hidden');
-      this.ui.hud?.classList.add('hidden');
-      this.state = 'MENU';
-      this.ui.menuModal?.classList.remove('hidden');
-      audio.stopEngine();
-      audio.stopMusic();
-    });
-    document.querySelector('#gameover-menu-btn')?.addEventListener('click', () => {
-      this.ui.gameoverModal?.classList.add('hidden');
-      this.ui.hud?.classList.add('hidden');
-      this.state = 'MENU';
-      this.ui.menuModal?.classList.remove('hidden');
-      audio.stopEngine();
-      audio.stopMusic();
-    });
+    document.querySelector('#pause-menu-btn')?.addEventListener('click', () => this.returnToMenu());
+    document.querySelector('#gameover-menu-btn')?.addEventListener('click', () => this.returnToMenu());
     this.ui.settingsCloseBtn?.addEventListener('click', () => this.closeSettings());
 
     // Menu Spatial 3D Showcase & Quick Switchers
@@ -1996,6 +2133,9 @@ class RoadRiotGame {
         progression.setVehicleLivery(targetId, { glow: hex });
         this.player.underglowColor = hex;
         if (this.player.underglowLight) this.player.underglowLight.color.setHex(hex);
+        if (this.player.underglowQuad && this.player.underglowQuad.material) {
+          this.player.underglowQuad.material.color.setHex(hex);
+        }
         this.ui.glowSwatches.forEach(s => s.classList.remove('active'));
         swatch.classList.add('active');
       });
@@ -2577,54 +2717,50 @@ class RoadRiotGame {
   }
 
   loadAssets() {
-    const assetsToLoad = [
-      { key: 'apex', url: './assets/player-apex.glb' },
-      { key: 'player', url: './assets/player-apex.glb' },
-      { key: 'venom', url: './assets/venom.glb' },
-      { key: 'sports', url: './assets/sports.glb' },
-      { key: 'phantom', url: './assets/phantom.glb' },
-      { key: 'sedan-sports', url: './assets/sedan-sports.glb' },
-      { key: 'interceptor', url: './assets/interceptor.glb' },
-      { key: 'police', url: './assets/police.glb' },
-      { key: 'titan', url: './assets/titan.glb' },
-      { key: 'suv', url: './assets/suv.glb' },
-      { key: 'hyperion', url: './assets/player-hyperion.glb' },
-      { key: 'valkyrie', url: './assets/player-lamborghini.glb' },
-      { key: 'spectre', url: './assets/sports.glb' },
-      { key: 'van', url: './assets/van.glb' },
-      { key: 'taxi', url: './assets/taxi.glb' },
-      { key: 'ambulance', url: './assets/ambulance.glb' },
-      { key: 'delivery', url: './assets/delivery.glb' },
-      { key: 'sedan', url: './assets/sedan.glb' },
-      { key: 'barrier', url: './assets/construction-barrier.glb' },
-      { key: 'cone', url: './assets/construction-cone.glb' },
-      { key: 'coin', url: './assets/coin-gold.glb' },
-      { key: 'building-a', url: './assets/building-a.glb' },
-      { key: 'building-b', url: './assets/building-b.glb' },
-      { key: 'tree-large', url: './assets/tree-large.glb' },
-      { key: 'tree-small', url: './assets/tree-small.glb' }
-    ];
-
-    assetsToLoad.forEach(item => {
-      this.gltfLoader.load(
-        item.url,
-        gltf => {
-          this.assetPrototypes[item.key] = gltf.scene;
-          this.player.assetPrototypes = this.assetPrototypes;
-          this.traffic.assetPrototypes = this.assetPrototypes;
-          this.world.assetPrototypes = this.assetPrototypes;
-          if (item.key === progression.data.selectedVehicle || item.key === 'player') {
-            this.player.rebuildCarModel();
-          }
-        },
-        undefined,
-        () => {}
-      );
-    });
-
     const sel = progression.data.selectedVehicle || 'apex';
     const upg = progression.data.upgrades[sel] || {};
     this.player.setVehicle(sel, upg, progression.data.selectedPaint, progression.data.selectedGlow);
+
+    // 1. Always load ONLY the selected player car at startup (other cars lazy-load on selection!)
+    const selData = VEHICLE_ROSTER[sel] || VEHICLE_ROSTER.apex;
+    const bootAssets = [];
+    if (sel !== 'juggernaut' && sel !== 'lmp1' && selData.modelAsset) {
+      bootAssets.push({ url: selData.modelAsset, keys: sel === 'apex' ? ['apex', 'player'] : [sel] });
+    }
+
+    // 2. Load lean traffic/obstacle/pickup GLBs ONLY on Mid/High (Potato uses ultra-fast low-poly procedural!)
+    if (this.tierConfig && !this.tierConfig.useLowPolyTraffic) {
+      bootAssets.push(
+        { url: './assets/sports.glb', keys: ['sports', 'sedan-sports', 'spectre'] },
+        { url: './assets/police.glb', keys: ['police'] },
+        { url: './assets/suv.glb', keys: ['suv'] },
+        { url: './assets/van.glb', keys: ['van'] },
+        { url: './assets/taxi.glb', keys: ['taxi'] },
+        { url: './assets/ambulance.glb', keys: ['ambulance'] },
+        { url: './assets/delivery.glb', keys: ['delivery'] },
+        { url: './assets/sedan.glb', keys: ['sedan'] },
+        { url: './assets/construction-barrier.glb', keys: ['barrier'] },
+        { url: './assets/construction-cone.glb', keys: ['cone'] },
+        { url: './assets/coin-gold.glb', keys: ['coin'] }
+      );
+    }
+
+    if (bootAssets.length === 0) {
+      this._dismissPreloader('PROCEDURAL ENGINE READY');
+      return;
+    }
+
+    // 4-second failsafe so preloader can NEVER hang if an asset stalls
+    this._preloaderTimeout = setTimeout(() => {
+      this._dismissPreloader('READY (PROCEDURAL FALLBACK)');
+    }, 4000);
+
+    bootAssets.forEach(entry => {
+      const hasSel = entry.keys.includes(sel) || entry.keys.includes('player');
+      this._loadUniqueGltf(entry.url, entry.keys, hasSel ? () => {
+        this.player.rebuildCarModel();
+      } : null);
+    });
   }
 
   checkUrlChallenge() {
@@ -2660,7 +2796,8 @@ class RoadRiotGame {
     progression.resetRunStats();
     this.traffic.clear();
     this.world.reset();
-    if (this.npcCars) this.npcCars.forEach((npc, i) => npc.reset(i * 35));
+    if (this.npcCars) this.npcCars.forEach((npc, i) => { npc.reset(i * 35); npc.setVisible(this.tierConfig.id !== 'potato'); });
+    if (this.pedestrianManager) this.pedestrianManager.setVisible(true);
     this.turntableAngle = 0;
     if (this.turntableMesh) this.turntableMesh.visible = false;
 
@@ -2808,6 +2945,12 @@ class RoadRiotGame {
 
   startRun() {
     this.state = 'RUNNING';
+    this.ui.menuModal?.classList.add('hidden');
+    this.ui.gameoverModal?.classList.add('hidden');
+    this.ui.pauseModal?.classList.add('hidden');
+    this.ui.hud?.classList.remove('hidden');
+    this.ui.mobileControls?.classList.remove('hidden');
+    if (this.turntableMesh) this.turntableMesh.visible = false;
     this.ui.countdownOverlay.classList.remove('show');
     this.distance = 0;
     this.score = 0;
@@ -2960,11 +3103,13 @@ class RoadRiotGame {
       audio.stopEngine();
       audio.stopMusic();
       this.ui.pauseModal.classList.remove('hidden');
+      this.ui.mobileControls?.classList.add('hidden');
     } else if (this.state === 'PAUSED') {
       this.state = 'RUNNING';
       audio.startEngine();
       audio.startMusic();
       this.ui.pauseModal.classList.add('hidden');
+      this.ui.mobileControls?.classList.remove('hidden');
     }
   }
 
@@ -3018,6 +3163,8 @@ class RoadRiotGame {
       this.turntableMesh.position.set(-1.4, 0, -8);
       this.turntableMesh.visible = true;
     }
+    if (this.pedestrianManager) this.pedestrianManager.setVisible(false);
+    if (this.npcCars) this.npcCars.forEach(n => n.setVisible(false));
     this.player.mesh.position.set(-1.4, 0.19, -8);
     this.player.x = -1.4;
     this.turntableAngle = 2.45;
@@ -3111,6 +3258,7 @@ class RoadRiotGame {
       progression.save();
     }
 
+    this.ensureVehicleAssetLoaded(carId);
     this.player.setVehicle(
       carId,
       progression.data.upgrades[carId] || {},
@@ -3125,7 +3273,7 @@ class RoadRiotGame {
       this.ui.menuCarTierBadge.textContent = car.tier.toUpperCase();
     }
     if (this.ui.menuCarThumb) {
-      this.ui.menuCarThumb.src = `./assets/previews/${carId}.png`;
+      this.ui.menuCarThumb.src = this._getPreviewPath(carId);
       this.ui.menuCarThumb.alt = car.name;
     }
 
@@ -3236,7 +3384,7 @@ class RoadRiotGame {
               <span class="garage-card-status ${statusClass}">${statusText}</span>
             </div>
             <div class="garage-card-img-zone">
-              <img src="./assets/previews/${cId}.png" class="garage-card-thumb" alt="${cData.name}" loading="lazy" />
+              <img src="${this._getPreviewPath(cId)}" class="garage-card-thumb" alt="${cData.name}" loading="lazy" />
             </div>
             <div class="garage-card-bottom">
               <span class="garage-card-name" title="${cData.name}">${cData.name}</span>
@@ -3532,8 +3680,8 @@ class RoadRiotGame {
       this.camera.position.set(-0.5, 1.85, -3.2);
       this.camera.lookAt(-0.5, 0.75, -8);
 
-      // Animate live background 3D world (stars rotation, weather particles, ambient lights)
-      this.world.update(dt, 0);
+      // Animate background world with weather hidden in Showroom
+      this.world.update(dt, 0, 0, { inShowroom: true });
       return;
     }
 
@@ -5116,31 +5264,22 @@ class RoadRiotGame {
     this.camShake = 0.55;
     this.vibrate([100, 50, 150]);
 
-    // Visual Expanding Shockwave Ring in 3D Scene
-    const ringGeo = new THREE.RingGeometry(0.6, 2.4, 32);
-    ringGeo.rotateX(-Math.PI / 2);
+    // Visual Expanding Shockwave Ring (reused in update loop — zero setInterval churn!)
+    if (!this._empRingGeo) {
+      this._empRingGeo = new THREE.RingGeometry(0.6, 2.4, 20);
+      this._empRingGeo.rotateX(-Math.PI / 2);
+    }
     const ringMat = new THREE.MeshBasicMaterial({
       color: 0x00f0ff,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.95
+      opacity: 0.9
     });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    const ringMesh = new THREE.Mesh(this._empRingGeo, ringMat);
     ringMesh.position.set(this.player.x, 0.45, this.player.mesh.position.z);
     this.scene.add(ringMesh);
-
-    let ringScale = 1.0;
-    const expandInterval = setInterval(() => {
-      ringScale += 0.85;
-      ringMesh.scale.set(ringScale, 1, ringScale);
-      ringMat.opacity -= 0.12;
-      if (ringMat.opacity <= 0) {
-        clearInterval(expandInterval);
-        this.scene.remove(ringMesh);
-        ringGeo.dispose();
-        ringMat.dispose();
-      }
-    }, 35);
+    if (!this._activeBlasts) this._activeBlasts = [];
+    this._activeBlasts.push({ mesh: ringMesh, mat: ringMat, scale: 1.0, rate: 16.0, fade: 2.6, isRing: true });
 
     // Deflect all traffic vehicles within 45m out of player lane into shoulders
     let clearedCount = 0;
@@ -5170,104 +5309,146 @@ class RoadRiotGame {
     }, 240);
   }
 
-  updateHud(kmh) {
-    this.ui.distance.textContent = Math.floor(this.distance);
-    this.ui.score.textContent = this.score.toLocaleString();
-    this.ui.coins.textContent = progression.activeRunStats.coinsEarned;
-    this.ui.multiplier.textContent = `x${this.multiplier}`;
+  _renderRadarBlips(container, poolKey, items) {
+    if (!container) return;
+    const pool = this._radarBlipPools[poolKey];
+    const maxBlips = 6;
+    while (pool.length < maxBlips) {
+      const el = document.createElement('div');
+      el.className = 'radar-blip';
+      el.style.display = 'none';
+      container.appendChild(el);
+      pool.push(el);
+    }
+    const n = Math.min(maxBlips, items.length);
+    for (let i = 0; i < maxBlips; i++) {
+      const el = pool[i];
+      if (i < n) {
+        const it = items[i];
+        const cls = `radar-blip ${it.cls}`;
+        if (el.className !== cls) el.className = cls;
+        el.style.display = 'block';
+        el.style.top = `${it.top.toFixed(1)}%`;
+      } else if (el.style.display !== 'none') {
+        el.style.display = 'none';
+      }
+    }
+  }
 
-    const hullPct = Math.max(0, (this.player.hull / this.player.maxHull) * 100);
-    this.ui.hullBar.style.width = `${hullPct}%`;
-    this.ui.hullBox.classList.toggle('hull-low', hullPct < 30);
+  updateHud(kmh) {
+    // Throttle HUD DOM updates to tier hudHz (12 Hz Potato / 15 Hz Mid / 20 Hz High)
+    const now = performance.now();
+    const minInterval = 1000 / ((this.tierConfig && this.tierConfig.hudHz) || 15);
+    if (this._lastHudTime && (now - this._lastHudTime) < minInterval) {
+      this.updateSpeedLines(kmh);
+      return;
+    }
+    this._lastHudTime = now;
+
+    const c = this._hudCache;
+    const distStr = `${Math.floor(this.distance)}`;
+    if (c.dist !== distStr) { c.dist = distStr; this.ui.distance.textContent = distStr; }
+    const scoreStr = this.score.toLocaleString();
+    if (c.score !== scoreStr) { c.score = scoreStr; this.ui.score.textContent = scoreStr; }
+    const coinVal = progression.activeRunStats.coinsEarned;
+    if (c.coins !== coinVal) { c.coins = coinVal; this.ui.coins.textContent = coinVal; }
+    const multStr = `x${this.multiplier}`;
+    if (c.mult !== multStr) { c.mult = multStr; this.ui.multiplier.textContent = multStr; }
+
+    const hullPct = Math.max(0, Math.round((this.player.hull / this.player.maxHull) * 100));
+    if (c.hull !== hullPct) {
+      c.hull = hullPct;
+      this.ui.hullBar.style.width = `${hullPct}%`;
+      this.ui.hullBox.classList.toggle('hull-low', hullPct < 30);
+    }
 
     // Full-Screen Emergency Red Alert Blinking Border on Low Health (Critical damage state)
     const isCriticalHealth = hullPct <= 35 && hullPct > 0;
-    if (this.ui.overlayRedAlert) {
+    if (this.ui.overlayRedAlert && c.crit !== isCriticalHealth) {
+      c.crit = isCriticalHealth;
       this.ui.overlayRedAlert.classList.toggle('hidden', !isCriticalHealth);
     }
     if (isCriticalHealth && (this.state === 'RUNNING' || this.state === 'PLAYING')) {
-      this.redAlertAudioTimer = (this.redAlertAudioTimer || 0) + 0.016;
+      this.redAlertAudioTimer = (this.redAlertAudioTimer || 0) + (minInterval / 1000);
       if (this.redAlertAudioTimer >= 0.85) {
         this.redAlertAudioTimer = 0;
         audio.play('red_alert');
       }
     } else {
-      this.redAlertAudioTimer = 0.8; // Armed to beep immediately on critical threshold
+      this.redAlertAudioTimer = 0.8;
     }
 
-    this.ui.speedNum.textContent = Math.round(kmh);
-    if (this.ui.speedMph) {
-      this.ui.speedMph.textContent = Math.round(kmh * 0.621371);
+    const kmhRound = Math.round(kmh);
+    if (c.kmh !== kmhRound) {
+      c.kmh = kmhRound;
+      this.ui.speedNum.textContent = kmhRound;
+      if (this.ui.speedMph) this.ui.speedMph.textContent = Math.round(kmhRound * 0.621371);
+      this.ui.speedNum.classList.toggle('speed-hypersonic', kmhRound >= 260);
+      const speedRatio = Math.min(100, (kmhRound / 360) * 100);
+      this.ui.speedBar.style.width = `${speedRatio}%`;
     }
-    this.ui.speedNum.classList.toggle('speed-hypersonic', kmh >= 260);
 
-    const speedRatio = Math.min(100, (kmh / 360) * 100);
-    this.ui.speedBar.style.width = `${speedRatio}%`;
-
-    // Real-Time Gear & RPM Tachometer HUD
+    // Real-Time Gear & RPM (NO forced layout reflow offsetWidth!)
     const curGear = audio.getGear();
-    if (this.ui.gearBadge) {
-      if (this.lastGear !== curGear) {
-        this.lastGear = curGear;
-        this.ui.gearBadge.textContent = `GEAR ${curGear}`;
-        this.ui.gearBadge.classList.remove('gear-kick');
-        void this.ui.gearBadge.offsetWidth;
-        this.ui.gearBadge.classList.add('gear-kick');
-      }
+    if (this.ui.gearBadge && this.lastGear !== curGear) {
+      this.lastGear = curGear;
+      this.ui.gearBadge.textContent = `GEAR ${curGear}`;
     }
 
-    const rpm = audio.getRpm();
-    if (this.ui.rpmNum && this.ui.rpmBar) {
+    const rpm = Math.round(audio.getRpm() / 50) * 50;
+    if (this.ui.rpmNum && this.ui.rpmBar && c.rpm !== rpm) {
+      c.rpm = rpm;
       this.ui.rpmNum.textContent = `${rpm.toLocaleString()} RPM`;
       const rpmPct = Math.min(100, Math.max(8, (rpm / 8000) * 100));
       this.ui.rpmBar.style.width = `${rpmPct}%`;
     }
 
-    // Sequential Shift LEDs (GT3 Style)
-    if (this.ui.shiftLeds && this.ui.shiftLeds.length > 0) {
+    if (this.ui.shiftLeds && this.ui.shiftLeds.length > 0 && c.shiftRpm !== rpm) {
+      c.shiftRpm = rpm;
       const thresholds = [3200, 4000, 4800, 5600, 6400, 7000, 7400, 7700];
       const isRedline = rpm >= 7700;
       this.ui.shiftLeds.forEach((led, idx) => {
-        const active = rpm >= thresholds[idx];
-        led.classList.toggle('active', active);
+        led.classList.toggle('active', rpm >= thresholds[idx]);
         led.classList.toggle('strobe', isRedline && idx === 7);
       });
     }
 
-    const nitroPct = (this.player.nitro / this.player.maxNitro) * 100;
-    this.ui.nitroBar.style.width = `${nitroPct}%`;
-    this.ui.nitroTrack.classList.toggle('nitro-ready', nitroPct >= 95);
-    if (this.ui.nitroTag) {
-      if (this.player.isBoosting) {
-        this.ui.nitroTag.textContent = 'NITRO FIRING';
-        this.ui.nitroTag.classList.add('active');
-      } else if (nitroPct >= 95) {
-        this.ui.nitroTag.textContent = 'MAX OVERDRIVE';
-        this.ui.nitroTag.classList.remove('active');
-      } else {
-        this.ui.nitroTag.textContent = `${Math.round(nitroPct)}% CHARGE`;
-        this.ui.nitroTag.classList.remove('active');
+    const nitroPct = Math.round((this.player.nitro / this.player.maxNitro) * 100);
+    if (c.nitro !== nitroPct || c.boosting !== this.player.isBoosting) {
+      c.nitro = nitroPct;
+      c.boosting = this.player.isBoosting;
+      this.ui.nitroBar.style.width = `${nitroPct}%`;
+      this.ui.nitroTrack.classList.toggle('nitro-ready', nitroPct >= 95);
+      if (this.ui.nitroTag) {
+        if (this.player.isBoosting) {
+          this.ui.nitroTag.textContent = 'NITRO FIRING';
+          this.ui.nitroTag.classList.add('active');
+        } else if (nitroPct >= 95) {
+          this.ui.nitroTag.textContent = 'MAX OVERDRIVE';
+          this.ui.nitroTag.classList.remove('active');
+        } else {
+          this.ui.nitroTag.textContent = `${nitroPct}% CHARGE`;
+          this.ui.nitroTag.classList.remove('active');
+        }
       }
     }
 
-    // Highway Distance Radar
     const targetMilestone = this.world.challengeDistance || 10000;
     const radarPct = Math.min(100, (this.distance / targetMilestone) * 100);
-    if (this.ui.radarProgress) this.ui.radarProgress.style.width = `${radarPct}%`;
-    if (this.ui.radarPinPlayer) this.ui.radarPinPlayer.style.left = `${radarPct}%`;
+    if (this.ui.radarProgress) this.ui.radarProgress.style.width = `${radarPct.toFixed(1)}%`;
+    if (this.ui.radarPinPlayer) this.ui.radarPinPlayer.style.left = `${radarPct.toFixed(1)}%`;
 
-    // 1. Checkpoint Distance Progress Gauge
     const remainingCheckpoint = Math.max(0, this.checkpointDistance - this.distance);
     const interval = this.checkpointInterval || (this.gameMode === 'SPRINT' ? 2000 : 850);
     const checkpointPct = Math.max(0, Math.min(100, (1 - (remainingCheckpoint / interval)) * 100));
-    if (this.ui.checkpointFill) this.ui.checkpointFill.style.width = `${checkpointPct}%`;
+    if (this.ui.checkpointFill) this.ui.checkpointFill.style.width = `${checkpointPct.toFixed(1)}%`;
     if (this.ui.checkpointRem) this.ui.checkpointRem.textContent = `${Math.round(remainingCheckpoint)}m`;
 
-    // 2. 3-Lane Highway Spatial Traffic Radar & Proximity Hazard Alerts
+    // Pooled 3-Lane Spatial Traffic Radar (ZERO innerHTML allocations!)
     if (this.ui.spatialRadar) {
       if (this.ui.spatialPlayerMarker) {
         const markerPct = THREE.MathUtils.clamp(((this.player.x + 8.2) / 16.4) * 100, 10, 90);
-        this.ui.spatialPlayerMarker.style.left = `${markerPct}%`;
+        this.ui.spatialPlayerMarker.style.left = `${markerPct.toFixed(1)}%`;
       }
 
       const playerZ = this.player.mesh.position.z;
@@ -5281,90 +5462,77 @@ class RoadRiotGame {
       let hazardIsRoadblock = false;
 
       if (this.traffic && this.traffic.vehicles) {
-        this.traffic.vehicles.forEach(v => {
+        for (let i = 0; i < this.traffic.vehicles.length; i++) {
+          const v = this.traffic.vehicles[i];
           const relZ = v.mesh.position.z - playerZ;
           if (relZ < 0 && relZ > -65) {
-            const topPct = Math.min(95, Math.max(5, (-relZ / 65) * 100));
+            const top = Math.min(95, Math.max(5, (-relZ / 65) * 100));
             const isTruck = v.isTruck || v.isTanker;
-            let blipClass = isTruck ? 'blip-truck' : 'blip-car';
-            if (v.isPolice) {
-              blipClass = v.isInterceptor ? 'blip-police blip-interceptor' : 'blip-police';
-            }
-            const blipHtml = `<div class="radar-blip ${blipClass}" style="top:${topPct.toFixed(1)}%;"></div>`;
-
-            if (v.mesh.position.x < -2.5) blipsL.push(blipHtml);
-            else if (v.mesh.position.x > 2.5) blipsR.push(blipHtml);
-            else blipsC.push(blipHtml);
+            let cls = isTruck ? 'blip-truck' : 'blip-car';
+            if (v.isPolice) cls = v.isInterceptor ? 'blip-police blip-interceptor' : 'blip-police';
+            const item = { cls, top };
+            if (v.mesh.position.x < -2.5) blipsL.push(item);
+            else if (v.mesh.position.x > 2.5) blipsR.push(item);
+            else blipsC.push(item);
 
             if (relZ > -32 && Math.abs(v.mesh.position.x - this.player.x) < 2.0) {
               hazardAhead = true;
               if (isTruck) hazardIsTruck = true;
             }
-            if (v.isPolice && relZ > -28) {
-              hazardIsPolice = true;
-            }
+            if (v.isPolice && relZ > -28) hazardIsPolice = true;
           }
-        });
+        }
       }
 
       if (this.traffic && this.traffic.obstacles) {
-        this.traffic.obstacles.forEach(o => {
+        for (let i = 0; i < this.traffic.obstacles.length; i++) {
+          const o = this.traffic.obstacles[i];
           const relZ = o.mesh.position.z - playerZ;
           if (relZ < 0 && relZ > -60) {
-            const topPct = Math.min(95, Math.max(5, (-relZ / 60) * 100));
-            const blipClass = o.isRoadblock ? 'blip-roadblock' : 'blip-truck';
-            const blipHtml = `<div class="radar-blip ${blipClass}" style="top:${topPct.toFixed(1)}%;"></div>`;
-            if (o.mesh.position.x < -2.5) blipsL.push(blipHtml);
-            else if (o.mesh.position.x > 2.5) blipsR.push(blipHtml);
-            else blipsC.push(blipHtml);
+            const top = Math.min(95, Math.max(5, (-relZ / 60) * 100));
+            const item = { cls: o.isRoadblock ? 'blip-roadblock' : 'blip-truck', top };
+            if (o.mesh.position.x < -2.5) blipsL.push(item);
+            else if (o.mesh.position.x > 2.5) blipsR.push(item);
+            else blipsC.push(item);
 
-            if (relZ > -28 && Math.abs(o.mesh.position.x - this.player.x) < 1.8) {
-              hazardAhead = true;
-            }
-            if (o.isRoadblock && relZ > -38) {
-              hazardIsRoadblock = true;
-            }
+            if (relZ > -28 && Math.abs(o.mesh.position.x - this.player.x) < 1.8) hazardAhead = true;
+            if (o.isRoadblock && relZ > -38) hazardIsRoadblock = true;
           }
-        });
+        }
       }
 
       if (this.traffic && this.traffic.jumpRamps) {
-        this.traffic.jumpRamps.forEach(r => {
+        for (let i = 0; i < this.traffic.jumpRamps.length; i++) {
+          const r = this.traffic.jumpRamps[i];
           const rz = r.parent.position.z + r.mesh.position.z;
           const relZ = rz - playerZ;
           if (relZ < 0 && relZ > -65) {
-            const topPct = Math.min(95, Math.max(5, (-relZ / 65) * 100));
-            const blipHtml = `<div class="radar-blip blip-ramp" style="top:${topPct.toFixed(1)}%;"></div>`;
-            if (r.lane < -2.5) blipsL.push(blipHtml);
-            else if (r.lane > 2.5) blipsR.push(blipHtml);
-            else blipsC.push(blipHtml);
+            const top = Math.min(95, Math.max(5, (-relZ / 65) * 100));
+            const item = { cls: 'blip-ramp', top };
+            if (r.lane < -2.5) blipsL.push(item);
+            else if (r.lane > 2.5) blipsR.push(item);
+            else blipsC.push(item);
           }
-        });
+        }
       }
 
-      if (this.ui.blipsLeft) this.ui.blipsLeft.innerHTML = blipsL.join('');
-      if (this.ui.blipsCenter) this.ui.blipsCenter.innerHTML = blipsC.join('');
-      if (this.ui.blipsRight) this.ui.blipsRight.innerHTML = blipsR.join('');
+      this._renderRadarBlips(this.ui.blipsLeft, 'left', blipsL);
+      this._renderRadarBlips(this.ui.blipsCenter, 'center', blipsC);
+      this._renderRadarBlips(this.ui.blipsRight, 'right', blipsR);
 
-      // Forward Hazard Proximity Alert
       if (hazardAhead || hazardIsRoadblock || hazardIsPolice) {
         this.ui.proximityAlert?.classList.remove('hidden');
         if (this.ui.proximityText) {
-          if (hazardIsRoadblock) {
-            this.ui.proximityText.textContent = 'SWAT ROADBLOCK AHEAD • FIND ESCAPE GAP';
-          } else if (hazardIsPolice) {
-            this.ui.proximityText.textContent = 'POLICE INTERCEPTOR CLOSING IN • EVADE PIT';
-          } else if (hazardIsTruck) {
-            this.ui.proximityText.textContent = 'HEAVY TRUCK AHEAD • SHIFT LANE';
-          } else {
-            this.ui.proximityText.textContent = 'HAZARD IN LANE • EVADE';
-          }
+          this.ui.proximityText.textContent = hazardIsRoadblock
+            ? 'SWAT ROADBLOCK AHEAD • FIND ESCAPE GAP'
+            : (hazardIsPolice
+                ? 'POLICE INTERCEPTOR CLOSING IN • EVADE PIT'
+                : (hazardIsTruck ? 'HEAVY TRUCK AHEAD • SHIFT LANE' : 'HAZARD IN LANE • EVADE'));
         }
       } else {
         this.ui.proximityAlert?.classList.add('hidden');
       }
 
-      // Stunt Ramp Trajectory Cue
       let rampClose = false;
       if (this.traffic && this.traffic.jumpRamps) {
         rampClose = this.traffic.jumpRamps.some(r => {
@@ -5373,14 +5541,9 @@ class RoadRiotGame {
           return relZ < 0 && relZ > -55 && Math.abs(r.lane - this.player.x) < 3.2;
         });
       }
-      if (rampClose && !this.player.isAirborne) {
-        this.ui.rampCue?.classList.remove('hidden');
-      } else {
-        this.ui.rampCue?.classList.add('hidden');
-      }
+      this.ui.rampCue?.classList.toggle('hidden', !(rampClose && !this.player.isAirborne));
     }
 
-    // 3. Hypersonic Nitro Speed Lines Rendering
     this.updateSpeedLines(kmh);
   }
 
@@ -5389,33 +5552,43 @@ class RoadRiotGame {
     if (!this.speedLinesCanvas) return;
     this.speedLinesCtx = this.speedLinesCanvas.getContext('2d');
     this.speedLines = [];
-    const count = 45;
+    const count = 40;
     for (let i = 0; i < count; i++) {
       this.speedLines.push({
         angle: Math.random() * Math.PI * 2,
         dist: 0.15 + Math.random() * 0.85,
         speed: 0.8 + Math.random() * 1.6,
-        len: 25 + Math.random() * 80
+        len: 20 + Math.random() * 55
       });
     }
 
     const resize = () => {
       if (this.speedLinesCanvas) {
-        this.speedLinesCanvas.width = window.innerWidth;
-        this.speedLinesCanvas.height = window.innerHeight;
+        // Half-resolution 2D canvas saves 4x fill-rate!
+        this.speedLinesCanvas.width = Math.max(320, Math.floor(window.innerWidth * 0.5));
+        this.speedLinesCanvas.height = Math.max(180, Math.floor(window.innerHeight * 0.5));
       }
     };
     window.addEventListener('resize', resize);
     resize();
+    this.speedLinesCanvas.style.display = this.tierConfig.speedLines ? 'block' : 'none';
   }
 
   updateSpeedLines(kmh) {
     if (!this.speedLinesCanvas || !this.speedLinesCtx) return;
-    const isHighSpeed = this.player.isBoosting || kmh >= 270;
-    const targetOpacity = this.player.isBoosting ? 0.95 : (kmh >= 270 ? Math.min(0.65, (kmh - 270) / 90) : 0);
-    this.speedLinesCanvas.style.opacity = targetOpacity;
+    if (!this.tierConfig || !this.tierConfig.speedLines) return;
 
-    if (targetOpacity <= 0) return;
+    const targetOpacity = this.player.isBoosting ? 0.9 : (kmh >= 270 ? Math.min(0.6, (kmh - 270) / 90) : 0);
+    if (targetOpacity <= 0) {
+      if (this._speedLinesWasActive) {
+        this.speedLinesCanvas.style.opacity = '0';
+        this.speedLinesCtx.clearRect(0, 0, this.speedLinesCanvas.width, this.speedLinesCanvas.height);
+        this._speedLinesWasActive = false;
+      }
+      return;
+    }
+    this._speedLinesWasActive = true;
+    this.speedLinesCanvas.style.opacity = targetOpacity.toFixed(2);
 
     const ctx = this.speedLinesCtx;
     const w = this.speedLinesCanvas.width;
@@ -5424,55 +5597,84 @@ class RoadRiotGame {
 
     const cx = w * 0.5;
     const cy = h * 0.52;
-
     ctx.strokeStyle = this.player.isBoosting ? '#00f0ff' : '#ffffff';
-    ctx.lineWidth = this.player.isBoosting ? 2.5 : 1.5;
+    ctx.lineWidth = this.player.isBoosting ? 2.0 : 1.2;
 
-    for (const line of this.speedLines) {
+    const drawCount = Math.min(this.speedLines.length, this.tierConfig.speedLinesCount || 24);
+    for (let i = 0; i < drawCount; i++) {
+      const line = this.speedLines[i];
       line.dist += line.speed * (this.player.isBoosting ? 0.045 : 0.025);
       if (line.dist > 1.0) {
         line.dist = 0.12;
         line.angle = Math.random() * Math.PI * 2;
       }
-
       const r1 = line.dist * Math.min(w, h) * 0.5;
-      const r2 = r1 + line.len * (this.player.isBoosting ? 1.6 : 1.0);
-
-      const x1 = cx + Math.cos(line.angle) * r1;
-      const y1 = cy + Math.sin(line.angle) * r1;
-      const x2 = cx + Math.cos(line.angle) * r2;
-      const y2 = cy + Math.sin(line.angle) * r2;
-
+      const r2 = r1 + line.len * (this.player.isBoosting ? 1.3 : 0.85);
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.moveTo(cx + Math.cos(line.angle) * r1, cy + Math.sin(line.angle) * r1);
+      ctx.lineTo(cx + Math.cos(line.angle) * r2, cy + Math.sin(line.angle) * r2);
       ctx.stroke();
     }
   }
 
   loop(now) {
-    let dt = (now - this.lastTime) / 1000;
-    // Allow variable frame rates (20-120 FPS) without running in slow motion on mobile!
-    // Clamp to 0.05s (20 FPS min) only to prevent spiral-of-death on backgrounding/freeze spikes.
+    const rawDt = (now - this.lastTime) / 1000;
+    let dt = rawDt;
     if (dt > 0.05) dt = 0.05;
     if (dt < 0.001) dt = 0.001;
     this.lastTime = now;
+
+    // Advance pooled blast/EMP animations inside main loop (replaces setInterval!)
+    if (this._activeBlasts && this._activeBlasts.length > 0) {
+      for (let i = this._activeBlasts.length - 1; i >= 0; i--) {
+        const b = this._activeBlasts[i];
+        b.scale += b.rate * dt;
+        b.mat.opacity -= b.fade * dt;
+        if (b.isRing) b.mesh.scale.set(b.scale, 1, b.scale);
+        else b.mesh.scale.setScalar(b.scale);
+        if (b.mat.opacity <= 0) {
+          this.scene.remove(b.mesh);
+          b.mat.dispose();
+          this._activeBlasts.splice(i, 1);
+        }
+      }
+    }
 
     const tUpdate0 = performance.now();
     this.update(dt);
     const updateMs = performance.now() - tUpdate0;
 
     const tRender0 = performance.now();
-    if (this.bloomEnabled && this.composer) {
-      this.composer.render();
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderer.render(this.scene, this.camera);
     const renderMs = performance.now() - tRender0;
 
     this.lastLogicUpdateMs = updateMs;
     this.lastRenderMs = renderMs;
     this.lastFrameComputeMs = updateMs + renderMs;
+
+    // Dynamic FPS Governor: auto-steps DPR / tier down if sustained < 24 FPS during gameplay
+    if (this.state === 'RUNNING' && rawDt < 0.5) {
+      this._fpsAccumTime += rawDt;
+      this._fpsFrameCount++;
+      if (this._fpsAccumTime >= 2.0) {
+        const avgFps = this._fpsFrameCount / this._fpsAccumTime;
+        this._fpsAccumTime = 0;
+        this._fpsFrameCount = 0;
+        if (avgFps < 24) {
+          if (this.tierConfig.id === 'high') {
+            this.applyGraphicsQuality('mid', false);
+            this.toast('AUTO-TUNED TO MID GRAPHICS FOR SMOOTHER FPS', 'cyan');
+          } else if (this.tierConfig.id === 'mid') {
+            this.applyGraphicsQuality('potato', false);
+            this.toast('AUTO-TUNED TO POTATO MODE FOR SMOOTHER FPS', 'cyan');
+          } else if (this.currentDpr > 0.65) {
+            this.currentDpr = Math.max(0.65, parseFloat((this.currentDpr - 0.1).toFixed(2)));
+            this.renderer.setPixelRatio(this.currentDpr);
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+          }
+        }
+      }
+    }
 
     if (this.state === 'RUNNING') {
       if (!this.logicUpdateTimes) this.logicUpdateTimes = [];

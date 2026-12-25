@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709" crossorigin="anonymous"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Road Riot 3D | VALIXIS Games</title>
   <meta name="description" content="Road Riot 3D - High-octane arcade highway combat racer by VALIXIS Games. Thread near misses, drift at 300+ KM/H, unleash missiles & EMPs, and challenge your friends.">
   <meta name="theme-color" content="#060911">
@@ -36,31 +36,43 @@
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
   </script>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB"></script>
+  <!-- Google tag (gtag.js) deferred until idle so it never blocks game load -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-9SGCBYSRYB');
-    gtag('config', 'GTM-KTXSRLWK');
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        if (/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) return;
+        const g = document.createElement('script');
+        g.async = true;
+        g.src = 'https://www.googletagmanager.com/gtag/js?id=G-9SGCBYSRYB';
+        document.head.appendChild(g);
+        gtag('js', new Date());
+        gtag('config', 'G-9SGCBYSRYB');
+        gtag('config', 'GTM-KTXSRLWK');
+        const a = document.createElement('script');
+        a.async = true;
+        a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709';
+        a.crossOrigin = 'anonymous';
+        document.head.appendChild(a);
+      }, 1500);
+    }, { once: true });
   </script>
 
   <!-- Favicons -->
   <link rel="icon" href="../favicon-32x32.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 
-  <!-- Fonts: High-impact AAA Motorsport & Arcade Typography -->
+  <!-- Fonts: Lightweight 2-family typography (reduces 7-font startup block) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Chakra+Petch:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Orbitron:wght@700;800;900&family=Russo+One&family=Teko:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/shop.css">
 </head>
 <body>
-  <!-- Tactile Film Grain Overlay (Studio Depth) -->
-  <div class="film-grain-overlay" aria-hidden="true"></div>
+  <!-- Film grain SVG overlay removed for Potato & Mid-Range PC GPU compositor performance -->
 
   <!-- High-Precision Asset Preloader Screen Overlay (Day 14: Draco & KTX2 Texture Streaming) -->
   <div id="asset-preloader" class="asset-preloader-overlay">
@@ -362,25 +374,25 @@
     </footer>
 
     <!-- Desktop Controls Hint -->
-    <div id="controls-hint">A / D or &larr; / &rarr;: STEER &bull; S or &darr;: BRAKE &amp; DRIFT &bull; SPACE / SHIFT: NITRO &bull; E / F: KINETIC EMP</div>
-  </div>
+    <div id="controls-hint">A / D or &larr; / &rarr;: STEER &bull; S or &darr;: BRAKE &amp; DRIFT &bull; SPACE / SHIFT: NITRO &bull; F: KINETIC EMP &bull; E: SIREN (PATROL)</div>
 
-  <!-- Mobile Touch Controls (Dynamic Floating Joystick + Multi-Touch Safe Buttons) -->
-  <div id="mobile-controls" class="joystick-mode">
-    <div id="touch-joystick-zone" class="touch-joystick-zone" aria-label="Virtual Steering Joystick">
-      <div id="virtual-joystick-base" class="virtual-joystick-base idle">
-        <div class="virtual-joystick-crosshair"></div>
-        <div id="virtual-joystick-knob" class="virtual-joystick-knob"></div>
+    <!-- Mobile Touch Controls (Inside #hud so hidden in Menu/Garage/GameOver) -->
+    <div id="mobile-controls" class="joystick-mode">
+      <div id="touch-joystick-zone" class="touch-joystick-zone" aria-label="Virtual Steering Joystick">
+        <div id="virtual-joystick-base" class="virtual-joystick-base idle">
+          <div class="virtual-joystick-crosshair"></div>
+          <div id="virtual-joystick-knob" class="virtual-joystick-knob"></div>
+        </div>
       </div>
-    </div>
-    <div id="touch-buttons-cluster" class="touch-cluster touch-steer-buttons">
-      <button class="touch-btn" data-key="ArrowLeft" aria-label="Steer Left">&lsaquo;</button>
-      <button class="touch-btn" data-key="ArrowRight" aria-label="Steer Right">&rsaquo;</button>
-    </div>
-    <div id="touch-action-cluster" class="touch-cluster">
-      <button class="touch-btn brake-btn" data-key="ArrowDown" aria-label="Brake and Drift">BRAKE</button>
-      <button class="touch-btn emp-touch-btn" data-key="KeyE" aria-label="Kinetic EMP">⚡ EMP</button>
-      <button class="touch-btn boost-btn" data-key=" " aria-label="Boost">NITRO</button>
+      <div id="touch-buttons-cluster" class="touch-cluster touch-steer-buttons">
+        <button class="touch-btn" data-key="ArrowLeft" aria-label="Steer Left">&lsaquo;</button>
+        <button class="touch-btn" data-key="ArrowRight" aria-label="Steer Right">&rsaquo;</button>
+      </div>
+      <div id="touch-action-cluster" class="touch-cluster">
+        <button class="touch-btn brake-btn" data-key="ArrowDown" aria-label="Brake and Drift">BRAKE</button>
+        <button class="touch-btn emp-touch-btn" data-key="KeyE" aria-label="Kinetic EMP">⚡ EMP</button>
+        <button class="touch-btn boost-btn" data-key=" " aria-label="Boost">NITRO</button>
+      </div>
     </div>
   </div>
 
@@ -933,9 +945,9 @@
           <div class="setting-row">
             <span class="setting-label">GRAPHICS PRESET</span>
             <div style="display:flex; gap:6px;">
-              <button class="setting-toggle quality-btn active" data-quality="high">HIGH</button>
-              <button class="setting-toggle quality-btn" data-quality="med">MED</button>
-              <button class="setting-toggle quality-btn" data-quality="low">LOW</button>
+              <button class="setting-toggle quality-btn" data-quality="high">HIGH</button>
+              <button class="setting-toggle quality-btn active" data-quality="mid">MID</button>
+              <button class="setting-toggle quality-btn" data-quality="potato">POTATO</button>
             </div>
           </div>
         </div>

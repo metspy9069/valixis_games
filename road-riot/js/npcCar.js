@@ -1,141 +1,99 @@
-// road-riot/js/npcCar.js – Highway Street Racer AI with Relative Speed & Lane Dynamics
+// road-riot/js/npcCar.js – Lightweight Highway NPC Racer (Zero Transmission, Zero Failed Stub Loads)
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { getTierConfig, createSurfaceMaterial } from './perfConfig.js';
+
+const SHARED_NPC_GEOS = {
+  body: new THREE.BoxGeometry(2.0, 0.55, 4.0),
+  roof: new THREE.BoxGeometry(1.5, 0.45, 2.0),
+  lamp: new THREE.BoxGeometry(0.35, 0.1, 0.08),
+  wheel: (() => {
+    const g = new THREE.CylinderGeometry(0.38, 0.38, 0.25, 8);
+    g.rotateZ(Math.PI / 2);
+    return g;
+  })()
+};
+
+const SHARED_NPC_MATS = {
+  tail: new THREE.MeshBasicMaterial({ color: 0xff1644 }),
+  head: new THREE.MeshBasicMaterial({ color: 0xddf4ff }),
+  wheel: new THREE.MeshLambertMaterial({ color: 0x111620 }),
+  roof: new THREE.MeshLambertMaterial({ color: 0x0b1522 })
+};
 
 export class NPCCar {
-  constructor(scene, pathPoints, color = 0x00d9ff, speed = 21) {
+  constructor(scene, pathPoints, color = 0x00d9ff, speed = 21, tierConfig = null) {
     this.scene = scene;
-    this.pathPoints = pathPoints || []; // fallback path support
-    this.loader = new GLTFLoader();
+    this.pathPoints = pathPoints || [];
+    this.tierConfig = tierConfig || getTierConfig('mid');
     this.car = null;
     this.progress = Math.random();
-    this.speed = speed; // units per second (~80 km/h)
+    this.speed = speed;
     this.color = color;
 
-    // Highway Lane Relative Coordinates (Standard 3-Lane Highway Track: -6, 0, 6)
     this.lanes = [-6, 0, 6];
     this.currentLane = this.lanes[Math.floor(Math.random() * this.lanes.length)];
     this.targetX = this.currentLane;
     this.laneChangeTimer = 4.0 + Math.random() * 6.0;
     this.isColliding = false;
 
-    this.loadModel();
+    this.buildProceduralCarMesh();
   }
 
   async loadModel() {
-    try {
-      const gltf = await this.loader.loadAsync('assets/models/car_placeholder.glb');
-      this.car = gltf.scene;
-
-      let hasGeometry = false;
-      this.car.traverse(node => {
-        if (node.isMesh && node.geometry) hasGeometry = true;
-      });
-
-      if (!hasGeometry) {
-        this.buildProceduralCarMesh();
-      } else {
-        const wrapper = new THREE.Group();
-        this.car.scale.set(0.7, 0.7, 0.7);
-        this.car.rotation.y = Math.PI; // Point gltf nose forward to -Z
-        wrapper.add(this.car);
-        this.car = wrapper;
-        const spawnZ = -80 - Math.random() * 80;
-        this.car.position.set(this.currentLane, 0, spawnZ);
-        this.scene.add(this.car);
-      }
-    } catch (e) {
-      this.buildProceduralCarMesh();
-    }
+    // Stub placeholder GLB removed to eliminate 3 failed startup HTTP requests
+    if (!this.car) this.buildProceduralCarMesh();
   }
 
   buildProceduralCarMesh() {
     this.car = new THREE.Group();
 
-    // Aerodynamic GT Chassis with PBR Clearcoat Lacquer
-    const bodyGeo = new THREE.BoxGeometry(2.0, 0.55, 4.0);
-    const bodyMat = new THREE.MeshPhysicalMaterial({
+    const bodyMat = createSurfaceMaterial(THREE, this.tierConfig, {
       color: this.color,
-      roughness: 0.22,
-      metalness: 0.8,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08
+      roughness: 0.26,
+      metalness: 0.65
     });
-    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    const body = new THREE.Mesh(SHARED_NPC_GEOS.body, bodyMat);
     body.position.y = 0.55;
     this.car.add(body);
 
-    // Dark Tinted Refractive Glass Canopy
-    const roofGeo = new THREE.BoxGeometry(1.5, 0.45, 2.0);
-    const roofMat = new THREE.MeshPhysicalMaterial({
-      color: 0x08101a,
-      roughness: 0.08,
-      metalness: 0.2,
-      transparent: true,
-      opacity: 0.75,
-      transmission: 0.6,
-      ior: 1.5,
-      clearcoat: 1.0
-    });
-    const roof = new THREE.Mesh(roofGeo, roofMat);
+    // Opaque dark tinted glass canopy (NO transmission -> eliminates double scene render pass!)
+    const roof = new THREE.Mesh(SHARED_NPC_GEOS.roof, SHARED_NPC_MATS.roof);
     roof.position.set(0, 0.95, -0.1);
     this.car.add(roof);
 
-    // Glowing Taillights facing rear (+Z)
     [-0.65, 0.65].forEach(x => {
-      const tail = new THREE.Mesh(
-        new THREE.BoxGeometry(0.35, 0.1, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0xff1644 })
-      );
+      const tail = new THREE.Mesh(SHARED_NPC_GEOS.lamp, SHARED_NPC_MATS.tail);
       tail.position.set(x, 0.55, 2.02);
       this.car.add(tail);
-    });
 
-    // Projector Headlights facing forward (-Z)
-    [-0.65, 0.65].forEach(x => {
-      const head = new THREE.Mesh(
-        new THREE.BoxGeometry(0.35, 0.1, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0xddf4ff })
-      );
+      const head = new THREE.Mesh(SHARED_NPC_GEOS.lamp, SHARED_NPC_MATS.head);
       head.position.set(x, 0.55, -2.02);
       this.car.add(head);
     });
 
-    // Wheels
-    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111620, roughness: 0.8 });
     [-1.0, 1.0].forEach(wx => {
       [-1.2, 1.2].forEach(wz => {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.25, 16), wheelMat);
-        wheel.rotation.z = Math.PI / 2;
+        const wheel = new THREE.Mesh(SHARED_NPC_GEOS.wheel, SHARED_NPC_MATS.wheel);
         wheel.position.set(wx, 0.38, wz);
         this.car.add(wheel);
       });
     });
 
-    this.car.traverse(node => {
-      if (node.isMesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
-      }
-    });
-
-    // Initial position on highway
     const spawnZ = -50 - Math.random() * 120;
     this.car.position.set(this.currentLane, 0, spawnZ);
     this.scene.add(this.car);
+  }
+
+  setVisible(visible) {
+    if (this.car) this.car.visible = Boolean(visible);
   }
 
   update(delta, playerSpeed = 0) {
     if (!this.car) return;
 
     if (playerSpeed > 0) {
-      // 1. Natural Relative Highway Scrolling:
-      // The road moves toward camera at playerSpeed * delta.
-      // The NPC drives forward at this.speed * delta.
-      // Net change in Z: (playerSpeed - this.speed) * delta.
       this.car.position.z += (playerSpeed - this.speed) * delta;
 
-      // 2. Autonomous Lane Decisions (Smooth Lane Swapping)
       this.laneChangeTimer -= delta;
       if (this.laneChangeTimer <= 0) {
         this.laneChangeTimer = 5.0 + Math.random() * 8.0;
@@ -143,13 +101,10 @@ export class NPCCar {
         this.targetX = this.currentLane;
       }
 
-      // Smooth Lane Steer & Yaw Tilt (Nose facing forward down highway towards -Z)
       const dx = this.targetX - this.car.position.x;
       this.car.position.x += dx * Math.min(1, delta * 3.5);
       this.car.rotation.y = -dx * 0.08;
 
-      // 3. Clean Highway Recycling:
-      // When vehicle is scrolled past camera (+Z), recycle ahead of player (-Z)
       if (this.car.position.z > 35) {
         this.car.position.z = -180 - Math.random() * 70;
         this.currentLane = this.lanes[Math.floor(Math.random() * this.lanes.length)];
@@ -160,7 +115,6 @@ export class NPCCar {
       return;
     }
 
-    // Fallback: Path Interpolation if static path loop is explicitly tested without playerSpeed
     if (this.pathPoints.length < 2) return;
     const len = this.pathLength();
     if (len <= 0) return;

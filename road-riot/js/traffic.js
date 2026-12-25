@@ -1,5 +1,6 @@
 // Road Riot 3D - Intelligent Traffic, Chemical Tankers, Police Spike Strips & High-Speed Highway AI
 import * as THREE from 'three';
+import { getTierConfig, createSurfaceMaterial, getSharedGlowTexture } from './perfConfig.js';
 
 /**
  * Select spawn lanes respecting heavy convoy discipline:
@@ -373,14 +374,22 @@ const SHARED_DEBRIS_GEO = new THREE.BoxGeometry(0.24, 0.24, 0.24);
 const SHARED_SPARK_GEO = new THREE.BoxGeometry(0.12, 0.12, 0.35);
 
 export class TrafficManager {
-  constructor(scene, assetPrototypes = {}) {
+  constructor(scene, assetPrototypes = {}, quality = 'high') {
     this.scene = scene;
     this.assetPrototypes = assetPrototypes;
+    this.tierConfig = getTierConfig(quality);
 
     this.vehicles = [];
     this.obstacles = [];
     this.collectibles = [];
     this.particles = [];
+    this.lodThreshold = this.tierConfig.lodThreshold ?? 75;
+    this.maxTraffic = this.tierConfig.maxTraffic ?? 14;
+    this._boxCache = new Map();
+    this._sharedMats = {};
+
+    // Pre-allocated InstancedMesh particle pool (zero per-spawn Mesh/Material allocs!)
+    this._initParticlePool();
 
     // Spawning Timers
     this.trafficTimer = 0.5;
@@ -394,18 +403,72 @@ export class TrafficManager {
     try {
       this.colormapTexture = new THREE.TextureLoader().load('./assets/Textures/colormap.png');
       this.colormapTexture.colorSpace = THREE.SRGBColorSpace;
-      this.colormapTexture.flipY = false; // MUST be false for glTF UV coordinates!
-      this.colormapTexture.anisotropy = 16;
+      this.colormapTexture.flipY = false;
+      this.colormapTexture.anisotropy = this.tierConfig.anisotropy || 1;
     } catch (e) {
       this.colormapTexture = null;
     }
+  }
+
+  _initParticlePool() {
+    this.maxPoolParticles = this.tierConfig.sparkMax ?? 28;
+    this._particleData = [];
+    this._pMatrix = new THREE.Matrix4();
+    this._pPos = new THREE.Vector3();
+    this._pScale = new THREE.Vector3();
+    this._pQuat = new THREE.Quaternion();
+    this._pEuler = new THREE.Euler();
+    this._pColor = new THREE.Color();
+
+    if (this.particleInstanced && this.particleInstanced.parent) {
+      this.particleInstanced.parent.remove(this.particleInstanced);
+    }
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    this.particleInstanced = new THREE.InstancedMesh(SHARED_DEBRIS_GEO, mat, Math.max(1, this.maxPoolParticles));
+    this.particleInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.particleInstanced.frustumCulled = false;
+    this._pMatrix.makeScale(0, 0, 0);
+    for (let i = 0; i < this.maxPoolParticles; i++) {
+      this._particleData.push({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, life: 0, maxLife: 0.5 });
+      this.particleInstanced.setMatrixAt(i, this._pMatrix);
+      this.particleInstanced.setColorAt(i, this._pColor.setHex(0xffe066));
+    }
+    this.particleInstanced.instanceMatrix.needsUpdate = true;
+    if (this.particleInstanced.instanceColor) this.particleInstanced.instanceColor.needsUpdate = true;
+    this.scene.add(this.particleInstanced);
+  }
+
+  setQualityTier(quality) {
+    this.tierConfig = getTierConfig(quality);
+    this.lodThreshold = this.tierConfig.lodThreshold ?? 75;
+    this.maxTraffic = this.tierConfig.maxTraffic ?? 14;
+    if (this.colormapTexture) {
+      this.colormapTexture.anisotropy = this.tierConfig.anisotropy || 1;
+    }
+    this._sharedMats = {};
+    this._initParticlePool();
+  }
+
+  _getSharedMat(key, opts) {
+    if (!this._sharedMats[key]) {
+      this._sharedMats[key] = createSurfaceMaterial(THREE, this.tierConfig, opts);
+    }
+    return this._sharedMats[key];
   }
 
   clear() {
     this.vehicles.forEach(v => this.scene.remove(v.mesh));
     this.obstacles.forEach(o => this.scene.remove(o.mesh));
     this.collectibles.forEach(c => this.scene.remove(c.mesh));
-    this.particles.forEach(p => this.scene.remove(p.mesh));
+    this.particles.forEach(p => { if (p.mesh) this.scene.remove(p.mesh); });
+    if (this._particleData && this.particleInstanced) {
+      this._pMatrix.makeScale(0, 0, 0);
+      for (let i = 0; i < this._particleData.length; i++) {
+        this._particleData[i].active = false;
+        this.particleInstanced.setMatrixAt(i, this._pMatrix);
+      }
+      this.particleInstanced.instanceMatrix.needsUpdate = true;
+    }
 
     this.vehicles = [];
     this.obstacles = [];
@@ -419,6 +482,7 @@ export class TrafficManager {
   }
 
   spawnTraffic(currentDistance) {
+    if (this.vehicles.length >= (this.maxTraffic || 14)) return;
     const lanes = [-6, 0, 6];
     const occupiedLanes = new Set([
       ...this.vehicles.filter(v => v.mesh.position.z < -118).map(v => v.targetLane ?? v.lane),
@@ -540,12 +604,27 @@ export class TrafficManager {
     let nearMesh;
     let carColor = isPolice ? 0x111622 : (isRival ? 0xff2a85 : 0x00d9ff);
 
+    // Potato PC uses ultra-lightweight low-poly traffic directly (minimal draw calls & shader ALU)
+    if (this.tierConfig.useLowPolyTraffic) {
+      const palette = [0xd91626, 0x0066cc, 0x159a42, 0x7b2cbf, 0xff9900, 0x00b4d8];
+      if (!isPolice && !isRival) carColor = palette[Math.floor(Math.random() * palette.length)];
+      nearMesh = buildLowPolyVehicleMesh(type, carColor, isTruck, isTanker);
+      this.attachTrafficLamps(nearMesh, type, isPolice, isRival);
+      const shadowW = (isTruck || isTanker) ? 3.0 : 2.5;
+      const shadowL = (isTruck || isTanker) ? 10.0 : 4.8;
+      this.attachContactShadow(nearMesh, shadowW, shadowL);
+      const lodContainer = new THREE.Group();
+      lodContainer.name = `trafficVehicle_${type}`;
+      lodContainer.add(nearMesh);
+      lodContainer.userData = { ...nearMesh.userData, lodNear: nearMesh, lodFar: nearMesh };
+      return lodContainer;
+    }
+
     if (isTanker) {
       nearMesh = this.buildChemicalTanker();
     } else if (isTruck) {
       nearMesh = this.buildSemiTruck();
     } else {
-      // Try finding loaded prototype asset
       const proto = this.assetPrototypes[type] ||
         (type === 'sedan' ? this.assetPrototypes['sports'] : null) ||
         (type === 'delivery' ? this.assetPrototypes['van'] : null) ||
@@ -557,61 +636,58 @@ export class TrafficManager {
         const model = proto.clone(true);
         const carPalette = [0xd91626, 0x0066cc, 0x111622, 0xe8edf2, 0x159a42, 0x7b2cbf, 0xff9900, 0x00b4d8];
         carColor = carPalette[Math.floor(Math.random() * carPalette.length)];
+        const castSh = Boolean(this.tierConfig.shadowMap);
 
+        // Reuse ONE shared cached material per GLB prototype (eliminates material cloning & uniform stalls!)
         model.traverse(node => {
           if (!node.isMesh) return;
-          node.castShadow = true;
-          node.receiveShadow = true;
+          node.castShadow = castSh;
+          node.receiveShadow = castSh;
 
           if (node.material) {
-            node.material = node.material.clone();
-            if (node.material.map) {
-              node.material.map.flipY = false;
-              node.material.map.colorSpace = THREE.SRGBColorSpace;
-              node.material.map.anisotropy = 16;
-            } else if (this.colormapTexture) {
-              node.material.map = this.colormapTexture;
+            const origMap = node.material.map || this.colormapTexture || null;
+            if (origMap) {
+              origMap.flipY = false;
+              origMap.colorSpace = THREE.SRGBColorSpace;
+              origMap.anisotropy = this.tierConfig.anisotropy || 1;
             }
-
-            // Keep base color pure white so the authentic Kenney texture atlas
-            // (tinted glass windows, crisp headlights, red taillights, black rubber tires)
-            // renders at full fidelity without becoming a monochrome clay blob!
-            node.material.color.setHex(0xffffff);
-            node.material.roughness = 0.28;
-            node.material.metalness = 0.45;
-            node.material.needsUpdate = true;
+            const matKey = `glb_${type}_${origMap ? origMap.uuid : 'nomap'}`;
+            node.material = this._getSharedMat(matKey, {
+              map: origMap,
+              color: 0xffffff,
+              roughness: 0.30,
+              metalness: 0.45
+            });
           }
         });
 
-        // Center model inside an inner group
         const inner = new THREE.Group();
         inner.add(model);
 
-        // Normalize scale and ground model
-        const box = new THREE.Box3().setFromObject(model);
-        const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        // Cache Box3 normalization ONCE per vehicle type (eliminates 2 expensive Box3 traversals per spawn!)
         const targetLength = (type === 'delivery' || type === 'ambulance') ? 5.6 : 4.5;
-        model.scale.setScalar(targetLength / maxDim);
-
-        const scaledBox = new THREE.Box3().setFromObject(model);
-        const center = scaledBox.getCenter(new THREE.Vector3());
-        model.position.x = -center.x;
-        model.position.y = -scaledBox.min.y; // Sits flat on the road pavement
-        model.position.z = -center.z;
-
-        // Rotate inner group by Math.PI so car nose points forward down highway (-Z)
-        // and rear taillights face the camera (+Z)
+        let norm = this._boxCache.get(type);
+        if (!norm) {
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = targetLength / maxDim;
+          model.scale.setScalar(scale);
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const center = scaledBox.getCenter(new THREE.Vector3());
+          norm = { scale, x: -center.x, y: -scaledBox.min.y, z: -center.z };
+          this._boxCache.set(type, norm);
+        } else {
+          model.scale.setScalar(norm.scale);
+        }
+        model.position.set(norm.x, norm.y, norm.z);
         inner.rotation.y = Math.PI;
 
-        // Wrapper group in unrotated track space
         const wrapper = new THREE.Group();
         wrapper.add(inner);
 
-        // Attach Highway Taillights facing camera at +Z, headlights pointing down road at -Z
         this.attachTrafficLamps(wrapper, type, isPolice, isRival);
 
-        // Soft Ambient Occlusion Contact Shadow (firmly plants NPC tires onto the asphalt)
         const shadowW = (type === 'delivery' || type === 'ambulance') ? 2.8 : 2.5;
         const shadowL = (type === 'delivery' || type === 'ambulance') ? 5.8 : 4.8;
         this.attachContactShadow(wrapper, shadowW, shadowL);
@@ -722,11 +798,11 @@ export class TrafficManager {
       parentGroup.add(head);
     });
 
-    // 3. Police Strobe Lightbar & Push-Bar (Alternating High-Intensity Beacons)
+    // 3. Police Strobe Lightbar & Push-Bar (Emissive beacons, NO PointLight!)
     if (isPolice || type === 'police') {
       const sirenBar = new THREE.Mesh(
         new THREE.BoxGeometry(1.2, 0.14, 0.28),
-        new THREE.MeshStandardMaterial({ color: 0x111622, metalness: 0.8, roughness: 0.2 })
+        this._getSharedMat('sirenBar', { color: 0x111622, metalness: 0.8, roughness: 0.2 })
       );
       sirenBar.position.set(0, 1.48, 0.1);
       parentGroup.add(sirenBar);
@@ -745,12 +821,7 @@ export class TrafficManager {
       blueBeacon.position.set(0.35, 1.55, 0.1);
       parentGroup.add(blueBeacon);
 
-      const sirenLight = new THREE.PointLight(0xff0044, 2.5, 8.0);
-      sirenLight.position.set(0, 1.6, 0.1);
-      parentGroup.add(sirenLight);
-
-      // Heavy Tactical Front Bullbar / Push-Bar
-      const bullMat = new THREE.MeshStandardMaterial({ color: 0x0d121c, metalness: 0.9, roughness: 0.2 });
+      const bullMat = this._getSharedMat('bullbar', { color: 0x0d121c, metalness: 0.9, roughness: 0.2 });
       [-0.48, 0.48].forEach(bx => {
         const upright = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.15), bullMat);
         upright.position.set(bx, 0.52, -2.32);
@@ -762,37 +833,46 @@ export class TrafficManager {
 
       parentGroup.userData.sirenRedMesh = redBeacon;
       parentGroup.userData.sirenBlueMesh = blueBeacon;
-      parentGroup.userData.sirenLight = sirenLight;
+      parentGroup.userData.sirenLight = null;
     }
 
-    // 4. Rival Racing Supercar Enhancements (GT Carbon Wing & Underglow)
+    // 4. Rival Racing Supercar Enhancements (GT Carbon Wing & Additive Ground Glow Quad, NO PointLight!)
     if (isRival) {
-      const wingMat = new THREE.MeshStandardMaterial({ color: 0x111622, roughness: 0.35, metalness: 0.85 });
+      const wingMat = this._getSharedMat('rivalWing', { color: 0x111622, roughness: 0.35, metalness: 0.85 });
       const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.05, 0.42), wingMat);
       wingBlade.position.set(0, 1.15, 1.82);
       parentGroup.add(wingBlade);
 
-      // Wing uprights
       [-0.55, 0.55].forEach(wx => {
         const strut = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.22), wingMat);
         strut.position.set(wx, 1.0, 1.82);
         parentGroup.add(strut);
       });
 
-      // Neon Underglow Kit
-      const underglow = new THREE.PointLight(0xff2a85, 2.2, 5.0);
-      underglow.position.set(0, 0.25, 0);
-      parentGroup.add(underglow);
+      const glowGeo = new THREE.PlaneGeometry(3.0, 5.2);
+      glowGeo.rotateX(-Math.PI / 2);
+      const glowQuad = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({
+        map: getSharedGlowTexture(THREE),
+        color: 0xff2a85,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      }));
+      glowQuad.position.set(0, 0.025, 0);
+      parentGroup.add(glowQuad);
     }
 
-    // 5. Dual Chrome Exhaust Pipes
-    const pipeMat = new THREE.MeshStandardMaterial({ color: 0xdde4ec, metalness: 0.95, roughness: 0.1 });
-    [-0.52, 0.52].forEach(px => {
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.25, 8), pipeMat);
-      pipe.rotation.x = Math.PI / 2;
-      pipe.position.set(px, 0.35, 2.25);
-      parentGroup.add(pipe);
-    });
+    // 5. Dual Chrome Exhaust Pipes (skip on Potato)
+    if (this.tierConfig.id !== 'potato') {
+      const pipeMat = this._getSharedMat('pipeMat', { color: 0xdde4ec, metalness: 0.9, roughness: 0.15 });
+      [-0.52, 0.52].forEach(px => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.25, 6), pipeMat);
+        pipe.rotation.x = Math.PI / 2;
+        pipe.position.set(px, 0.35, 2.25);
+        parentGroup.add(pipe);
+      });
+    }
 
     // 6. Taxi Rooftop Medallion
     if (type === 'taxi') {
@@ -804,18 +884,7 @@ export class TrafficManager {
       parentGroup.add(taxiSign);
     }
 
-    // 7. Ambient Occlusion Contact Shadow Plane (Grounds vehicle on pavement)
-    const shadowGeo = new THREE.PlaneGeometry(2.5, 4.8);
-    shadowGeo.rotateX(-Math.PI / 2);
-    const shadowMat = new THREE.MeshBasicMaterial({
-      color: 0x040810,
-      transparent: true,
-      opacity: 0.62,
-      depthWrite: false
-    });
-    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-    shadow.position.y = 0.02;
-    parentGroup.add(shadow);
+    // 7. Duplicate contact shadow removed (attachContactShadow adds the single textured quad!)
 
     // 8. Amber LED Turn Signal Indicators (1.2s pre-lane-change warning)
     this.attachTurnSignals(parentGroup, 0.92, 0.56, 2.24);
@@ -847,23 +916,21 @@ export class TrafficManager {
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x12151b, roughness: 0.85 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x081624, metalness: 0.9, roughness: 0.1, transparent: true, opacity: 0.7 });
 
-    // Cab Section (-Z facing forward)
+    const castSh = Boolean(this.tierConfig.shadowMap);
     const cab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.9, 2.6), cabMat);
     cab.position.set(0, 1.35, -2.8);
-    cab.castShadow = true;
+    cab.castShadow = castSh;
     group.add(cab);
 
-    // Cab Windshield
     const wind = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.7, 0.1), glassMat);
     wind.position.set(0, 1.6, -4.05);
     group.add(wind);
 
-    // Large Cylindrical Chrome Fuel Tank
-    const tankGeo = new THREE.CylinderGeometry(1.22, 1.22, 6.2, 24);
+    const tankGeo = new THREE.CylinderGeometry(1.22, 1.22, 6.2, 12);
     tankGeo.rotateX(Math.PI / 2);
     const tank = new THREE.Mesh(tankGeo, chromeMat);
     tank.position.set(0, 1.65, 1.6);
-    tank.castShadow = true;
+    tank.castShadow = castSh;
     group.add(tank);
 
     // Hazard Placards (Flammable chemical diamonds)
@@ -913,10 +980,9 @@ export class TrafficManager {
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x081624, metalness: 0.95, roughness: 0.05, transparent: true, opacity: 0.75 });
     const accentMat = new THREE.MeshStandardMaterial({ color: 0x00d9ff, roughness: 0.3, metalness: 0.7 });
 
-    // Cab Section (-Z facing forward)
     const cab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.9, 2.5), cabMat);
     cab.position.set(0, 1.35, -2.7);
-    cab.castShadow = true;
+    cab.castShadow = Boolean(this.tierConfig.shadowMap);
     group.add(cab);
 
     // Front Windshield
@@ -939,7 +1005,7 @@ export class TrafficManager {
     // Detailed Cargo Trailer (Dark Metallic with side livery)
     const trailer = new THREE.Mesh(new THREE.BoxGeometry(2.45, 2.45, 6.2), trailerMat);
     trailer.position.set(0, 1.7, 1.6);
-    trailer.castShadow = true;
+    trailer.castShadow = Boolean(this.tierConfig.shadowMap);
     group.add(trailer);
 
     // Side livery accent bands & amber clearance markers
@@ -1183,29 +1249,27 @@ export class TrafficManager {
       metalness: 0.85,
       roughness: 0.25
     });
+    const castSh = Boolean(this.tierConfig.shadowMap);
     const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.35, 4.8), chassisMat);
     body.position.y = 0.85;
-    body.castShadow = true;
+    body.castShadow = castSh;
     group.add(body);
 
-    // Armored Tactical Cabin
-    const cabinMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.2 });
+    const cabinMat = this._getSharedMat('rbCabin', { color: 0x1e293b, metalness: 0.5, roughness: 0.2 });
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 2.6), cabinMat);
     cabin.position.set(0, 1.7, -0.2);
-    cabin.castShadow = true;
+    cabin.castShadow = castSh;
     group.add(cabin);
 
-    // Roadblock Chevrons / Reflective Hazard Stripes
     const chevronGeo = new THREE.BoxGeometry(2.35, 0.35, 0.1);
     const chevronMat = new THREE.MeshBasicMaterial({ color: 0xff0044 });
     const chevron = new THREE.Mesh(chevronGeo, chevronMat);
     chevron.position.set(0, 0.75, 2.42);
     group.add(chevron);
 
-    // Red & Blue Siren Bar
     const sirenBar = new THREE.Mesh(
       new THREE.BoxGeometry(1.4, 0.16, 0.35),
-      new THREE.MeshStandardMaterial({ color: 0x111622, metalness: 0.8 })
+      this._getSharedMat('rbSirenBar', { color: 0x111622, metalness: 0.8, roughness: 0.3 })
     );
     sirenBar.position.set(0, 2.22, -0.2);
     group.add(sirenBar);
@@ -1224,13 +1288,9 @@ export class TrafficManager {
     blueBeacon.position.set(0.42, 2.32, -0.2);
     group.add(blueBeacon);
 
-    const sirenLight = new THREE.PointLight(0xff0044, 3.0, 12.0);
-    sirenLight.position.set(0, 2.4, -0.2);
-    group.add(sirenLight);
-
     group.userData.sirenRedMesh = redBeacon;
     group.userData.sirenBlueMesh = blueBeacon;
-    group.userData.sirenLight = sirenLight;
+    group.userData.sirenLight = null;
 
     this.attachContactShadow(group, 2.8, 5.2);
     return group;
@@ -1358,18 +1418,26 @@ export class TrafficManager {
       nozzle.position.set(0, 1.15, 0);
       group.add(nozzle);
 
-      // Pulsing Cyan Neon Energy Ring around bottle
-      const ringGeo = new THREE.TorusGeometry(0.58, 0.05, 12, 24);
+      // Pulsing Cyan Neon Energy Ring around bottle (additive glow quad replaces PointLight!)
+      const ringGeo = new THREE.TorusGeometry(0.58, 0.05, 8, 16);
       ringGeo.rotateX(Math.PI / 2);
       const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.position.y = 0;
       group.add(ring);
 
-      // Ground Glow Light illuminating the asphalt
-      const light = new THREE.PointLight(0x00f0ff, 2.5, 6.0);
-      light.position.set(0, 0, 0);
-      group.add(light);
+      const haloGeo = new THREE.PlaneGeometry(2.4, 2.4);
+      haloGeo.rotateX(-Math.PI / 2);
+      const halo = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({
+        map: getSharedGlowTexture(THREE),
+        color: 0x00f0ff,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      }));
+      halo.position.y = -0.5;
+      group.add(halo);
     } else if (type === 'repair') {
       // High-Tech Cybernetic Nano-Repair Kit (Life Pack)
       const caseGeo = new THREE.BoxGeometry(0.85, 0.72, 0.52);
@@ -1394,8 +1462,8 @@ export class TrafficManager {
       group.add(crossH);
       group.add(crossV);
 
-      // Rotating Emerald Halo Ring
-      const haloGeo = new THREE.RingGeometry(0.82, 0.98, 24);
+      // Rotating Emerald Halo Ring (additive glow quad replaces PointLight!)
+      const haloGeo = new THREE.RingGeometry(0.82, 0.98, 16);
       haloGeo.rotateX(Math.PI / 2);
       const haloMat = new THREE.MeshBasicMaterial({
         color: 0x00ff88,
@@ -1407,10 +1475,18 @@ export class TrafficManager {
       halo.position.y = -0.52;
       group.add(halo);
 
-      // Emerald Ground Beacon Light
-      const repairLight = new THREE.PointLight(0x00ff88, 2.8, 6.5);
-      repairLight.position.set(0, 0, 0);
-      group.add(repairLight);
+      const gHaloGeo = new THREE.PlaneGeometry(2.6, 2.6);
+      gHaloGeo.rotateX(-Math.PI / 2);
+      const gHalo = new THREE.Mesh(gHaloGeo, new THREE.MeshBasicMaterial({
+        map: getSharedGlowTexture(THREE),
+        color: 0x00ff88,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      }));
+      gHalo.position.y = -0.5;
+      group.add(gHalo);
     } else if (type === 'shield') {
       const orb = new THREE.Mesh(
         new THREE.IcosahedronGeometry(0.72, 1),
@@ -1480,59 +1556,37 @@ export class TrafficManager {
     return group;
   }
 
+  _spawnPoolBurst(pos, color, count, speedScale = 14, vyBase = 4, life = 0.65) {
+    if (!this._particleData || !this.particleInstanced || this.maxPoolParticles <= 0) return;
+    let spawned = 0;
+    this._pColor.setHex(color);
+    for (let i = 0; i < this._particleData.length && spawned < count; i++) {
+      const p = this._particleData[i];
+      if (!p.active) {
+        p.active = true;
+        p.x = pos.x + (Math.random() - 0.5) * 0.6;
+        p.y = pos.y + (Math.random() - 0.5) * 0.4;
+        p.z = pos.z + (Math.random() - 0.5) * 0.6;
+        p.vx = (Math.random() - 0.5) * speedScale;
+        p.vy = vyBase + Math.random() * 8;
+        p.vz = (Math.random() - 0.5) * speedScale;
+        p.rx = Math.random() * Math.PI;
+        p.ry = Math.random() * Math.PI;
+        p.life = life;
+        p.maxLife = life;
+        this.particleInstanced.setColorAt(i, this._pColor);
+        spawned++;
+      }
+    }
+    if (this.particleInstanced.instanceColor) this.particleInstanced.instanceColor.needsUpdate = true;
+  }
+
   spawnExplosion(pos, color = 0xff4422, count = 16) {
-    if (this.particles.length > 45) {
-      const excess = this.particles.splice(0, count);
-      excess.forEach(p => {
-        this.scene.remove(p.mesh);
-        if (p.mesh.material) p.mesh.material.dispose();
-      });
-    }
-
-    const mat = new THREE.MeshBasicMaterial({ color });
-    for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(SHARED_DEBRIS_GEO, mat.clone());
-      mesh.position.copy(pos);
-      this.scene.add(mesh);
-
-      const vel = new THREE.Vector3(
-        (Math.random() - 0.5) * 14,
-        4 + Math.random() * 10,
-        (Math.random() - 0.5) * 14
-      );
-
-      this.particles.push({ mesh, vel, life: 0.75, maxLife: 0.75 });
-    }
+    this._spawnPoolBurst(pos, color, Math.min(count, this.maxPoolParticles || 12), 14, 4, 0.72);
   }
 
   spawnSparks(pos, count = 14, color = 0xffe066) {
-    if (this.particles.length > 55) {
-      const excess = this.particles.splice(0, count);
-      excess.forEach(p => {
-        this.scene.remove(p.mesh);
-        if (p.mesh.material) p.mesh.material.dispose();
-      });
-    }
-
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
-    for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(SHARED_SPARK_GEO, mat.clone());
-      mesh.position.set(
-        pos.x + (Math.random() - 0.5) * 0.6,
-        pos.y + (Math.random() - 0.5) * 0.4,
-        pos.z + (Math.random() - 0.5) * 0.6
-      );
-      mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
-      this.scene.add(mesh);
-
-      const vel = new THREE.Vector3(
-        (Math.random() - 0.5) * 16,
-        2 + Math.random() * 8,
-        (Math.random() - 0.5) * 16
-      );
-
-      this.particles.push({ mesh, vel, life: 0.45, maxLife: 0.45 });
-    }
+    this._spawnPoolBurst(pos, color, Math.min(count, this.maxPoolParticles || 12), 16, 2, 0.42);
   }
 
   update(dt, playerSpeed, playerX, playerZ, currentDistance, callbacks = {}) {
@@ -1743,17 +1797,17 @@ export class TrafficManager {
       const relativeSpeed = playerSpeed - v.speed;
       v.mesh.position.z += relativeSpeed * dt;
 
-      // Distance Level of Detail (LOD) Dynamic Switching (75m threshold)
+      // Distance Level of Detail (LOD) Dynamic Switching (tier-scaled threshold)
       const distToPlayer = Math.abs(v.mesh.position.z - playerZ);
-      const targetLod = calculateVehicleLod(distToPlayer, 75);
+      const targetLod = calculateVehicleLod(distToPlayer, this.lodThreshold || 75);
       if (v.currentLod !== targetLod) {
         v.currentLod = targetLod;
         const lodNear = v.mesh.userData?.lodNear;
         const lodFar = v.mesh.userData?.lodFar;
-        if (lodNear && lodFar) {
+        if (lodNear && lodFar && lodNear !== lodFar) {
           lodNear.visible = (targetLod === 'near');
           lodFar.visible = (targetLod === 'far');
-          v.mesh.castShadow = (targetLod === 'near');
+          v.mesh.castShadow = Boolean(this.tierConfig.shadowMap && targetLod === 'near');
         }
       }
 
@@ -1956,21 +2010,35 @@ export class TrafficManager {
       }
     }
 
-    // 5. Update Particles
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.life -= dt;
-      p.mesh.position.addScaledVector(p.vel, dt);
-      p.vel.y -= 14 * dt;
-      p.mesh.rotation.x += dt * 5;
-      p.mesh.rotation.y += dt * 4;
-      p.mesh.scale.setScalar(Math.max(0, p.life / p.maxLife));
-
-      if (p.life <= 0) {
-        this.scene.remove(p.mesh);
-        if (p.mesh.material) p.mesh.material.dispose();
-        this.particles.splice(i, 1);
+    // 5. Update Pooled Instanced Particles (Zero allocations!)
+    if (this._particleData && this.particleInstanced) {
+      let anyUpdated = false;
+      for (let i = 0; i < this._particleData.length; i++) {
+        const p = this._particleData[i];
+        if (!p.active) continue;
+        anyUpdated = true;
+        p.life -= dt;
+        if (p.life <= 0) {
+          p.active = false;
+          this._pMatrix.makeScale(0, 0, 0);
+          this.particleInstanced.setMatrixAt(i, this._pMatrix);
+        } else {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          p.vy -= 14 * dt;
+          p.rx += dt * 5;
+          p.ry += dt * 4;
+          const s = Math.max(0.01, p.life / p.maxLife);
+          this._pPos.set(p.x, p.y, p.z);
+          this._pEuler.set(p.rx, p.ry, 0);
+          this._pQuat.setFromEuler(this._pEuler);
+          this._pScale.setScalar(s);
+          this._pMatrix.compose(this._pPos, this._pQuat, this._pScale);
+          this.particleInstanced.setMatrixAt(i, this._pMatrix);
+        }
       }
+      if (anyUpdated) this.particleInstanced.instanceMatrix.needsUpdate = true;
     }
   }
 

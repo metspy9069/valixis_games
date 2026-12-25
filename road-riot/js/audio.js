@@ -26,21 +26,21 @@ class RoadAudioEngine {
     // Natural Audio Buffer Cache & High-Fidelity Racing SFX
     this.buffers = {};
     this.clipUrls = {
-      boost: './assets/audio/boost.wav',
-      collision: './assets/audio/crash.wav',
-      pickup: './assets/audio/pickup.wav',
+      boost: './assets/audio/boost.mp3',
+      collision: './assets/audio/crash.mp3',
+      pickup: './assets/audio/pickup.mp3',
       engine: './assets/audio/engine-natural.mp3',
       engine_ogg: './assets/audio/engine.ogg',
-      boost_pad: './assets/audio/boost_pad.wav',
-      booster: './assets/audio/boost_pad.wav',
-      ramp_launch: './assets/audio/ramp_launch.wav',
-      jump: './assets/audio/ramp_launch.wav',
-      ramp_land: './assets/audio/ramp_land.wav',
-      land: './assets/audio/ramp_land.wav',
-      blowoff: './assets/audio/blowoff.wav',
-      gear_shift: './assets/audio/gear_shift.wav',
-      near_miss: './assets/audio/near_miss.wav',
-      nearmiss: './assets/audio/near_miss.wav'
+      boost_pad: './assets/audio/boost_pad.mp3',
+      booster: './assets/audio/boost_pad.mp3',
+      ramp_launch: './assets/audio/ramp_launch.mp3',
+      jump: './assets/audio/ramp_launch.mp3',
+      ramp_land: './assets/audio/ramp_land.mp3',
+      land: './assets/audio/ramp_land.mp3',
+      blowoff: './assets/audio/blowoff.mp3',
+      gear_shift: './assets/audio/gear_shift.mp3',
+      near_miss: './assets/audio/near_miss.mp3',
+      nearmiss: './assets/audio/near_miss.mp3'
     };
 
     // Engine Synthesizer State (6-Speed Dual-Clutch Supercar Model)
@@ -182,21 +182,29 @@ class RoadAudioEngine {
   }
 
   async preloadSamples() {
+    // Deduplicate by URL and fetch/decode in parallel (eliminates 4 duplicate decodes & sequential stall!)
+    const urlToKeys = new Map();
     for (const [key, url] of Object.entries(this.clipUrls)) {
+      if (!urlToKeys.has(url)) urlToKeys.set(url, []);
+      urlToKeys.get(url).push(key);
+    }
+    const jobs = Array.from(urlToKeys.entries()).map(async ([url, keys]) => {
       try {
         const res = await fetch(url);
-        if (res.ok) {
-          const ab = await res.arrayBuffer();
-          const decoded = await this.ctx.decodeAudioData(ab);
-          this.buffers[key] = decoded;
-          if ((key === 'engine' || key === 'engine_ogg') && this.isEngineRunning && !this.engineSampleNode) {
+        if (!res.ok) return;
+        const ab = await res.arrayBuffer();
+        const decoded = await this.ctx.decodeAudioData(ab);
+        for (const k of keys) {
+          this.buffers[k] = decoded;
+          if ((k === 'engine' || k === 'engine_ogg') && this.isEngineRunning && !this.engineSampleNode) {
             this.startEngineSample();
           }
         }
       } catch (err) {
         // Procedural fallbacks seamlessly handle missing audio
       }
-    }
+    });
+    await Promise.allSettled(jobs);
   }
 
   startEngineSample() {
@@ -501,10 +509,10 @@ class RoadAudioEngine {
     evFilter.connect(evGain);
     evGain.connect(this.engineFilter);
 
-    // Subtle Analog Warmth Saturation
+    // Subtle Analog Warmth Saturation (oversample 'none' saves 2x CPU on Potato/Mid PCs)
     const shaper = this.ctx.createWaveShaper();
     shaper.curve = this.makeDistortionCurve(1.5);
-    shaper.oversample = '2x';
+    shaper.oversample = 'none';
 
     const subGain = this.ctx.createGain();
     subGain.gain.setValueAtTime(0.24, t);
@@ -1005,9 +1013,9 @@ class RoadAudioEngine {
   }
 
   initTunnelReverb() {
-    if (!this.ctx || this.tunnelConvolver) return;
+    if (!this.ctx || this.tunnelConvolver || this.liteAudio) return;
     try {
-      const impulse = this.generateTunnelImpulseResponse(2.2, 2.6);
+      const impulse = this.generateTunnelImpulseResponse(0.8, 2.2);
       if (!impulse) return;
 
       this.tunnelConvolver = this.ctx.createConvolver();
@@ -1034,7 +1042,7 @@ class RoadAudioEngine {
   }
 
   initAtmosphericLayers() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.liteAudio) return;
     const now = this.ctx.currentTime;
     const sampleRate = this.ctx.sampleRate;
     const bufferSize = sampleRate * 2;

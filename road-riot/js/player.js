@@ -1,5 +1,6 @@
 // Road Riot 3D - Player Car Physics, Suspension Dynamics, Skid Marks & Airtime
 import * as THREE from 'three';
+import { getTierConfig, createSurfaceMaterial, getSharedGlowTexture } from './perfConfig.js';
 
 // Shared Pooled Static Geometries & Base Materials to eliminate GC memory leaks
 const SHARED_SKID_GEO = (() => {
@@ -242,7 +243,7 @@ export const VEHICLE_ROSTER = {
     name: 'Valixis Valkyrie SV',
     tier: 'V12 TRACK SERIES',
     desc: 'Naturally-aspirated 6.5L screaming V12 atmospheric track monster with active aero and 8,500 RPM redline.',
-    modelAsset: './assets/player-lamborghini.glb',
+    modelAsset: './assets/player-hyperion.glb',
     baseStats: { topSpeed: 38, accel: 44, handling: 40, nitro: 70, armor: 130 },
     paint: 0xff1744, // Rosso Corsa
     glow: 0xffea00,
@@ -328,14 +329,16 @@ export const SHOWROOM_CAMERA_PRESETS = {
  * circular metallic turntable rim with dual concentric LED perimeter ground strips,
  * and 5 cinematic studio multi-point spotlights.
  */
-export function buildShowroomTurntableMesh(isMobileDevice = false) {
+export function buildShowroomTurntableMesh(isMobileDevice = false, quality = 'high') {
+  const tier = getTierConfig(isMobileDevice && quality === 'high' ? 'potato' : quality);
+  const segs = tier.id === 'potato' ? 24 : (tier.id === 'mid' ? 32 : 64);
   const group = new THREE.Group();
   group.name = 'ShowroomFloor2_0';
 
-  // 1. High-Gloss Epoxy Showroom Floor (Mirror obsidian lacquer with PBR clearcoat reflections)
+  // 1. Epoxy Showroom Floor (No transmission; Lambert on Potato, Standard on Mid, Physical on opt-in High)
   const floorGeo = new THREE.PlaneGeometry(60, 60);
   floorGeo.rotateX(-Math.PI / 2);
-  const floorMat = new THREE.MeshPhysicalMaterial({
+  const floorMat = createSurfaceMaterial(THREE, tier, {
     color: 0x06080d,
     roughness: 0.08,
     metalness: 0.85,
@@ -345,26 +348,26 @@ export function buildShowroomTurntableMesh(isMobileDevice = false) {
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.position.y = 0.005;
-  floor.receiveShadow = true;
+  floor.receiveShadow = Boolean(tier.shadowMap);
   floor.name = 'EpoxyShowroomFloor';
   group.add(floor);
 
   // 2. Beveled Dark Brushed Titanium Turntable Base
-  const baseGeo = new THREE.CylinderGeometry(4.35, 4.65, 0.18, 64);
-  const baseMat = new THREE.MeshStandardMaterial({
+  const baseGeo = new THREE.CylinderGeometry(4.35, 4.65, 0.18, segs);
+  const baseMat = createSurfaceMaterial(THREE, tier, {
     color: 0x111622,
     roughness: 0.35,
     metalness: 0.92
   });
   const base = new THREE.Mesh(baseGeo, baseMat);
   base.position.y = 0.09;
-  base.receiveShadow = true;
+  base.receiveShadow = Boolean(tier.shadowMap);
   base.name = 'TurntableBase';
   group.add(base);
 
   // 3. Dual Concentric LED Perimeter Ground Strips
-  // Outer LED Ground Strip (Cyan Neon 0x00f0ff)
-  const outerRingGeo = new THREE.TorusGeometry(4.45, 0.05, 16, 64);
+  const ringTubeSegs = tier.id === 'potato' ? 6 : 12;
+  const outerRingGeo = new THREE.TorusGeometry(4.45, 0.05, ringTubeSegs, segs);
   outerRingGeo.rotateX(Math.PI / 2);
   const outerRingMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
   const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
@@ -372,8 +375,7 @@ export function buildShowroomTurntableMesh(isMobileDevice = false) {
   outerRing.name = 'OuterLedStrip';
   group.add(outerRing);
 
-  // Inner LED Ground Accent Strip (Bright Aqua / Ice Blue 0x00d9ff)
-  const innerRingGeo = new THREE.TorusGeometry(3.75, 0.035, 16, 64);
+  const innerRingGeo = new THREE.TorusGeometry(3.75, 0.035, ringTubeSegs, segs);
   innerRingGeo.rotateX(Math.PI / 2);
   const innerRingMat = new THREE.MeshBasicMaterial({ color: 0x00d9ff });
   const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
@@ -382,64 +384,62 @@ export function buildShowroomTurntableMesh(isMobileDevice = false) {
   group.add(innerRing);
 
   // 4. Center Circular Brushed Metal Turntable Platter
-  const plateGeo = new THREE.CylinderGeometry(4.15, 4.15, 0.04, 64);
-  const plateMat = new THREE.MeshStandardMaterial({
+  const plateGeo = new THREE.CylinderGeometry(4.15, 4.15, 0.04, segs);
+  const plateMat = createSurfaceMaterial(THREE, tier, {
     color: 0x151e2e,
     roughness: 0.28,
     metalness: 0.88
   });
   const plate = new THREE.Mesh(plateGeo, plateMat);
   plate.position.y = 0.19;
-  plate.receiveShadow = true;
+  plate.receiveShadow = Boolean(tier.shadowMap);
   plate.name = 'TurntablePlate';
   group.add(plate);
 
-  // 5. Cinematic Multi-Point Studio Lighting Rig
-  // Key Spotlight: High-intensity directional warm white
-  const spotKey = new THREE.SpotLight(0xffffff, 6.5, 26, Math.PI / 4, 0.28);
-  spotKey.position.set(-3.2, 7.5, -4.5);
-  spotKey.target = plate;
-  spotKey.castShadow = !isMobileDevice;
-  spotKey.shadow.bias = -0.0005;
-  spotKey.shadow.mapSize.width = 1024;
-  spotKey.shadow.mapSize.height = 1024;
-  spotKey.shadow.radius = 2.0;
-  spotKey.name = 'StudioSpotKey';
-  group.add(spotKey);
+  // 5. Studio Lighting Rig (only created on opt-in High tier; Potato & Mid use the 2 global lights!)
+  if (tier.allowLights) {
+    const spotKey = new THREE.SpotLight(0xffffff, 6.5, 26, Math.PI / 4, 0.28);
+    spotKey.position.set(-3.2, 7.5, -4.5);
+    spotKey.target = plate;
+    spotKey.castShadow = Boolean(!isMobileDevice && tier.shadowMap);
+    spotKey.shadow.bias = -0.0005;
+    spotKey.shadow.mapSize.width = 512;
+    spotKey.shadow.mapSize.height = 512;
+    spotKey.shadow.radius = 2.0;
+    spotKey.name = 'StudioSpotKey';
+    group.add(spotKey);
 
-  // Fill Spotlight: Cool electric cyan fill
-  const spotFill = new THREE.SpotLight(0x00d9ff, 4.5, 24, Math.PI / 3, 0.42);
-  spotFill.position.set(4.5, 5.8, -5.2);
-  spotFill.target = plate;
-  spotFill.name = 'StudioSpotFill';
-  group.add(spotFill);
+    const spotFill = new THREE.SpotLight(0x00d9ff, 4.5, 24, Math.PI / 3, 0.42);
+    spotFill.position.set(4.5, 5.8, -5.2);
+    spotFill.target = plate;
+    spotFill.name = 'StudioSpotFill';
+    group.add(spotFill);
 
-  // Specular Rim Spotlight: Accentuates PBR clearcoat curvature
-  const spotRim = new THREE.SpotLight(0xfff0dd, 5.8, 25, Math.PI / 4, 0.35);
-  spotRim.position.set(-2.5, 6.5, -12.5);
-  spotRim.target = plate;
-  spotRim.name = 'StudioSpotRim';
-  group.add(spotRim);
+    const spotRim = new THREE.SpotLight(0xfff0dd, 5.8, 25, Math.PI / 4, 0.35);
+    spotRim.position.set(-2.5, 6.5, -12.5);
+    spotRim.target = plate;
+    spotRim.name = 'StudioSpotRim';
+    group.add(spotRim);
 
-  // Overhead Studio Luminaire
-  const spotOverhead = new THREE.PointLight(0xffffff, 2.8, 16);
-  spotOverhead.position.set(0, 8.0, 0);
-  spotOverhead.name = 'StudioOverheadLight';
-  group.add(spotOverhead);
+    const spotOverhead = new THREE.PointLight(0xffffff, 2.8, 16);
+    spotOverhead.position.set(0, 8.0, 0);
+    spotOverhead.name = 'StudioOverheadLight';
+    group.add(spotOverhead);
 
-  // Ground Bounce Uplight
-  const floorBounce = new THREE.PointLight(0x0099ff, 1.8, 8);
-  floorBounce.position.set(0, 0.35, 0);
-  floorBounce.name = 'StudioFloorBounceLight';
-  group.add(floorBounce);
+    const floorBounce = new THREE.PointLight(0x0099ff, 1.8, 8);
+    floorBounce.position.set(0, 0.35, 0);
+    floorBounce.name = 'StudioFloorBounceLight';
+    group.add(floorBounce);
+  }
 
   return group;
 }
 
 export class PlayerCar {
-  constructor(scene, assetPrototypes = {}) {
+  constructor(scene, assetPrototypes = {}, quality = 'high') {
     this.scene = scene;
     this.assetPrototypes = assetPrototypes;
+    this.tierConfig = getTierConfig(quality);
 
     // Root 3D Object
     this.mesh = new THREE.Group();
@@ -665,62 +665,78 @@ export class PlayerCar {
     this.shadowMesh.position.y = 0.008;
     this.mesh.add(this.shadowMesh);
 
-    // 2. Underglow Neon Point Light
-    this.underglowLight = new THREE.PointLight(this.underglowColor, 3.0, 7.0);
-    this.underglowLight.position.set(0, 0.25, 0);
-    this.mesh.add(this.underglowLight);
+    // 2. Underglow Neon Ground Quad (Zero PointLight cost on Potato & Mid!)
+    const glowGeo = new THREE.PlaneGeometry(3.4, 5.8);
+    glowGeo.rotateX(-Math.PI / 2);
+    const glowMat = new THREE.MeshBasicMaterial({
+      map: getSharedGlowTexture(THREE),
+      color: this.underglowColor,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    this.underglowQuad = new THREE.Mesh(glowGeo, glowMat);
+    this.underglowQuad.position.set(0, 0.015, 0);
+    this.mesh.add(this.underglowQuad);
+
+    this.underglowLight = null;
+    if (this.tierConfig.allowLights) {
+      this.underglowLight = new THREE.PointLight(this.underglowColor, 3.0, 7.0);
+      this.underglowLight.position.set(0, 0.25, 0);
+      this.mesh.add(this.underglowLight);
+    }
 
     // 3. Dual Exhaust Nitro Jet Cones (Hypersonic Diamond Plasma Plumes)
     [-0.6, 0.6].forEach(x => {
       const jetGroup = new THREE.Group();
       jetGroup.position.set(x, 0.45, 2.3);
 
-      // Outer Cyan Plasma Flame Cone
-      const coneGeo = new THREE.ConeGeometry(0.18, 1.1, 8);
+      const coneGeo = new THREE.ConeGeometry(0.18, 1.1, 6);
       coneGeo.rotateX(-Math.PI / 2);
       const coneMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0 });
       const coneMesh = new THREE.Mesh(coneGeo, coneMat);
       jetGroup.add(coneMesh);
 
-      // Inner Diamond White Core Cone
-      const coreGeo = new THREE.ConeGeometry(0.09, 0.7, 8);
+      const coreGeo = new THREE.ConeGeometry(0.09, 0.7, 6);
       coreGeo.rotateX(-Math.PI / 2);
       const coreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
       const coreMesh = new THREE.Mesh(coreGeo, coreMat);
       coreMesh.position.z = -0.05;
       jetGroup.add(coreMesh);
 
-      // Exhaust Tip Flare Point Light
-      const flareLight = new THREE.PointLight(0x00d9ff, 0, 4.0);
-      flareLight.position.set(0, 0, 0.2);
-      jetGroup.add(flareLight);
-
+      // No per-exhaust PointLights (saves 2 dynamic lights & shader recompiles)
       this.chassis.add(jetGroup);
-      this.exhaustFlames.push({ cone: coneMesh, core: coreMesh, light: flareLight });
+      this.exhaustFlames.push({ cone: coneMesh, core: coreMesh, light: null });
     });
 
-    // 4. Dual High-Intensity Xenon Forward Projector Headlights
+    // 4. Dual Forward Projector Headlights (SpotLights only on opt-in High; volumetric cones on all tiers)
     this.headlightTarget = new THREE.Object3D();
     this.headlightTarget.position.set(0, 0.2, -55);
     this.mesh.add(this.headlightTarget);
 
-    this.headlightLeft = new THREE.SpotLight(0xdcf2ff, 0.8, 65, Math.PI / 4.4, 0.38, 1.2);
-    this.headlightLeft.position.set(-0.75, 0.72, -2.35);
-    this.headlightLeft.target = this.headlightTarget;
-    this.mesh.add(this.headlightLeft);
+    this.headlightLeft = null;
+    this.headlightRight = null;
+    if (this.tierConfig.allowLights) {
+      this.headlightLeft = new THREE.SpotLight(0xdcf2ff, 0.8, 65, Math.PI / 4.4, 0.38, 1.2);
+      this.headlightLeft.position.set(-0.75, 0.72, -2.35);
+      this.headlightLeft.target = this.headlightTarget;
+      this.mesh.add(this.headlightLeft);
 
-    this.headlightRight = new THREE.SpotLight(0xdcf2ff, 0.8, 65, Math.PI / 4.4, 0.38, 1.2);
-    this.headlightRight.position.set(0.75, 0.72, -2.35);
-    this.headlightRight.target = this.headlightTarget;
-    this.mesh.add(this.headlightRight);
+      this.headlightRight = new THREE.SpotLight(0xdcf2ff, 0.8, 65, Math.PI / 4.4, 0.38, 1.2);
+      this.headlightRight.position.set(0.75, 0.72, -2.35);
+      this.headlightRight.target = this.headlightTarget;
+      this.mesh.add(this.headlightRight);
+    }
 
     // Backward compatibility alias
     this.headlight = this.headlightLeft;
 
     // Dual Forward Light Cones (Volumetric Xenon Beams)
     this.lightCones = [];
+    const coneSegs = this.tierConfig.id === 'potato' ? 6 : 10;
     [-0.75, 0.75].forEach(x => {
-      const coneGeo = new THREE.CylinderGeometry(0.10, 1.8, 22, 12, 1, true);
+      const coneGeo = new THREE.CylinderGeometry(0.10, 1.8, 22, coneSegs, 1, true);
       coneGeo.rotateX(-Math.PI / 2);
       const coneMat = new THREE.MeshBasicMaterial({
         color: 0xdcf2ff,
@@ -740,18 +756,17 @@ export class PlayerCar {
     this.headlightIntensity = 0.8;
     this.illuminatedNpcCount = 0;
 
-    // Shield Forcefield Bubble (Pulsing Hexagonal Energy)
-    const shieldGeo = new THREE.IcosahedronGeometry(2.5, 2);
-    const shieldMat = new THREE.MeshStandardMaterial({
+    // Shield Forcefield Bubble (MeshBasicMaterial, hidden when inactive)
+    const shieldGeo = new THREE.IcosahedronGeometry(2.5, 1);
+    const shieldMat = new THREE.MeshBasicMaterial({
       color: 0x9d4edd,
-      emissive: 0x9d4edd,
-      emissiveIntensity: 0.7,
       transparent: true,
       opacity: 0,
       wireframe: true
     });
     this.shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
     this.shieldMesh.position.set(0, 0.8, 0);
+    this.shieldMesh.visible = false;
     this.chassis.add(this.shieldMesh);
 
     this.initBackfireVfx();
@@ -759,12 +774,18 @@ export class PlayerCar {
   }
 
   initBackfireVfx() {
-    this.maxEmbers = 24;
+    this.maxEmbers = this.tierConfig.emberMax ?? 24;
     this.emberParticles = [];
     this._emberMatrix = new THREE.Matrix4();
     this._emberPos = new THREE.Vector3();
     this._emberScale = new THREE.Vector3();
     this._emberQuat = new THREE.Quaternion();
+
+    if (this.emberMesh && this.emberMesh.parent) {
+      this.emberMesh.parent.remove(this.emberMesh);
+      this.emberMesh = null;
+    }
+    if (this.maxEmbers <= 0) return;
 
     const geo = new THREE.PlaneGeometry(0.12, 0.12);
     const mat = new THREE.MeshBasicMaterial({
@@ -797,6 +818,19 @@ export class PlayerCar {
       this.emberMesh.setMatrixAt(i, this._emberMatrix);
     }
     this.emberMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  setQualityTier(quality) {
+    const nextTier = getTierConfig(quality);
+    if (this.tierConfig && this.tierConfig.id === nextTier.id) return;
+    this.tierConfig = nextTier;
+    if (this.underglowLight) {
+      this.underglowLight.visible = Boolean(nextTier.allowLights);
+    }
+    if (this.headlightLeft) this.headlightLeft.visible = Boolean(nextTier.allowLights);
+    if (this.headlightRight) this.headlightRight.visible = Boolean(nextTier.allowLights);
+    this.initBackfireVfx();
+    this.rebuildCarModel();
   }
 
   triggerBackfire(type = 'overrun') {
@@ -905,6 +939,7 @@ export class PlayerCar {
     }
     if (this.shieldMesh && this.shieldMesh.material) {
       this.shieldMesh.material.opacity = 0;
+      this.shieldMesh.visible = false;
     }
     if (this.wheels.fl) this.wheels.fl.rotation.y = 0;
     if (this.wheels.fr) this.wheels.fr.rotation.y = 0;
@@ -940,6 +975,9 @@ export class PlayerCar {
 
     if (this.underglowLight) {
       this.underglowLight.color.setHex(this.underglowColor);
+    }
+    if (this.underglowQuad && this.underglowQuad.material) {
+      this.underglowQuad.material.color.setHex(this.underglowColor);
     }
 
     this.rebuildCarModel();
@@ -1043,41 +1081,50 @@ export class PlayerCar {
       return;
     }
 
+    // Potato PC / Budget Mobile: ultra-lightweight procedural supercar (< 600 tris, 0 MB download)
+    if (this.tierConfig.useLowPolyPlayer) {
+      this.carModel = this.buildProceduralSupercar();
+      this.attachLiveryDecals(this.carModel);
+      this.chassis.add(this.carModel);
+      return;
+    }
+
     const proto = this.assetPrototypes[this.currentVehicleId] || this.assetPrototypes.player;
     if (proto) {
       const model = proto.clone(true);
       const isApexModel = (this.currentVehicleId === 'apex' || this.currentVehicleId === 'player');
+      const tier = this.tierConfig;
+      const maxAniso = tier.anisotropy || 1;
+      const castSh = Boolean(tier.shadowMap);
 
       model.traverse(node => {
         if (!node.isMesh) return;
-        node.castShadow = true;
-        node.receiveShadow = true;
+        node.castShadow = castSh;
+        node.receiveShadow = castSh;
 
         if (node.material) {
           const mats = Array.isArray(node.material) ? node.material : [node.material];
           const newMats = mats.map(m => {
             const combined = `${node.name || ''} ${m.name || ''}`.toUpperCase();
 
-            // 1. Cockpit Windshield & Tinted Refractive Glass (PBR Physical Transmission)
+            // 1. Cockpit Windshield & Tinted Glass (NO transmission -> eliminates double scene render pass!)
             if (/GLASS|WINDOW/i.test(combined)) {
-              return new THREE.MeshPhysicalMaterial({
-                color: /BLACK/i.test(combined) ? 0x05080e : 0x081828,
-                metalness: 0.15,
-                roughness: 0.05,
+              const isBlack = /BLACK/i.test(combined);
+              return createSurfaceMaterial(THREE, tier, {
+                color: isBlack ? 0x05080e : 0x081828,
+                metalness: 0.9,
+                roughness: 0.08,
                 transparent: true,
-                opacity: /BLACK/i.test(combined) ? 0.78 : 0.62,
-                transmission: 0.65,
-                ior: 1.52,
-                thickness: 0.5,
+                opacity: isBlack ? 0.85 : 0.68,
+                depthWrite: false,
                 clearcoat: 1.0,
-                clearcoatRoughness: 0.04,
-                depthWrite: false
+                clearcoatRoughness: 0.04
               });
             }
 
             // 2. Rubber Tires (Treads & Sidewalls)
             if (/TYRE|TIRE|RUBBER|GT3PHONG1/i.test(combined)) {
-              return new THREE.MeshStandardMaterial({
+              return createSurfaceMaterial(THREE, tier, {
                 color: 0x131518,
                 roughness: 0.86,
                 metalness: 0.05
@@ -1087,18 +1134,18 @@ export class PlayerCar {
             // 3. Alloy Rims, Chrome Badges & Brake Rotors
             if (/WHEEL|RIM|CHROME|ROTOR|BADGE|PHONG9|GT3ROTOR/i.test(combined)) {
               const isRotor = /ROTOR/i.test(combined);
-              return new THREE.MeshStandardMaterial({
+              return createSurfaceMaterial(THREE, tier, {
                 color: isRotor ? 0x5a6068 : 0xebf2f8,
-                metalness: 0.95,
-                roughness: isRotor ? 0.35 : 0.12
+                metalness: 0.92,
+                roughness: isRotor ? 0.35 : 0.14
               });
             }
 
-            // 4. Carbon Fiber Aerodynamics (Splitter, Diffuser, Spoiler - 2x2 Twill Weave PBR)
+            // 4. Carbon Fiber Aerodynamics (Splitter, Diffuser, Spoiler)
             if (/CARBON/i.test(combined)) {
-              return new THREE.MeshPhysicalMaterial({
+              return createSurfaceMaterial(THREE, tier, {
                 color: 0x1c1e24,
-                map: getCarbonFiberTexture(),
+                map: tier.id === 'potato' ? null : getCarbonFiberTexture(),
                 roughness: 0.32,
                 metalness: 0.5,
                 clearcoat: 0.45,
@@ -1109,48 +1156,52 @@ export class PlayerCar {
             // 5. Headlights & Taillights
             if (/LIGHT/i.test(combined)) {
               const isTail = /TAIL|REAR|BRAKE/i.test(combined);
-              return new THREE.MeshStandardMaterial({
-                color: isTail ? 0xff1644 : 0xccf2ff,
-                emissive: isTail ? 0xff0525 : 0x00d9ff,
-                emissiveIntensity: 3.2,
-                roughness: 0.1,
-                metalness: 0.8
+              return new THREE.MeshBasicMaterial({
+                color: isTail ? 0xff1644 : 0xccf2ff
               });
             }
 
-            // 6. Primary High-Gloss Metallic Car Body Paint with PBR Clearcoat & Metallic Flake
+            // 6. Primary Car Body Paint (Tiered: Lambert on Potato, Standard on Mid, Physical w/ flake on High)
             if (/CHASSIS|BODY|HOOD|DOOR|BOOT|BUMPER|PHONG4|COLORMAP/i.test(combined) || isApexModel) {
-              if (m.map) {
-                const cloned = new THREE.MeshPhysicalMaterial({
+              if (m.map && !isApexModel) {
+                m.map.colorSpace = THREE.SRGBColorSpace;
+                m.map.anisotropy = maxAniso;
+                m.map.flipY = false;
+                const mat = createSurfaceMaterial(THREE, tier, {
                   map: m.map,
-                  color: m.color || 0xffffff,
+                  color: this.paintColor || 0xffffff,
                   roughness: 0.22,
                   metalness: 0.65,
                   clearcoat: 1.0,
                   clearcoatRoughness: 0.08,
                   reflectivity: 0.95
                 });
-                cloned.map.colorSpace = THREE.SRGBColorSpace;
-                cloned.map.anisotropy = 16;
-                cloned.map.flipY = false;
-                applyMetallicFlakeShader(cloned, 160.0, 0.18);
-                return cloned;
+                if (tier.id === 'high' && this.paintFinish === 'metallic') {
+                  applyMetallicFlakeShader(mat, 160.0, 0.18);
+                }
+                return mat;
               }
               const finishParams = this.getPaintFinishParams();
-              const paintMat = new THREE.MeshPhysicalMaterial({
+              const paintMat = createSurfaceMaterial(THREE, tier, {
                 color: this.paintColor,
-                ...finishParams
+                metalness: finishParams.metalness,
+                roughness: finishParams.roughness,
+                clearcoat: finishParams.clearcoat,
+                clearcoatRoughness: finishParams.clearcoatRoughness,
+                reflectivity: finishParams.reflectivity
               });
-              if (this.paintFinish === 'metallic') {
+              if (tier.id === 'high' && this.paintFinish === 'metallic') {
                 applyMetallicFlakeShader(paintMat, 150.0, 0.22);
               }
               return paintMat;
             }
 
-            const cloned = m.clone();
+            const cloned = tier.id === 'potato'
+              ? createSurfaceMaterial(THREE, tier, { color: m.color ? m.color.getHex() : 0xffffff, map: m.map || null })
+              : m.clone();
             if (cloned.map) {
               cloned.map.colorSpace = THREE.SRGBColorSpace;
-              cloned.map.anisotropy = 16;
+              cloned.map.anisotropy = maxAniso;
             }
             return cloned;
           });
@@ -1159,7 +1210,6 @@ export class PlayerCar {
         }
       });
 
-      // Rig Wheel Pivots and Spinners for Animation
       this.setupWheelRig(model);
 
       // Compute bounding box and normalize scale & center
@@ -1169,7 +1219,6 @@ export class PlayerCar {
       const targetScale = 5.2 / maxDim;
       model.scale.setScalar(targetScale);
 
-      // Center model inside an inner pivot group
       const inner = new THREE.Group();
       inner.add(model);
 
@@ -1178,20 +1227,18 @@ export class PlayerCar {
       model.position.x = -center.x;
       model.position.y = -scaledBox.min.y;
       model.position.z = -center.z;
-
-      // Rotate inner model so car nose points along -Z and rear faces +Z
       inner.rotation.y = Math.PI;
 
-      // Wrap in an unrotated outer group aligned with standard track coordinates
       const wrapper = new THREE.Group();
       wrapper.add(inner);
 
-      // Cockpit Interior Sub-Cluster (Dashboard & F1 Steering Wheel visible through windshield)
+      // Cockpit Interior Sub-Cluster (kept hidden outside cockpit camera view on Potato/Mid)
       const cockpitGroup = new THREE.Group();
       cockpitGroup.name = 'CockpitInterior';
+      cockpitGroup.visible = (tier.id === 'high');
       const dash = new THREE.Mesh(
         new THREE.BoxGeometry(1.2, 0.22, 0.5),
-        new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.9, metalness: 0.1 })
+        createSurfaceMaterial(THREE, tier, { color: 0x0b0d12, roughness: 0.9, metalness: 0.1 })
       );
       dash.position.set(0, 0.82, -0.4);
       cockpitGroup.add(dash);
@@ -1205,17 +1252,21 @@ export class PlayerCar {
       cockpitGroup.add(hudCluster);
 
       const steerWheel = new THREE.Mesh(
-        new THREE.TorusGeometry(0.14, 0.022, 8, 16),
-        new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.75, metalness: 0.25 })
+        new THREE.TorusGeometry(0.14, 0.022, 6, 12),
+        createSurfaceMaterial(THREE, tier, { color: 0x181a20, roughness: 0.75, metalness: 0.25 })
       );
       steerWheel.position.set(-0.2, 0.92, -0.08);
       steerWheel.rotation.x = 0.35;
       cockpitGroup.add(steerWheel);
       wrapper.add(cockpitGroup);
 
-      // Add Brilliant Headlights & Taillights in world coordinates
+      // Fix: Do NOT attach floating procedural door slabs onto GLB supercars (avoids protruding slab/paint intercept bug)
+      this.leftDoorGroup = null;
+      this.rightDoorGroup = null;
+      this.engineCoverGroup = null;
+      this.engineBayGroup = null;
+
       this.attachVehicleLamps(wrapper);
-      this.setupDoorAndBonnetArticulation(wrapper);
       this.attachLiveryDecals(wrapper);
 
       this.carModel = wrapper;
@@ -1330,8 +1381,8 @@ export class PlayerCar {
   }
 
   attachWheelBlurDisc(targetGroup, radius = 0.44) {
-    if (!targetGroup) return null;
-    const discGeo = new THREE.CircleGeometry(radius * 0.96, 24);
+    if (!targetGroup || !this.tierConfig.wheelBlur) return null;
+    const discGeo = new THREE.CircleGeometry(radius * 0.96, 12);
     discGeo.rotateY(Math.PI / 2);
     const discMat = new THREE.MeshBasicMaterial({
       map: getWheelBlurTexture(),
@@ -1349,40 +1400,40 @@ export class PlayerCar {
   }
 
   attachVehicleLamps(parentGroup) {
-    // Twin Xenon Forward Projectors (-Z)
+    // Emissive lamps + additive soft halo quads (NO redundant SpotLights/PointLights!)
+    const headGeo = new THREE.BoxGeometry(0.32, 0.08, 0.08);
+    const headMat = new THREE.MeshBasicMaterial({ color: 0xccf2ff });
+    const tailGeo = new THREE.BoxGeometry(0.48, 0.09, 0.08);
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xff1644 });
+    const haloGeo = new THREE.PlaneGeometry(0.75, 0.36);
+    const tailHaloMat = new THREE.MeshBasicMaterial({
+      map: getSharedGlowTexture(THREE),
+      color: 0xff1644,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
     [-0.8, 0.8].forEach(x => {
-      const headLamp = new THREE.Mesh(
-        new THREE.BoxGeometry(0.32, 0.08, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0xccf2ff })
-      );
+      const headLamp = new THREE.Mesh(headGeo, headMat);
       headLamp.position.set(x, 0.55, -2.4);
       parentGroup.add(headLamp);
 
-      const spot = new THREE.SpotLight(0xccf2ff, 3.5, 40, Math.PI / 6, 0.4);
-      spot.position.set(x, 0.6, -2.3);
-      spot.target.position.set(x * 0.4, 0, -35);
-      parentGroup.add(spot);
-      parentGroup.add(spot.target);
-    });
-
-    // Twin Neon Ruby Taillight Strips (+Z facing player)
-    [-0.8, 0.8].forEach(x => {
-      const tailLamp = new THREE.Mesh(
-        new THREE.BoxGeometry(0.48, 0.09, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0xff1644 })
-      );
+      const tailLamp = new THREE.Mesh(tailGeo, tailMat);
       tailLamp.position.set(x, 0.68, 2.3);
       parentGroup.add(tailLamp);
 
-      const glow = new THREE.PointLight(0xff1644, 2.0, 5.0);
-      glow.position.set(x, 0.68, 2.35);
-      parentGroup.add(glow);
+      const halo = new THREE.Mesh(haloGeo, tailHaloMat);
+      halo.position.set(x, 0.68, 2.36);
+      parentGroup.add(halo);
     });
   }
 
   buildProceduralSupercar() {
     const group = new THREE.Group();
-    const bodyMat = new THREE.MeshPhysicalMaterial({
+    const tier = this.tierConfig;
+    const bodyMat = createSurfaceMaterial(THREE, tier, {
       color: this.paintColor,
       metalness: 0.88,
       roughness: 0.16,
@@ -1390,32 +1441,30 @@ export class PlayerCar {
       clearcoatRoughness: 0.08,
       reflectivity: 0.95
     });
-    applyMetallicFlakeShader(bodyMat, 150.0, 0.22);
+    if (tier.id === 'high') applyMetallicFlakeShader(bodyMat, 150.0, 0.22);
 
-    const carbonMat = new THREE.MeshPhysicalMaterial({
+    const carbonMat = createSurfaceMaterial(THREE, tier, {
       color: 0x1c1e24,
-      map: getCarbonFiberTexture(),
+      map: tier.id === 'potato' ? null : getCarbonFiberTexture(),
       roughness: 0.32,
       metalness: 0.5,
       clearcoat: 0.45,
       clearcoatRoughness: 0.12
     });
 
-    const glassMat = new THREE.MeshPhysicalMaterial({
+    // NO transmission -> prevents double scene render pass!
+    const glassMat = createSurfaceMaterial(THREE, tier, {
       color: 0x081828,
-      metalness: 0.15,
-      roughness: 0.05,
+      metalness: 0.85,
+      roughness: 0.06,
       transparent: true,
-      opacity: 0.65,
-      transmission: 0.65,
-      ior: 1.52,
-      thickness: 0.5,
+      opacity: 0.72,
       clearcoat: 1.0,
       clearcoatRoughness: 0.04,
       depthWrite: false
     });
-    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xebf2f8, metalness: 0.96, roughness: 0.12 });
-    const rubberMat = new THREE.MeshStandardMaterial({ color: 0x131518, roughness: 0.86, metalness: 0.05 });
+    const chromeMat = createSurfaceMaterial(THREE, tier, { color: 0xebf2f8, metalness: 0.95, roughness: 0.14 });
+    const rubberMat = createSurfaceMaterial(THREE, tier, { color: 0x131518, roughness: 0.86, metalness: 0.05 });
 
     // 1. Lower Sleek GT Monocoque
     const base = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.45, 4.5), bodyMat);
@@ -1438,32 +1487,34 @@ export class PlayerCar {
     canopy.position.set(0, 0.95, 0.1);
     group.add(canopy);
 
-    // Cockpit Interior Sub-Cluster (Dashboard, glowing HUD & F1 steering wheel visible through glass)
-    const cockpitGroup = new THREE.Group();
-    cockpitGroup.name = 'CockpitInterior';
-    const dash = new THREE.Mesh(
-      new THREE.BoxGeometry(1.2, 0.22, 0.5),
-      new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.9, metalness: 0.1 })
-    );
-    dash.position.set(0, 0.82, -0.4);
-    cockpitGroup.add(dash);
+    // Cockpit Interior Sub-Cluster (skipped on Potato for minimal draw calls & triangles)
+    if (tier.id !== 'potato') {
+      const cockpitGroup = new THREE.Group();
+      cockpitGroup.name = 'CockpitInterior';
+      const dash = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.22, 0.5),
+        createSurfaceMaterial(THREE, tier, { color: 0x0b0d12, roughness: 0.9, metalness: 0.1 })
+      );
+      dash.position.set(0, 0.82, -0.4);
+      cockpitGroup.add(dash);
 
-    const hudCluster = new THREE.Mesh(
-      new THREE.BoxGeometry(0.48, 0.12, 0.04),
-      new THREE.MeshBasicMaterial({ color: 0x00d9ff })
-    );
-    hudCluster.position.set(-0.2, 0.90, -0.18);
-    hudCluster.rotation.x = -0.3;
-    cockpitGroup.add(hudCluster);
+      const hudCluster = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.12, 0.04),
+        new THREE.MeshBasicMaterial({ color: 0x00d9ff })
+      );
+      hudCluster.position.set(-0.2, 0.90, -0.18);
+      hudCluster.rotation.x = -0.3;
+      cockpitGroup.add(hudCluster);
 
-    const steerWheel = new THREE.Mesh(
-      new THREE.TorusGeometry(0.14, 0.022, 8, 16),
-      new THREE.MeshStandardMaterial({ color: 0x181a20, roughness: 0.75, metalness: 0.25 })
-    );
-    steerWheel.position.set(-0.2, 0.92, -0.08);
-    steerWheel.rotation.x = 0.35;
-    cockpitGroup.add(steerWheel);
-    group.add(cockpitGroup);
+      const steerWheel = new THREE.Mesh(
+        new THREE.TorusGeometry(0.14, 0.022, 8, 16),
+        createSurfaceMaterial(THREE, tier, { color: 0x181a20, roughness: 0.75, metalness: 0.25 })
+      );
+      steerWheel.position.set(-0.2, 0.92, -0.08);
+      steerWheel.rotation.x = 0.35;
+      cockpitGroup.add(steerWheel);
+      group.add(cockpitGroup);
+    }
 
     // 4. Side Skirts, Sculpted Aero Intakes & Rear Carbon Diffuser
     [-1.15, 1.15].forEach(x => {
@@ -1505,22 +1556,22 @@ export class PlayerCar {
     // 7. Headlights & Taillights
     this.attachVehicleLamps(group);
 
-    // 8. 4 Independent High-Detail Wheels (Rubber Tire + Chrome Alloy Rim + Hub + Motion Blur Disc)
+    // 8. 4 Independent Wheels (shared geometries; 8-sided on Potato, 20-sided on Mid/High)
+    const isPotato = tier.id === 'potato';
+    const tireSegs = isPotato ? 8 : 20;
+    const rimSegs = isPotato ? 6 : 12;
+    const sharedTireGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.34, tireSegs);
+    sharedTireGeo.rotateZ(Math.PI / 2);
+    const sharedRimGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.35, rimSegs);
+    sharedRimGeo.rotateZ(Math.PI / 2);
+    const sharedCapGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.36, 6);
+    sharedCapGeo.rotateZ(Math.PI / 2);
+
     const createWheel = () => {
       const wheelGroup = new THREE.Group();
-      // Outer Tire
-      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.34, 20), rubberMat);
-      tire.rotation.z = Math.PI / 2;
-      wheelGroup.add(tire);
-      // Chrome Rim Face
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.35, 12), chromeMat);
-      rim.rotation.z = Math.PI / 2;
-      wheelGroup.add(rim);
-      // Center Cap / Caliper Accent
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.36, 8), bodyMat);
-      cap.rotation.z = Math.PI / 2;
-      wheelGroup.add(cap);
-
+      wheelGroup.add(new THREE.Mesh(sharedTireGeo, rubberMat));
+      wheelGroup.add(new THREE.Mesh(sharedRimGeo, chromeMat));
+      wheelGroup.add(new THREE.Mesh(sharedCapGeo, bodyMat));
       this.attachWheelBlurDisc(wheelGroup, 0.44);
       return wheelGroup;
     };
@@ -1549,8 +1600,8 @@ export class PlayerCar {
 
     group.traverse(node => {
       if (node.isMesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
+        node.castShadow = Boolean(tier.shadowMap);
+        node.receiveShadow = Boolean(tier.shadowMap);
       }
     });
 
@@ -1565,8 +1616,9 @@ export class PlayerCar {
   buildProceduralJuggernaut() {
     const group = new THREE.Group();
     group.name = 'ValixisTitanJuggernaut6x6';
+    const tier = this.tierConfig;
 
-    const armorPaintMat = new THREE.MeshPhysicalMaterial({
+    const armorPaintMat = createSurfaceMaterial(THREE, tier, {
       color: this.paintColor || 0x2c3e50,
       metalness: 0.75,
       roughness: 0.35,
@@ -1574,28 +1626,27 @@ export class PlayerCar {
       clearcoatRoughness: 0.25,
       reflectivity: 0.7
     });
-    applyMetallicFlakeShader(armorPaintMat, 100.0, 0.15);
+    if (tier.id === 'high') applyMetallicFlakeShader(armorPaintMat, 100.0, 0.15);
 
-    const darkSteelMat = new THREE.MeshStandardMaterial({
+    const darkSteelMat = createSurfaceMaterial(THREE, tier, {
       color: 0x1a2129,
       metalness: 0.85,
       roughness: 0.4
     });
 
-    const chromeMat = new THREE.MeshStandardMaterial({
+    const chromeMat = createSurfaceMaterial(THREE, tier, {
       color: 0xdde4ec,
       metalness: 0.95,
       roughness: 0.15
     });
 
-    const glassMat = new THREE.MeshPhysicalMaterial({
+    // NO transmission -> prevents double scene render pass!
+    const glassMat = createSurfaceMaterial(THREE, tier, {
       color: 0x07111a,
-      metalness: 0.2,
+      metalness: 0.85,
       roughness: 0.08,
       transparent: true,
-      opacity: 0.75,
-      transmission: 0.5,
-      thickness: 0.6,
+      opacity: 0.78,
       depthWrite: false
     });
 
@@ -1758,8 +1809,8 @@ export class PlayerCar {
 
     group.traverse(node => {
       if (node.isMesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
+        node.castShadow = Boolean(tier.shadowMap);
+        node.receiveShadow = Boolean(tier.shadowMap);
       }
     });
 
@@ -1774,8 +1825,9 @@ export class PlayerCar {
   buildProceduralLmp1() {
     const group = new THREE.Group();
     group.name = 'ValixisApexLeMansLMP1';
+    const tier = this.tierConfig;
 
-    const bodyMat = new THREE.MeshPhysicalMaterial({
+    const bodyMat = createSurfaceMaterial(THREE, tier, {
       color: this.paintColor || 0xe74c3c,
       metalness: 0.90,
       roughness: 0.14,
@@ -1783,26 +1835,24 @@ export class PlayerCar {
       clearcoatRoughness: 0.05,
       reflectivity: 0.98
     });
-    applyMetallicFlakeShader(bodyMat, 160.0, 0.22);
+    if (tier.id === 'high') applyMetallicFlakeShader(bodyMat, 160.0, 0.22);
 
-    const carbonMat = new THREE.MeshPhysicalMaterial({
+    const carbonMat = createSurfaceMaterial(THREE, tier, {
       color: 0x14161a,
-      map: getCarbonFiberTexture(),
+      map: tier.id === 'potato' ? null : getCarbonFiberTexture(),
       roughness: 0.30,
       metalness: 0.55,
       clearcoat: 0.6,
       clearcoatRoughness: 0.10
     });
 
-    const canopyMat = new THREE.MeshPhysicalMaterial({
+    // NO transmission -> prevents double scene render pass!
+    const canopyMat = createSurfaceMaterial(THREE, tier, {
       color: 0x051a2e,
-      metalness: 0.2,
-      roughness: 0.04,
+      metalness: 0.9,
+      roughness: 0.05,
       transparent: true,
-      opacity: 0.70,
-      transmission: 0.70,
-      ior: 1.55,
-      thickness: 0.5,
+      opacity: 0.74,
       clearcoat: 1.0,
       clearcoatRoughness: 0.03,
       depthWrite: false
@@ -1964,8 +2014,8 @@ export class PlayerCar {
 
     group.traverse(node => {
       if (node.isMesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
+        node.castShadow = Boolean(tier.shadowMap);
+        node.receiveShadow = Boolean(tier.shadowMap);
       }
     });
 
@@ -2123,6 +2173,9 @@ export class PlayerCar {
       this.rightDoorGroup.rotation.z = this.doorAngle * 0.92;
       this.rightDoorGroup.rotation.y = -this.doorAngle * 0.35;
       this.rightDoorGroup.rotation.x = -this.doorAngle * 0.22;
+    }
+    if (this.engineBayGroup) {
+      this.engineBayGroup.visible = this.bonnetAngle > 0.02;
     }
     if (this.engineCoverGroup) {
       // Rear mid-engine cover tilts backward and upwards revealing twin-turbo V8/V10/V12
@@ -2334,6 +2387,7 @@ export class PlayerCar {
     this.shieldTime = duration;
     if (this.shieldMesh) {
       this.shieldMesh.material.opacity = 0.65;
+      this.shieldMesh.visible = true;
     }
   }
 
@@ -2351,7 +2405,10 @@ export class PlayerCar {
     if (this.shieldActive) {
       this.shieldActive = false;
       this.shieldTime = 0;
-      if (this.shieldMesh) this.shieldMesh.material.opacity = 0;
+      if (this.shieldMesh) {
+        this.shieldMesh.material.opacity = 0;
+        this.shieldMesh.visible = false;
+      }
       return 0; // completely absorbed!
     }
     // Armor mitigation: armor rating reduces incoming damage up to 35%
@@ -2386,10 +2443,15 @@ export class PlayerCar {
   }
 
   spawnSkidMark(x, z) {
-    if (this.skidMarks.length >= 30) {
-      const old = this.skidMarks.shift();
-      this.scene.remove(old.mesh);
-      if (old.mesh.material) old.mesh.material.dispose();
+    const cap = this.tierConfig.skidMax ?? 30;
+    if (cap <= 0) return;
+    if (this.skidMarks.length >= cap) {
+      const oldest = this.skidMarks.shift();
+      oldest.mesh.position.set(x, 0.02, z);
+      oldest.mesh.material.opacity = 0.6;
+      oldest.life = 3.0;
+      this.skidMarks.push(oldest);
+      return;
     }
     const markMat = SHARED_SKID_MAT.clone();
     const mark = new THREE.Mesh(SHARED_SKID_GEO, markMat);
@@ -2399,10 +2461,18 @@ export class PlayerCar {
   }
 
   spawnSmokeParticle(pos) {
-    if (this.smokeParticles.length >= 22) {
-      const old = this.smokeParticles.shift();
-      this.scene.remove(old.mesh);
-      if (old.mesh.material) old.mesh.material.dispose();
+    const cap = this.tierConfig.smokeMax ?? 22;
+    if (cap <= 0) return;
+    if (this.smokeParticles.length >= cap) {
+      const oldest = this.smokeParticles.shift();
+      oldest.mesh.position.copy(pos);
+      oldest.mesh.position.y += 0.25;
+      oldest.mesh.scale.set(1, 1, 1);
+      oldest.mesh.material.opacity = 0.4;
+      oldest.vel.set((Math.random() - 0.5) * 1.5, 0.8 + Math.random() * 1.2, 2.5);
+      oldest.life = 0.6;
+      this.smokeParticles.push(oldest);
+      return;
     }
     const mat = SHARED_SMOKE_MAT.clone();
     const mesh = new THREE.Mesh(SHARED_SMOKE_GEO, mat);
@@ -2445,8 +2515,6 @@ export class PlayerCar {
       this.brakeFadeFactor = Math.max(0.80, 1.0 - fadeProgress * 0.20 * (this.brakeFadeResistance || 1.0));
     } else {
       this.brakeFadeFactor = 1.0;
-    this.brakingMultiplier = 1.0;
-    this.brakeFadeResistance = 1.0;
     }
     this.brakeGlow = Math.max(0, (this.brakeRotorTemp - 550) / 400);
 
@@ -2685,24 +2753,28 @@ export class PlayerCar {
 
     // 5. Exhaust Nitro Flames FX, Backfire Flare & Animated RGB Underglow (Day 23)
     this.underglowAnimTime += dt;
+    let glowIntensity = this.isBoosting ? 5.5 : (this.backfireTimer > 0 ? 4.2 : 3.0);
+    let glowColorHex = this.underglowColor;
+    let glowHsl = null;
+    if (this.underglowMode === 'pulse') {
+      const pulse = 0.55 + 0.45 * Math.sin(this.underglowAnimTime * 4.5);
+      glowIntensity *= (0.55 + pulse * 0.75);
+    } else if (this.underglowMode === 'rainbow') {
+      glowHsl = (this.underglowAnimTime * 0.35) % 1.0;
+      glowIntensity *= 1.15;
+    } else if (this.underglowMode === 'strobe') {
+      const on = Math.floor(this.underglowAnimTime * 12) % 2 === 0;
+      glowIntensity = on ? glowIntensity * 1.35 : 0.25;
+    }
     if (this.underglowLight) {
-      let baseIntensity = this.isBoosting ? 5.5 : (this.backfireTimer > 0 ? 4.2 : 3.0);
-      if (this.underglowMode === 'pulse') {
-        const pulse = 0.55 + 0.45 * Math.sin(this.underglowAnimTime * 4.5);
-        this.underglowLight.color.setHex(this.underglowColor);
-        this.underglowLight.intensity = baseIntensity * (0.55 + pulse * 0.75);
-      } else if (this.underglowMode === 'rainbow') {
-        const hue = (this.underglowAnimTime * 0.35) % 1.0;
-        this.underglowLight.color.setHSL(hue, 1.0, 0.55);
-        this.underglowLight.intensity = baseIntensity * 1.15;
-      } else if (this.underglowMode === 'strobe') {
-        const on = Math.floor(this.underglowAnimTime * 12) % 2 === 0;
-        this.underglowLight.color.setHex(this.underglowColor);
-        this.underglowLight.intensity = on ? baseIntensity * 1.35 : 0.25;
-      } else {
-        this.underglowLight.color.setHex(this.underglowColor);
-        this.underglowLight.intensity = baseIntensity;
-      }
+      if (glowHsl !== null) this.underglowLight.color.setHSL(glowHsl, 1.0, 0.55);
+      else this.underglowLight.color.setHex(glowColorHex);
+      this.underglowLight.intensity = glowIntensity;
+    }
+    if (this.underglowQuad && this.underglowQuad.material) {
+      if (glowHsl !== null) this.underglowQuad.material.color.setHSL(glowHsl, 1.0, 0.55);
+      else this.underglowQuad.material.color.setHex(glowColorHex);
+      this.underglowQuad.material.opacity = Math.min(0.85, Math.max(0.08, glowIntensity * 0.11));
     }
     const isFlaring = this.isBoosting || this.backfireTimer > 0;
     const isBackfireOnly = !this.isBoosting && this.backfireTimer > 0;
@@ -2778,6 +2850,7 @@ export class PlayerCar {
         if (this.shieldTime <= 0) {
           this.shieldActive = false;
           this.shieldMesh.material.opacity = 0;
+          this.shieldMesh.visible = false;
         }
       }
     }

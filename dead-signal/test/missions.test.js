@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY_ACTS, storyBeatForWave, rollWaveMission, advanceMission } from '../js/missions.js';
+import {
+  STORY_ACTS,
+  storyBeatForWave,
+  rollWaveMission,
+  advanceMission,
+  chapterForWave,
+  chapterStarterLoadout,
+} from '../js/missions.js';
 
 test('Story acts cover Waves 1-12 and transition to Overtime for Wave 13+', () => {
   assert.equal(STORY_ACTS.length, 4);
@@ -69,4 +76,45 @@ test('Untouchable mission only completes on zero-damage wave clear', () => {
   const cleared = advanceMission(untouchable, { type: 'waveClear', tookDamage: false });
   assert.equal(cleared.justCompleted, true);
   assert.equal(cleared.reward.credits, 95);
+});
+
+test('Story chapters map waves 1-12 and scale starter loadouts for Chapters 2-4', () => {
+  assert.equal(chapterForWave(1).act, 1);
+  assert.equal(chapterForWave(4).act, 2);
+  assert.equal(chapterForWave(9).act, 3);
+  assert.equal(chapterForWave(12).act, 4);
+
+  const l1 = chapterStarterLoadout(1);
+  assert.equal(l1.startWave, 1);
+  assert.equal(l1.unlockedWeapons.length, 0);
+
+  const l2 = chapterStarterLoadout(2);
+  assert.equal(l2.startWave, 4);
+  assert.deepEqual(l2.unlockedWeapons, [0, 1]);
+  assert.ok(l2.bonusCredits >= 180 && l2.bonusArmor >= 50);
+
+  const l4 = chapterStarterLoadout(4);
+  assert.equal(l4.startWave, 10);
+  assert.equal(l4.unlockedWeapons.length, 4);
+});
+
+test('New tactical missions advance on melee hits, barricades, lurkers, depot, weakpoint, and iron guard', () => {
+  const blade = advanceMission({ id: 'blade_dancer', title: 'BLADE DANCER', desc: 'x', kind: 'melee_hit', progress: 0, target: 4, completed: false, reward: { credits: 75 } }, { type: 'meleeHit', count: 4 });
+  assert.equal(blade.justCompleted, true);
+
+  const bar = advanceMission({ id: 'fortify_line', title: 'FORTIFY', desc: 'x', kind: 'barricade', progress: 1, target: 2, completed: false, reward: { credits: 80, salvage: 2 } }, { type: 'barricade' });
+  assert.equal(bar.justCompleted, true);
+
+  const lurk = advanceMission({ id: 'lights_out', title: 'LIGHTS OUT', desc: 'x', kind: 'lurker', progress: 1, target: 2, completed: false, reward: { credits: 95 } }, { type: 'kill', lurker: true });
+  assert.equal(lurk.justCompleted, true);
+
+  const depot = advanceMission({ id: 'depot_prep', title: 'ARMED', desc: 'x', kind: 'depot', progress: 0, target: 1, completed: false, reward: { credits: 60 } }, { type: 'depot' });
+  assert.equal(depot.justCompleted, true);
+
+  const ironFail = advanceMission({ id: 'iron_guard', title: 'IRON', desc: 'x', kind: 'hp_above_half_clear', progress: 0, target: 1, completed: false, reward: { credits: 85, armor: 15 } }, { type: 'waveClear', hpRatio: 0.4 });
+  assert.equal(ironFail.justCompleted, false);
+
+  const ironOk = advanceMission({ id: 'iron_guard', title: 'IRON', desc: 'x', kind: 'hp_above_half_clear', progress: 0, target: 1, completed: false, reward: { credits: 85, armor: 15 } }, { type: 'waveClear', hpRatio: 0.75 });
+  assert.equal(ironOk.justCompleted, true);
+  assert.equal(ironOk.reward.armor, 15);
 });

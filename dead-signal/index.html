@@ -347,6 +347,7 @@
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .over-title { margin: 0 0 8px; font: 400 clamp(34px, 6.4vw, 60px)/1 var(--display); letter-spacing: 4px; }
   .over-title.lose { color: #ff5570; text-shadow: 0 0 34px rgba(255, 60, 90, 0.5); }
+  .over-title.win { color: #9dff4d; text-shadow: 0 0 34px rgba(157, 255, 77, 0.55); }
   .over-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 20px; }
   .over-stats .stat { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 10px 8px; }
   .over-stats .stat span { display: block; font: 700 9px/1 var(--mono); letter-spacing: 1.3px; color: #7f8c80; margin-bottom: 6px; }
@@ -487,6 +488,17 @@
   .class-btn.active { border-color: var(--toxic); background: rgba(61, 255, 154, 0.08); }
   .class-btn b { display: block; font: 800 11px/1.2 var(--mono); letter-spacing: 1px; color: #fff; margin-bottom: 4px; }
   .class-btn span { display: block; font: 500 10px/1.35 var(--sans); color: #95a396; }
+  .story-chapters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; width: min(860px, 100%); margin: 2px 0 4px; }
+  .chapter-pill { text-align: left; background: rgba(12, 18, 15, 0.88); border: 1px solid rgba(255,255,255,0.12); border-radius: 9px; padding: 7px 9px; color: #cfe0d0; cursor: pointer; transition: border-color .15s, background .15s; }
+  .chapter-pill:hover:not(:disabled) { border-color: rgba(157, 255, 77, 0.5); }
+  .chapter-pill.active { border-color: var(--toxic); background: rgba(157, 255, 77, 0.12); }
+  .chapter-pill.cleared { border-color: rgba(61, 255, 154, 0.5); }
+  .chapter-pill:disabled { opacity: 0.42; cursor: not-allowed; }
+  .chapter-pill em { display: flex; justify-content: space-between; font: 800 8px/1 var(--mono); font-style: normal; letter-spacing: 1px; color: var(--toxic); margin-bottom: 3px; }
+  .chapter-pill.cleared em span { color: var(--amber); }
+  .chapter-pill b { display: block; font: 800 10px/1.2 var(--mono); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chapter-pill small { display: block; font: 500 9px/1.25 var(--mono); color: #8c9e91; margin-top: 2px; }
+  @media (max-width: 720px) { .story-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   #cross[data-reticle="night"] i { background: #3dff9a; box-shadow: 0 0 6px rgba(61,255,154,0.8); }
   #cross[data-reticle="green"] i { background: #00ff66; }
   #cross[data-reticle="reddot"] i.dot { background: #ff3b4d; width: 4px; height: 4px; box-shadow: 0 0 6px rgba(255,59,77,0.9); }
@@ -902,6 +914,8 @@
       <button type="button" class="class-btn" data-class="medic"><b>THE COMBAT MEDIC</b><span>+50% Stim Heal · Regen &lt;25% HP · 2x Throwables</span></button>
     </div>
 
+    <div class="story-chapters" id="storyChapters" aria-label="Story Chapters"></div>
+
     <div class="row" style="margin: 6px 0 8px;">
       <button class="btn hidden" id="continueBtn">CONTINUE WAVE 1</button>
       <button class="btn" id="startBtn">DEPLOY (12 WAVES)</button>
@@ -1196,6 +1210,21 @@ window.addEventListener('unhandledrejection', (e) => window.__errors.push(e.reas
   }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
+      if (window.caches && typeof window.caches.keys === 'function') {
+        caches.keys().then((keys) => Promise.all(
+          keys.filter((k) => k.startsWith('dead-signal-') && !k.startsWith('dead-signal-v2-')).map((k) => caches.delete(k))
+        )).catch(() => {});
+      }
+      let reloadingForSw = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloadingForSw) return;
+        try {
+          if (sessionStorage.getItem('ds_sw_reloaded') === '1') return;
+          sessionStorage.setItem('ds_sw_reloaded', '1');
+        } catch (e) {}
+        reloadingForSw = true;
+        location.reload();
+      });
       navigator.serviceWorker.register('./sw.js').then((reg) => {
         if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
       }).catch(() => {});

@@ -19,6 +19,9 @@ import {
   RUN_CHECKPOINT_KEY,
   serializeRunCheckpoint,
   parseRunCheckpoint,
+  loadStoryProgress,
+  unlockStoryChapter,
+  STORY_STORAGE_KEY,
 } from './storage.js';
 import { Zombie } from './zombie.js';
 import { WEAPONS, ViewModel } from './weapons.js';
@@ -30,7 +33,7 @@ import { challengeFor, markChallengeDone, clearedCount, utcDayKey, EXTREME_MUTAT
 import { recordRun, noteContractClear, loadCareer, activeStreak, techLevels, awardCores, buyTech, coreBalance, recordWeaponKill, weaponKillsFor, normaliseBest, careerStorageBlocked } from './career.js';
 import { ladderFor, recordLadder, seedForKey, rankBadgeFor } from './ladder.js';
 import { endlessEffects, quarantineEscalation, clampZombieHp, extractionRewards } from './endless.js';
-import { storyBeatForWave, rollWaveMission, advanceMission, bossKillRadio, RADIO_CAST } from './missions.js';
+import { storyBeatForWave, rollWaveMission, advanceMission, bossKillRadio, RADIO_CAST, STORY_ACTS, chapterForWave, chapterStarterLoadout } from './missions.js';
 import { AudioEngine } from './audio.js';
 import { computeSpatialAudio } from './audio-dsp.js';
 import {
@@ -1221,6 +1224,10 @@ function recordMissionEvent(event) {
       awardCores(r.cores);
       game.coresEarned = (game.coresEarned || 0) + r.cores;
     }
+    if (r.armor) {
+      player.armor = Math.min(player.maxArmor || ARMOR_MAX, (player.armor || 0) + r.armor);
+      updateVitalsHud();
+    }
     if (r.xp) grantOperatorXp(r.xp);
     audio.pickup();
     showHint(`MISSION COMPLETE: ${game.mission.title} (+${r.credits || 0} CR)`, 2200);
@@ -2221,6 +2228,8 @@ function swingMelee() {
     spawnDamageNumber(at, dmg, combo.step === 2);
     hits++;
   }
+
+  if (hits > 0) recordMissionEvent({ type: 'meleeHit', count: hits });
 
   // Consume durability ONLY when a swing actually connects (no drain on missed swings).
   const wear = applyMeleeWear(ammo.meleeUses, melee.maxUses, hits);
@@ -3751,6 +3760,7 @@ function onZombieKilled(zombie, head) {
     head: !!head,
     explosive: game._killSource === 'explosive',
     boss: !!(zombie.isBoss || zombie === game.boss),
+    lurker: zombie.type === 'lurker',
   });
   // Crisp killstreak momentum & subtle micro-hitstop on headshot kills
   streakCount = streakTimer > 0 ? streakCount + 1 : 1;
@@ -3769,6 +3779,11 @@ function onZombieKilled(zombie, head) {
     game.bossesKilled = (game.bossesKilled || 0) + 1;
     awardCores(2);
     game.coresEarned = (game.coresEarned || 0) + 2;
+    if (!game.challenge && !game.endlessMode) {
+      const ch = chapterForWave(game.wave);
+      unlockStoryChapter(ch.act);
+      if (typeof renderStoryChapters === 'function') renderStoryChapters();
+    }
     showRadio(bossKillRadio(game.wave), '', 7500);
     game.boss = null;
     if (hud.boss) {
@@ -4537,11 +4552,24 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   const reserveMul = game.tech ? game.tech.reserveAmmoMul : 1;
   ammo.reserve = WEAPONS.map((w) => (w.reserveMax === Infinity ? Infinity : Math.round(w.reserveMax * 0.7 * reserveMul)));
   const pinnedGun = !!(mods && (mods.weaponLock !== undefined || mods.startWeapon !== undefined));
+  const chapterLoadout = (!pinnedGun && !challenge && !endlessMode && jumpTo > 1)
+    ? chapterStarterLoadout(chapterForWave(jumpTo).act)
+    : null;
   if (pinnedGun) {
     ammo.unlocked = WEAPONS.map((w) => !w.locked);
     ammo.unlocked[mods.weaponLock !== undefined ? mods.weaponLock : mods.startWeapon] = true;
     game.meleeOnly = false;
     game.meleeTier = 0;
+  } else if (chapterLoadout && chapterLoadout.unlockedWeapons.length > 0) {
+    ammo.unlocked = WEAPONS.map((_, idx) => chapterLoadout.unlockedWeapons.includes(idx));
+    game.meleeOnly = false;
+    game.meleeTier = 0;
+    for (const idx of chapterLoadout.unlockedWeapons) {
+      if (viewModel.models[idx]) viewModel.models[idx].visible = true;
+    }
+    player.armor = Math.min(player.maxArmor, Math.max(player.armor, chapterLoadout.bonusArmor || 0));
+    player.grenades = Math.min(GRENADE.maxCount * tCap, player.grenades + (chapterLoadout.bonusFrags || 0));
+    if (player.throwables) player.throwables.frag = Math.min(GRENADE.maxCount * tCap, (player.throwables.frag || 0) + (chapterLoadout.bonusFrags || 0));
   } else {
     // Scavenger progression: start with Combat Knife only; earn upgraded blades via zombie drops and guns via kills/Depot.
     ammo.unlocked = WEAPONS.map(() => false);
@@ -4552,7 +4580,8 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   touchUseHeld = false;
   ammo.weapon = mods && mods.startWeapon !== undefined
     ? mods.startWeapon
-    : mods && mods.weaponLock !== undefined ? mods.weaponLock : 0;
+    : mods && mods.weaponLock !== undefined ? mods.weaponLock
+    : chapterLoadout ? chapterLoadout.activeWeapon : 0;
   ammo.meleeCooldown = 0;
   ammo.meleeUses = 0;
   ammo.comboStep = 0;
@@ -4596,7 +4625,7 @@ function startRun(atWave = 0, mods = null, challenge = null, endlessMode = false
   game.kills = 0;
   game.headshots = 0;
   game.score = 0;
-  game.credits = launchCredits;
+  game.credits = launchCredits + (chapterLoadout ? (chapterLoadout.bonusCredits || 0) : 0);
   game.shopOpen = false;
   shopFromPause = false;
   document.body.classList.remove('shopping', 'paused');
@@ -5491,6 +5520,7 @@ function buyItem(item, overrideCost = null) {
   // while the shop owns the screen, so using it here said nothing.
   const msg = el('shopMsg');
   if (msg) msg.textContent = `${item.name} ACQUIRED`;
+  recordMissionEvent({ type: 'depot' });
   updateVitalsHud();
   updateAmmoHud();
   updateWaveHud();
@@ -5842,7 +5872,11 @@ function stepSimulation(dt) {
       awardCores(1);
       game.coresEarned = (game.coresEarned || 0) + 1;
       grantOperatorXp(150);
-      recordMissionEvent({ type: 'waveClear', tookDamage: !!game.waveTookDamage });
+      recordMissionEvent({
+        type: 'waveClear',
+        tookDamage: !!game.waveTookDamage,
+        hpRatio: player.maxHealth > 0 ? player.health / player.maxHealth : 1,
+      });
       saveRunCheckpoint();
       if (game.perks && game.perks.has('demolitionist')) {
         player.grenades = Math.min(GRENADE.maxCount * ((game.survivorClass && game.survivorClass.throwableCapMul) || 1), player.grenades + 1);
@@ -5852,9 +5886,11 @@ function stepSimulation(dt) {
       }
       const escClear = quarantineEscalation(game.wave);
       if (!game.challenge && !game.endlessMode && game.wave >= SURVIVAL_TARGET_WAVE) {
+        unlockStoryChapter(4);
+        if (typeof renderStoryChapters === 'function') renderStoryChapters();
         awardCores(VICTORY_CORE_BONUS);
         game.coresEarned = (game.coresEarned || 0) + VICTORY_CORE_BONUS;
-        showBanner('SIGNAL RESTORED', 'EXTRACTION COMPLETE', `+${VICTORY_CORE_BONUS} BONUS CORES! Upgrade in Bunker Tech Tree.`, 3200);
+        showBanner('SIGNAL RESTORED', 'STORY CAMPAIGN COMPLETE', `+${VICTORY_CORE_BONUS} BONUS CORES! Relay uplink leaked worldwide.`, 3200);
         endRun(true);
       } else if (escClear.extractionReady) {
         game.extractionAvailable = true;
@@ -5901,10 +5937,12 @@ function stepSimulation(dt) {
     if (res.type === 'repair') {
       game.score = (game.score || 0) + res.score;
       game.creditsEarned = (game.creditsEarned || 0) + res.salvage;
+      recordMissionEvent({ type: 'barricade' });
       showHint(`BARRICADE FORTIFIED (${res.remainingBoards}/${res.maxBoards}) +${res.score} PTS`, 1200);
       hitMeshesDirty = true;
     } else if (res.type === 'upgrade') {
       game.creditsEarned = Math.max(0, (game.creditsEarned || 0) - res.cost);
+      recordMissionEvent({ type: 'barricade' });
       showHint(`REINFORCED STEEL PLATES INSTALLED (-${res.cost} CR)`, 1800);
       hitMeshesDirty = true;
     }
@@ -6263,8 +6301,51 @@ function menuCamera(dt) {
   viewModel.root.visible = false;
 }
 
+let selectedStoryChapter = 1;
+function renderStoryChapters() {
+  const host = el('storyChapters');
+  if (!host) return;
+  const prog = loadStoryProgress();
+  if (selectedStoryChapter > prog.unlockedChapter) selectedStoryChapter = prog.unlockedChapter;
+  host.textContent = '';
+  for (const ch of STORY_ACTS) {
+    const unlocked = ch.act <= prog.unlockedChapter;
+    const cleared = prog.clearedChapters.includes(ch.act);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chapter-pill' + (selectedStoryChapter === ch.act ? ' active' : '') + (cleared ? ' cleared' : '');
+    btn.disabled = !unlocked;
+    btn.title = unlocked ? ch.briefing : `Clear Chapter ${ch.act - 1} (Wave ${(ch.act - 1) * 3}) to unlock`;
+    const head = document.createElement('em');
+    head.innerHTML = `CH ${ch.act} · W${ch.startWave}-${ch.endWave}<span>${cleared ? 'CLEARED' : unlocked ? 'READY' : 'LOCKED'}</span>`;
+    const title = document.createElement('b');
+    title.textContent = ch.shortName;
+    const sub = document.createElement('small');
+    sub.textContent = ch.bossName;
+    btn.append(head, title, sub);
+    if (unlocked) {
+      btn.addEventListener('click', () => {
+        selectedStoryChapter = ch.act;
+        renderStoryChapters();
+        const sBtn = el('startBtn');
+        if (sBtn) sBtn.textContent = ch.act === 1 ? 'DEPLOY (12 WAVES)' : `DEPLOY CH ${ch.act} (WAVE ${ch.startWave})`;
+      });
+    }
+    host.appendChild(btn);
+  }
+  const sBtn = el('startBtn');
+  if (sBtn) {
+    const cur = STORY_ACTS.find((c) => c.act === selectedStoryChapter) || STORY_ACTS[0];
+    sBtn.textContent = cur.act === 1 ? 'DEPLOY (12 WAVES)' : `DEPLOY CH ${cur.act} (WAVE ${cur.startWave})`;
+  }
+}
+renderStoryChapters();
+
 // ---------------------------------------------------------------- wiring
-el('startBtn').addEventListener('click', () => startRun(0, null, null, false));
+el('startBtn').addEventListener('click', () => {
+  const ch = STORY_ACTS.find((c) => c.act === selectedStoryChapter) || STORY_ACTS[0];
+  startRun(ch.startWave > 1 ? ch.startWave : 0, null, null, false);
+});
 const endlessBtn = el('endlessBtn');
 if (endlessBtn) endlessBtn.addEventListener('click', () => startRun(0, null, null, true));
 const replayTutBtn = el('replayTutBtn');
@@ -7080,7 +7161,11 @@ function trackAnalyticsEvent(name, paramsObj = {}) {
 const shareScoreBtn = el('shareScoreBtn');
 if (shareScoreBtn) {
   shareScoreBtn.addEventListener('click', async () => {
-    const text = `I reached Wave ${game.wave} with ${game.kills} kills (${game.score} pts) in Dead Signal: Night Siege! Think you can beat it? https://games.valixis.tech/dead-signal/`;
+    const won = !el('overTitle')?.classList.contains('lose');
+    const url = 'https://games.valixis.tech/dead-signal/?ref=story';
+    const text = won
+      ? `I beat all 4 Chapters of Dead Signal: Night Siege (${game.kills} kills, ${game.score} pts)! Can you survive Relay 09? ${url}`
+      : `I reached Wave ${game.wave} with ${game.kills} kills (${game.score} pts) in Dead Signal: Night Siege! Think you can beat it? ${url}`;
     trackAnalyticsEvent('share_score', { wave: game.wave, kills: game.kills, score: game.score });
     try {
       if (navigator.share) {
@@ -7137,10 +7222,12 @@ hydrateFromIndexedDB([
   'deadSignalTutorialDone',
   TOUCH_LAYOUT_KEY,
   RUN_CHECKPOINT_KEY,
+  STORY_STORAGE_KEY,
 ]).then((restored) => {
   if (!restored || restored.length === 0) return;
   refreshBestLine();
   refreshContinueButton();
+  renderStoryChapters();
   renderCareer();
   renderTechTree();
   renderChallenges();

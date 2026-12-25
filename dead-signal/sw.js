@@ -1,6 +1,6 @@
 // Dead Signal Service Worker: caches core game & Three.js vendor assets
 // locally so repeat visits and traffic spikes load instantly from browser cache.
-const CACHE_NAME = 'dead-signal-__BUILD_HASH__';
+const CACHE_NAME = 'dead-signal-v2-__BUILD_HASH__';
 const PRECACHE_ASSETS = __PRECACHE_ASSETS__;
 
 self.addEventListener('install', (event) => {
@@ -14,7 +14,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('dead-signal-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('dead-signal') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

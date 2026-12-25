@@ -119,6 +119,43 @@ export function writePersistent(key, value, { cookieMirror = true } = {}) {
   return wroteLocal;
 }
 
+export const STORY_STORAGE_KEY = 'deadSignalStory';
+
+export function loadStoryProgress() {
+  const fallback = { unlockedChapter: 1, clearedChapters: [] };
+  try {
+    const raw = readPersistent(STORY_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    const unlocked = Math.max(1, Math.min(4, Number(parsed?.unlockedChapter) || 1));
+    const cleared = Array.isArray(parsed?.clearedChapters)
+      ? Array.from(new Set(parsed.clearedChapters.map(Number).filter((n) => n >= 1 && n <= 4)))
+      : [];
+    return { unlockedChapter: unlocked, clearedChapters: cleared };
+  } catch (err) {
+    return fallback;
+  }
+}
+
+export function saveStoryProgress(progress) {
+  const clean = {
+    unlockedChapter: Math.max(1, Math.min(4, Number(progress?.unlockedChapter) || 1)),
+    clearedChapters: Array.isArray(progress?.clearedChapters)
+      ? Array.from(new Set(progress.clearedChapters.map(Number).filter((n) => n >= 1 && n <= 4)))
+      : [],
+  };
+  writePersistent(STORY_STORAGE_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+export function unlockStoryChapter(clearedChapter) {
+  const cur = loadStoryProgress();
+  const ch = Math.max(1, Math.min(4, Number(clearedChapter) || 1));
+  if (!cur.clearedChapters.includes(ch)) cur.clearedChapters.push(ch);
+  cur.unlockedChapter = Math.max(cur.unlockedChapter, Math.min(4, ch + 1));
+  return saveStoryProgress(cur);
+}
+
 export function removePersistent(key) {
   try {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(key);

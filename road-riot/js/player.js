@@ -1516,42 +1516,51 @@ export class PlayerCar {
       group.add(cockpitGroup);
     }
 
-    // 4. Side Skirts, Sculpted Aero Intakes & Rear Carbon Diffuser
-    [-1.15, 1.15].forEach(x => {
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 2.8), carbonMat);
-      skirt.position.set(x, 0.25, 0.1);
-      group.add(skirt);
+    // 4. Side Skirts, Sculpted Aero Intakes & Rear Carbon Diffuser (skipped on Potato for <60 draw calls)
+    if (tier.id !== 'potato') {
+      [-1.15, 1.15].forEach(x => {
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 2.8), carbonMat);
+        skirt.position.set(x, 0.25, 0.1);
+        group.add(skirt);
 
-      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.95), carbonMat);
-      intake.position.set(x * 1.02, 0.56, 0.65);
-      group.add(intake);
-    });
+        const intake = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.95), carbonMat);
+        intake.position.set(x * 1.02, 0.56, 0.65);
+        group.add(intake);
+      });
 
-    // Dual Chrome Exhaust Tips
-    [-0.45, 0.45].forEach(x => {
-      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10), chromeMat);
-      exhaust.rotation.x = Math.PI / 2;
-      exhaust.position.set(x, 0.28, 2.48);
-      group.add(exhaust);
-    });
+      // Dual Chrome Exhaust Tips
+      [-0.45, 0.45].forEach(x => {
+        const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.22, 10), chromeMat);
+        exhaust.rotation.x = Math.PI / 2;
+        exhaust.position.set(x, 0.28, 2.48);
+        group.add(exhaust);
+      });
 
-    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.6), carbonMat);
-    diffuser.position.set(0, 0.28, 2.3);
-    group.add(diffuser);
+      const diffuser = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 0.6), carbonMat);
+      diffuser.position.set(0, 0.28, 2.3);
+      group.add(diffuser);
+    }
 
     // 5. High-Downforce GT Carbon Wing
     const spoiler = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 0.45), carbonMat);
     spoiler.position.set(0, 1.28, 2.05);
     group.add(spoiler);
 
-    [-0.7, 0.7].forEach(x => {
-      const upright = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.22), carbonMat);
-      upright.position.set(x, 1.05, 1.95);
-      group.add(upright);
-    });
+    if (tier.id !== 'potato') {
+      [-0.7, 0.7].forEach(x => {
+        const upright = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.22), carbonMat);
+        upright.position.set(x, 1.05, 1.95);
+        group.add(upright);
+      });
 
-    // 6. Day 13: Articulated Scissor Doors, Engine Cover & Exposed Bay
-    this.setupDoorAndBonnetArticulation(group, bodyMat, carbonMat, glassMat);
+      // 6. Day 13: Articulated Scissor Doors, Engine Cover & Exposed Bay
+      this.setupDoorAndBonnetArticulation(group, bodyMat, carbonMat, glassMat);
+    } else {
+      this.leftDoorGroup = null;
+      this.rightDoorGroup = null;
+      this.engineCoverGroup = null;
+      this.engineBayGroup = null;
+    }
 
     // 7. Headlights & Taillights
     this.attachVehicleLamps(group);
@@ -1564,14 +1573,14 @@ export class PlayerCar {
     sharedTireGeo.rotateZ(Math.PI / 2);
     const sharedRimGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.35, rimSegs);
     sharedRimGeo.rotateZ(Math.PI / 2);
-    const sharedCapGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.36, 6);
-    sharedCapGeo.rotateZ(Math.PI / 2);
+    const sharedCapGeo = isPotato ? null : new THREE.CylinderGeometry(0.12, 0.12, 0.36, 6);
+    if (sharedCapGeo) sharedCapGeo.rotateZ(Math.PI / 2);
 
     const createWheel = () => {
       const wheelGroup = new THREE.Group();
       wheelGroup.add(new THREE.Mesh(sharedTireGeo, rubberMat));
       wheelGroup.add(new THREE.Mesh(sharedRimGeo, chromeMat));
-      wheelGroup.add(new THREE.Mesh(sharedCapGeo, bodyMat));
+      if (sharedCapGeo) wheelGroup.add(new THREE.Mesh(sharedCapGeo, bodyMat));
       this.attachWheelBlurDisc(wheelGroup, 0.44);
       return wheelGroup;
     };

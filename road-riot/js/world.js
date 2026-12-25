@@ -1279,7 +1279,7 @@ export class WorldManager {
     }
 
     const tunnelStart = Math.max(4, Math.floor(this.segmentCount * 0.6));
-    const tunnelSpan = this.tierConfig.id === 'potato' ? 2 : 4;
+    const tunnelSpan = this.tierConfig.id === 'potato' ? 1 : 4;
     const isTunnel = (index >= tunnelStart && index < tunnelStart + tunnelSpan);
     if (isTunnel) {
       this.createTunnelSegment(group, index, index === tunnelStart, index === tunnelStart + tunnelSpan - 1);
@@ -1521,7 +1521,8 @@ export class WorldManager {
     // Glowing Runway Chevrons on incline pointing forward up to takeoff (-Z)
     const inclineAngle = Math.atan2(h1 - h0, l); // ~15.3 degrees
     const chevMat = new THREE.MeshBasicMaterial({ color: 0xffea00 });
-    [-1.2, 0.0, 1.2].forEach(relZ => {
+    const chevZs = this.tierConfig.id === 'potato' ? [0.0] : [-1.2, 0.0, 1.2];
+    chevZs.forEach(relZ => {
       // Calculate height on incline for each chevron
       const t = (hl - relZ) / l;
       const yPos = h0 + t * (h1 - h0) + 0.025;
@@ -1537,20 +1538,22 @@ export class WorldManager {
     lipMesh.position.set(0, h1 + 0.04, -hl);
     rampGroup.add(lipMesh);
 
-    // Left and Right Caution Guardrails
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x1a202c, metalness: 0.8, roughness: 0.3 });
-    [-hw - 0.06, hw + 0.06].forEach(x => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, l), railMat);
-      rail.position.set(x, (h1 + h0) / 2 + 0.18, 0);
-      rail.rotation.x = -inclineAngle;
-      rampGroup.add(rail);
+    // Left and Right Caution Guardrails (skipped on Potato for ultra-low draw calls)
+    if (this.tierConfig.id !== 'potato') {
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x1a202c, metalness: 0.8, roughness: 0.3 });
+      [-hw - 0.06, hw + 0.06].forEach(x => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.35, l), railMat);
+        rail.position.set(x, (h1 + h0) / 2 + 0.18, 0);
+        rail.rotation.x = -inclineAngle;
+        rampGroup.add(rail);
 
-      // Warning hazard stripe on rail
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, l), chevMat);
-      stripe.position.set(x, (h1 + h0) / 2 + 0.25, 0);
-      stripe.rotation.x = -inclineAngle;
-      rampGroup.add(stripe);
-    });
+        // Warning hazard stripe on rail
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, l), chevMat);
+        stripe.position.set(x, (h1 + h0) / 2 + 0.25, 0);
+        stripe.rotation.x = -inclineAngle;
+        rampGroup.add(stripe);
+      });
+    }
 
     rampGroup.position.set(lane, 0, 0);
     parent.add(rampGroup);
@@ -1575,25 +1578,28 @@ export class WorldManager {
       panelGroup.add(rail);
     });
 
-    // 4 High-Speed Forward Chevrons pointing toward -Z
+    // 4 High-Speed Forward Chevrons pointing toward -Z (1 center chevron on Potato)
     const arrowMat = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
-    [-1.3, -0.4, 0.5, 1.4].forEach(z => {
+    const boostChevs = this.tierConfig.id === 'potato' ? [0] : [-1.3, -0.4, 0.5, 1.4];
+    boostChevs.forEach(z => {
       const chev = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.035, 0.4), arrowMat);
       chev.position.set(0, 0.03, z);
       panelGroup.add(chev);
     });
 
-    // Twin Energy Beacon Pylons with Pulsing Cyan Glow
-    [-1.4, 1.4].forEach(x => {
-      const pylonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 });
-      const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.7, 8), pylonMat);
-      pylon.position.set(x, 0.35, 0);
-      panelGroup.add(pylon);
+    // Twin Energy Beacon Pylons with Pulsing Cyan Glow (skipped on Potato)
+    if (this.tierConfig.id !== 'potato') {
+      [-1.4, 1.4].forEach(x => {
+        const pylonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.9, roughness: 0.2 });
+        const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.7, 8), pylonMat);
+        pylon.position.set(x, 0.35, 0);
+        panelGroup.add(pylon);
 
-      const beaconOrb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), borderMat);
-      beaconOrb.position.set(x, 0.72, 0);
-      panelGroup.add(beaconOrb);
-    });
+        const beaconOrb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), borderMat);
+        beaconOrb.position.set(x, 0.72, 0);
+        panelGroup.add(beaconOrb);
+      });
+    }
 
     panelGroup.position.set(lane, 0, 0);
     parent.add(panelGroup);
@@ -1649,22 +1655,24 @@ export class WorldManager {
     signMesh.position.set(0, 5.0, 0.14);
     gantry.add(signMesh);
 
-    // Electronic Toll Collection (ETC) Optical Sensor Arrays
-    [-4.5, 0, 4.5].forEach(sx => {
-      const sensor = new THREE.Mesh(
-        new THREE.BoxGeometry(0.5, 0.3, 0.4),
-        frameMat
-      );
-      sensor.position.set(sx, 4.0, 0.2);
-      gantry.add(sensor);
+    // Electronic Toll Collection (ETC) Optical Sensor Arrays (skipped on Potato)
+    if (this.tierConfig.id !== 'potato') {
+      [-4.5, 0, 4.5].forEach(sx => {
+        const sensor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.5, 0.3, 0.4),
+          frameMat
+        );
+        sensor.position.set(sx, 4.0, 0.2);
+        gantry.add(sensor);
 
-      const beacon = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0x00ff88 })
-      );
-      beacon.position.set(sx, 3.9, 0.42);
-      gantry.add(beacon);
-    });
+        const beacon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.08, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0x00ff88 })
+        );
+        beacon.position.set(sx, 3.9, 0.42);
+        gantry.add(beacon);
+      });
+    }
 
     parent.add(gantry);
     this.gantries.push(gantry);

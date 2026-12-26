@@ -76,13 +76,18 @@
 
 <script>
 (() => {
-  let heaps, turn, mode = 'ai', over = false;
+  let heaps, turn, mode = 'ai', aiDiff = 'medium', over = false;
 
-  function init() {
+  function init(cfg) {
+    if (cfg) {
+      mode = cfg.aiCount === 0 ? 'pvp' : 'ai';
+      aiDiff = cfg.aiDiff || 'medium';
+    }
     heaps = [1, 3, 5, 7];
     turn = 1; over = false;
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'nim_start', { mode });
+    if (window.gtag) gtag('event', 'nim_start', { mode, aiDiff });
   }
 
   function take(hi, keep) {
@@ -91,9 +96,22 @@
     if (window.ValixisAudio) window.ValixisAudio.play('capture');
     if (heaps.every((h) => h === 0)) {
       over = true;
-      document.getElementById('status').textContent = (turn === 1 ? (mode === 'ai' ? 'YOU WIN! (TOOK LAST GEM)' : 'P1 WINS!') : (mode === 'ai' ? 'AI WINS!' : 'P2 WINS!'));
-      if (window.ValixisAudio) window.ValixisAudio.play(turn === 1 || mode === 'pvp' ? 'win' : 'lose');
-      render(); return;
+      const p1Won = turn === 1;
+      document.getElementById('status').textContent = (p1Won ? (mode === 'ai' ? 'YOU WIN!' : 'P1 WINS!') : (mode === 'ai' ? 'AI WINS!' : 'P2 WINS!'));
+      render();
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: p1Won || mode === 'pvp',
+          title: p1Won ? (mode === 'ai' ? 'YOU WIN!' : 'PLAYER 1 WINS!') : (mode === 'ai' ? 'AI WINS!' : 'PLAYER 2 WINS!'),
+          subtitle: 'Took the very last gem on the board!',
+          stats: [{ label: 'MODE', value: mode === 'ai' ? `AI (${aiDiff.toUpperCase()})` : '2P LOCAL' }],
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => init(),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
     turn = turn === 1 ? 2 : 1;
     render();
@@ -101,6 +119,13 @@
   }
 
   function aiMove() {
+    const nonEmpty = heaps.map((h, i) => h > 0 ? i : -1).filter((i) => i >= 0);
+    if (!nonEmpty.length) return;
+    if (aiDiff === 'basic' || (aiDiff === 'medium' && Math.random() < 0.45)) {
+      const i = nonEmpty[Math.floor(Math.random() * nonEmpty.length)];
+      take(i, Math.floor(Math.random() * heaps[i]));
+      return;
+    }
     const xor = heaps.reduce((a, b) => a ^ b, 0);
     if (xor !== 0) {
       for (let i = 0; i < heaps.length; i++) {
@@ -108,8 +133,7 @@
         if (target < heaps[i]) { take(i, target); return; }
       }
     }
-    const idx = heaps.findIndex((h) => h > 0);
-    if (idx >= 0) take(idx, heaps[idx] - 1);
+    take(nonEmpty[0], heaps[nonEmpty[0]] - 1);
   }
 
   function render() {
@@ -130,15 +154,16 @@
     }
   }
 
-  document.getElementById('newBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init();
   document.querySelectorAll('[data-mode]').forEach((b) => {
     b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
   });
+  window.NIM_START = init;
   init();
 })();
 </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'nim-arena',title:'Nim Arena',about:'Mathematical strategy game of Nim against optimal XOR AI or 2P local.',rules:['On your turn, tap any gem in a row to remove it and all gems to its right.','The player who takes the very last gem on the board wins!'],controls:'Tap any gem in any row.',tips:'Leave your opponent with balanced pairs (Nim-sum = 0) to guarantee a win!'});</script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'nim-arena',title:'Nim Arena',about:'Mathematical strategy game of Nim against AI or 2P local.',rules:['On your turn, tap any gem in a row to remove it and all gems to its right.','The player who takes the very last gem on the board wins!'],controls:'Tap any gem in any row.',tips:'Leave your opponent with balanced pairs (Nim-sum = 0) to guarantee a win!',setup:{minPlayers:2,maxPlayers:2,allowAI:true,defaultPlayers:2,defaultAI:1,aiDiff:'medium',onStart:function(c){if(window.NIM_START)window.NIM_START(c);}}});</script>
 
   <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
   <section id="valixis-game-guide" aria-label="Nim Arena Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">

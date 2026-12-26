@@ -109,15 +109,20 @@
 <script>
 (() => {
   const ROWS = 6, COLS = 7;
-  let grid, turn, over, mode = 'ai', history = [], s1 = 0, s2 = 0, sd = 0, lastDrop = null;
+  let grid, turn, over, mode = 'ai', aiDiff = 'medium', history = [], s1 = 0, s2 = 0, sd = 0, lastDrop = null;
   const boardEl = document.getElementById('board'), statusEl = document.getElementById('status');
 
-  function reset() {
+  function reset(cfg) {
+    if (cfg) {
+      mode = cfg.aiCount === 0 ? 'pvp' : 'ai';
+      aiDiff = cfg.aiDiff || 'medium';
+    }
     grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
     turn = 1; over = false; history = []; lastDrop = null;
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
     statusEl.textContent = "YELLOW'S TURN";
-    if (window.gtag) gtag('event', 'quad_start', { mode });
+    if (window.gtag) gtag('event', 'quad_start', { mode, aiDiff });
   }
 
   function getRow(col) {
@@ -174,12 +179,37 @@
       over = true;
       if (turn === 1) s1++; else s2++;
       statusEl.textContent = (turn === 1 ? 'YELLOW' : 'RED') + ' WINS!';
-      if (window.ValixisAudio) window.ValixisAudio.play(turn === 1 || mode === 'pvp' ? 'win' : 'lose');
       render(w);
+      if (window.ValixisShell) {
+        const won = turn === 1 || mode === 'pvp';
+        ValixisShell.showResult({
+          won,
+          title: turn === 1 ? (mode === 'pvp' ? 'YELLOW WINS!' : 'YOU WIN!') : (mode === 'pvp' ? 'RED WINS!' : 'AI WINS!'),
+          subtitle: 'Connected 4 discs in a row!',
+          stats: [{ label: 'YELLOW', value: s1 }, { label: 'RED', value: s2 }, { label: 'DRAW', value: sd }],
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => reset(),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
       return;
     }
     if (history.length === ROWS * COLS) {
-      over = true; sd++; statusEl.textContent = 'DRAW!'; render(); return;
+      over = true; sd++; statusEl.textContent = 'DRAW!'; render();
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: true,
+          title: 'MATCH DRAW!',
+          subtitle: 'The board is completely full.',
+          stats: [{ label: 'YELLOW', value: s1 }, { label: 'RED', value: s2 }, { label: 'DRAW', value: sd }],
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => reset(),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
     turn = turn === 1 ? 2 : 1;
     statusEl.textContent = turn === 1 ? "YELLOW'S TURN" : (mode === 'ai' ? 'AI THINKING...' : "RED'S TURN");
@@ -188,18 +218,28 @@
   }
 
   function aiMove() {
+    const order = [3, 2, 4, 1, 5, 0, 6].filter((c) => getRow(c) >= 0);
+    if (!order.length) return;
+    if (aiDiff === 'basic' && Math.random() < 0.6) {
+      drop(order[Math.floor(Math.random() * order.length)]); return;
+    }
     for (let c = 0; c < COLS; c++) {
       const r = getRow(c); if (r < 0) continue;
       grid[r][c] = 2; const w = checkWin(2); grid[r][c] = 0;
       if (w) return drop(c);
     }
-    for (let c = 0; c < COLS; c++) {
-      const r = getRow(c); if (r < 0) continue;
-      grid[r][c] = 1; const w = checkWin(1); grid[r][c] = 0;
-      if (w) return drop(c);
+    if (aiDiff !== 'basic') {
+      for (let c = 0; c < COLS; c++) {
+        const r = getRow(c); if (r < 0) continue;
+        grid[r][c] = 1; const w = checkWin(1); grid[r][c] = 0;
+        if (w) return drop(c);
+      }
     }
-    const order = [3, 2, 4, 1, 5, 0, 6].filter((c) => getRow(c) >= 0);
-    if (order.length) drop(order[Math.floor(Math.random() * Math.min(3, order.length))]);
+    if (aiDiff === 'hard') {
+      drop(order[0]);
+    } else {
+      drop(order[Math.floor(Math.random() * Math.min(3, order.length))]);
+    }
   }
 
   document.getElementById('undoBtn').onclick = () => {
@@ -210,7 +250,7 @@
     }
     lastDrop = null; turn = 1; statusEl.textContent = "YELLOW'S TURN"; render();
   };
-  document.getElementById('resetBtn').onclick = reset;
+  document.getElementById('resetBtn').onclick = () => reset();
   document.querySelectorAll('.mode[data-mode]').forEach((b) => {
     b.onclick = () => {
       mode = b.dataset.mode;
@@ -235,7 +275,8 @@
         'Connect 4 discs horizontally, vertically, or diagonally to win!'
       ],
       controls: 'Tap any column on mobile or desktop.',
-      tips: 'Control the center column early — it unlocks the most diagonal and horizontal 4-in-a-row threats!'
+      tips: 'Control the center column early — it unlocks the most diagonal and horizontal 4-in-a-row threats!',
+      setup: { minPlayers: 2, maxPlayers: 2, allowAI: true, defaultPlayers: 2, defaultAI: 1, aiDiff: 'medium', onStart: (c) => reset(c) }
     });
   }
   reset();

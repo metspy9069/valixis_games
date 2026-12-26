@@ -88,8 +88,18 @@
     .center-hub h1 { font-size: clamp(22px, 3.6vw, 36px); letter-spacing: 2px; background: linear-gradient(90deg, #fbbf24, #38bdf8); -webkit-background-clip: text; color: transparent; }
     .turn-banner { font: 800 12px/1.2 ui-monospace, monospace; letter-spacing: 1px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); }
     .dice-row { display: flex; gap: 12px; align-items: center; }
-    .die { width: 46px; height: 46px; border-radius: 10px; background: #f8fafc; color: #09111d; display: grid; place-items: center; font: 900 24px/1 ui-monospace, monospace; box-shadow: 0 6px 16px rgba(0,0,0,0.45); transition: transform .2s; }
-    .die.roll { transform: rotate(25deg) scale(1.08); }
+    .die { width: 52px; height: 52px; border-radius: 12px; background: linear-gradient(145deg, #ffffff, #e2e8f0); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(15,23,42,0.18); border: 2px solid rgba(255,255,255,0.9); transition: transform .18s; }
+    .die.roll { animation: vxDieRoll .35s ease-in-out infinite; }
+    .dice-pad { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 2px solid rgba(251,191,36,0.35); cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; }
+    .dice-pad:hover:not(.disabled) { transform: translateY(-2px); border-color: #fbbf24; box-shadow: 0 0 22px rgba(251,191,36,0.22); }
+    .dice-pad.disabled { opacity: 0.5; cursor: not-allowed; }
+    .dice-hint { font: 800 10px/1 ui-monospace, monospace; letter-spacing: 1.4px; color: #fbbf24; }
+    .place-card { width: min(420px, 94vw); background: #0d1728; border: 2px solid rgba(56,189,248,0.45); border-radius: 18px; overflow: hidden; text-align: left; box-shadow: 0 24px 64px rgba(0,0,0,0.85); }
+    .place-band { padding: 14px 18px; font: 900 18px/1.2 system-ui, sans-serif; color: #060b14; display: flex; justify-content: space-between; align-items: center; }
+    .place-body { padding: 16px 18px 18px; display: grid; gap: 10px; font-size: 13px; color: #cbd5e1; }
+    .place-row { display: flex; justify-content: space-between; padding: 7px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
+    .place-row b { color: #f8fafc; font-family: ui-monospace, monospace; }
+    .place-rule { font-size: 12.5px; line-height: 1.5; color: #94a3b8; background: rgba(0,0,0,0.25); padding: 10px 12px; border-radius: 10px; border-left: 3px solid #38bdf8; }
     .action-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
     .btn { cursor: pointer; border: none; border-radius: 10px; padding: 11px 18px; font: 800 12px/1 ui-monospace, Consolas, monospace; letter-spacing: 1.2px; background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #09111d; transition: transform .12s, opacity .15s; }
     .btn:hover:not(:disabled) { transform: translateY(-1px); }
@@ -136,11 +146,12 @@
     <div class="board-wrap" id="board">
       <div class="center-hub">
         <h1>CITY TYCOON</h1>
-        <div class="turn-banner" id="turnBanner">SELECT MODE TO PLAY</div>
-        <div class="dice-row"><div class="die" id="die1">1</div><div class="die" id="die2">1</div></div>
+        <div class="turn-banner" id="turnBanner">SELECT PLAYERS TO START</div>
+        <button type="button" class="dice-pad disabled" id="dicePad" aria-label="Tap dice to roll">
+          <div class="dice-row"><div class="die" id="die1"></div><div class="die" id="die2"></div></div>
+          <span class="dice-hint" id="diceHint">TAP DICE TO ROLL</span>
+        </button>
         <div class="action-row">
-          <button class="btn" id="rollBtn" disabled>ROLL DICE</button>
-          <button class="btn green hidden" id="buyBtn">BUY</button>
           <button class="btn blue hidden" id="endBtn">END TURN</button>
         </div>
         <div class="event-msg" id="eventMsg">Original property-trading strategy game. Buy districts, build sky towers, and outlast rival tycoons.</div>
@@ -163,28 +174,10 @@
     </div>
   </div>
 
-  <div class="overlay" id="setupModal">
-    <div class="modal">
-      <h2>CITY TYCOON</h2>
-      <p>100% original city-building business board game. Roll dice, acquire districts, build towers, survive Market News &amp; Audit Hold, and bankrupt your rivals!</p>
-      <div class="mode-grid">
-        <button class="mode-btn sel" data-mode="ai2">YOU vs 1 AI</button>
-        <button class="mode-btn" data-mode="ai4">YOU vs 3 AI</button>
-        <button class="mode-btn" data-mode="local2">2P LOCAL</button>
-        <button class="mode-btn" data-mode="local4">4P LOCAL</button>
-      </div>
-      <button class="btn" id="startBtn" style="width:100%;">START GAME</button>
-    </div>
-  </div>
-
-  <div class="overlay hidden" id="winModal">
-    <div class="modal">
-      <h2 id="winTitle">TYCOON VICTORY!</h2>
-      <p id="winDesc">You own the skyline.</p>
-      <div class="action-row">
-        <button class="btn" id="winAgainBtn">PLAY AGAIN</button>
-        <button class="btn ghost" id="shareWinBtn">SHARE RESULT</button>
-      </div>
+  <div class="overlay hidden" id="placeModal">
+    <div class="place-card" role="dialog" aria-modal="true" aria-labelledby="placeTitle">
+      <div class="place-band" id="placeBand"><span id="placeTitle">DISTRICT</span><span id="placeTag" style="font-size:11px;font-family:ui-monospace,monospace;"></span></div>
+      <div class="place-body" id="placeBody"></div>
     </div>
   </div>
 
@@ -276,12 +269,23 @@
     tileEls.push(el);
   });
 
-  let mode = 'ai2', players = [], cur = 0, rolled = false, state = [];
-  const rollBtn = document.getElementById('rollBtn');
-  const buyBtn = document.getElementById('buyBtn');
+  let matchCfg = { players: 2, aiCount: 1, aiDiff: 'medium' }, players = [], cur = 0, rolled = false, state = [];
+  const dicePad = document.getElementById('dicePad');
+  const diceHint = document.getElementById('diceHint');
   const endBtn = document.getElementById('endBtn');
   const eventMsg = document.getElementById('eventMsg');
   const logEl = document.getElementById('gameLog');
+  const placeModal = document.getElementById('placeModal');
+
+  function drawDice(d1, d2) {
+    if (window.ValixisShell && ValixisShell.dieSVG) {
+      document.getElementById('die1').innerHTML = ValixisShell.dieSVG(d1, 38);
+      document.getElementById('die2').innerHTML = ValixisShell.dieSVG(d2, 38);
+    } else {
+      document.getElementById('die1').textContent = d1;
+      document.getElementById('die2').textContent = d2;
+    }
+  }
 
   function log(msg) {
     const d = document.createElement('div');
@@ -291,17 +295,18 @@
     eventMsg.textContent = msg;
   }
 
-  function initGame(selectedMode) {
-    mode = selectedMode;
-    const is4 = mode.endsWith('4');
-    const ai = mode.startsWith('ai');
-    const count = is4 ? 4 : 2;
+  function initGame(cfg = matchCfg) {
+    matchCfg = { ...cfg };
+    const count = Math.max(2, Math.min(4, cfg.players || 2));
+    const aiCount = Math.min(count - 1, cfg.aiCount !== undefined ? cfg.aiCount : 1);
+    const humanCount = count - aiCount;
     players = [];
     for (let i = 0; i < count; i++) {
+      const isAI = i >= humanCount;
       players.push({
         id: i,
-        name: ai ? (i === 0 ? 'YOU' : `BOT ${i}`) : `PLAYER ${i + 1}`,
-        isAI: ai && i > 0,
+        name: isAI ? `AI ${i - humanCount + 1}` : (humanCount === 1 ? 'YOU' : `PLAYER ${i + 1}`),
+        isAI,
         color: P_COLORS[i],
         badge: P_BADGES[i],
         cash: 1500,
@@ -313,11 +318,12 @@
     state = TILES.map(() => ({ owner: null, level: 0 }));
     cur = 0; rolled = false;
     logEl.innerHTML = '';
-    document.getElementById('setupModal').classList.add('hidden');
-    document.getElementById('winModal').classList.add('hidden');
-    log(`New game started! ${players[0].name} goes first.`);
+    placeModal.classList.add('hidden');
+    if (window.ValixisShell) ValixisShell.hideResult();
+    drawDice(1, 1);
+    log(`New game (${count}P, ${aiCount} AI · ${(cfg.aiDiff || 'medium').toUpperCase()})! ${players[0].name} goes first.`);
     render();
-    if (window.gtag) gtag('event', 'skyline_start', { mode });
+    if (window.gtag) gtag('event', 'skyline_start', { count, aiCount, aiDiff: cfg.aiDiff });
   }
 
   function render() {
@@ -353,8 +359,10 @@
       </div>`).join('');
 
     const me = players[cur];
+    if (!me) return;
     document.getElementById('turnBanner').textContent = `${me.name}'S TURN · $${me.cash}`;
     document.getElementById('turnBanner').style.borderColor = me.color;
+    document.getElementById('turnBanner').style.color = me.color;
 
     const propsEl = document.getElementById('propList');
     const mine = TILES.map((t, i) => ({ t, i, s: state[i] })).filter((x) => x.s.owner === cur);
@@ -371,26 +379,63 @@
       });
     }
 
-    const onTile = TILES[me.pos];
-    const canBuy = rolled && !me.isAI && onTile.type === 'prop' && state[me.pos].owner === null && me.cash >= onTile.price;
-    rollBtn.disabled = rolled || me.isAI || me.bankrupt;
-    buyBtn.classList.toggle('hidden', !canBuy);
-    if (canBuy) buyBtn.textContent = `BUY $${onTile.price}`;
+    const canRoll = !rolled && !me.isAI && !me.bankrupt;
+    dicePad.classList.toggle('disabled', !canRoll);
+    diceHint.textContent = me.isAI ? `${me.name} ROLLING...` : (rolled ? 'TURN COMPLETE' : 'TAP DICE TO ROLL');
     endBtn.classList.toggle('hidden', !rolled || me.isAI);
   }
 
   function checkWinner() {
     const alive = players.filter((p) => !p.bankrupt);
-    if (alive.length <= 1) {
+    const humansAlive = alive.filter((p) => !p.isAI);
+    if (alive.length <= 1 || (players.some((p) => !p.isAI) && humansAlive.length === 0)) {
       const w = alive[0] || players[0];
-      document.getElementById('winTitle').textContent = `${w.name} WINS!`;
-      document.getElementById('winDesc').textContent = `Final net cash: $${w.cash}. Skyline conquered!`;
-      document.getElementById('winModal').classList.remove('hidden');
-      rollBtn.disabled = true; buyBtn.classList.add('hidden'); endBtn.classList.add('hidden');
-      beep(660, 0.25, 'triangle', 0.1);
+      const humanWon = !w.isAI;
+      dicePad.classList.add('disabled');
+      endBtn.classList.add('hidden');
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: humanWon,
+          title: humanWon ? `${w.name} WON THE CITY!` : `${w.name} WINS — YOU LOST!`,
+          subtitle: humanWon ? `You outlasted all rivals with $${w.cash} cash!` : `All human tycoons went bankrupt. ${w.name} conquered the skyline.`,
+          stats: players.map((p) => ({ label: p.name, value: p.bankrupt ? 'BANKRUPT' : `$${p.cash}` })),
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => initGame(matchCfg),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
       return true;
     }
     return false;
+  }
+
+  function showPlaceCard({ title, tag, color, rows, rule, buttons }) {
+    return new Promise((resolve) => {
+      const band = document.getElementById('placeBand');
+      band.style.background = color || '#38bdf8';
+      document.getElementById('placeTitle').textContent = title;
+      document.getElementById('placeTag').textContent = tag || '';
+      const body = document.getElementById('placeBody');
+      body.innerHTML = rows.map((r) => `<div class="place-row"><span>${r.label}</span><b>${r.value}</b></div>`).join('')
+        + `<div class="place-rule">${rule}</div>`
+        + `<div class="action-row" id="placeBtns" style="margin-top:4px;"></div>`;
+      const btnWrap = body.querySelector('#placeBtns');
+      buttons.forEach((b) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = b.cls || 'btn';
+        btn.textContent = b.label;
+        btn.disabled = !!b.disabled;
+        btn.onclick = () => {
+          placeModal.classList.add('hidden');
+          if (window.ValixisAudio) ValixisAudio.play('click');
+          resolve(b.value);
+        };
+        btnWrap.appendChild(btn);
+      });
+      placeModal.classList.remove('hidden');
+    });
   }
 
   function adjustCash(p, delta) {
@@ -414,12 +459,20 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function rollDice() {
     const p = players[cur];
-    if (rolled || p.bankrupt) return;
+    if (!p || rolled || p.bankrupt) return;
     rolled = true;
-    rollBtn.disabled = true;
+    dicePad.classList.add('disabled');
     if (p.skip > 0) {
       p.skip--;
       log(`${p.name} serves 1 turn in Audit Hold.`);
+      if (!p.isAI) {
+        await showPlaceCard({
+          title: 'AUDIT HOLD', tag: 'SKIPPED TURN', color: '#f59e0b',
+          rows: [{ label: 'Status', value: '1 Turn Served' }],
+          rule: 'You were held in Audit Hold for this turn and will roll again next round.',
+          buttons: [{ label: 'OK', value: 'ok', cls: 'btn' }]
+        });
+      }
       render();
       if (p.isAI) setTimeout(nextTurn, 700);
       return;
@@ -428,15 +481,14 @@
     const d2 = 1 + Math.floor(Math.random() * 6);
     const el1 = document.getElementById('die1'), el2 = document.getElementById('die2');
     for (let k = 0; k < 7; k++) {
-      el1.textContent = k < 6 ? (1 + Math.floor(Math.random() * 6)) : d1;
-      el2.textContent = k < 6 ? (1 + Math.floor(Math.random() * 6)) : d2;
+      drawDice(k < 6 ? (1 + Math.floor(Math.random() * 6)) : d1, k < 6 ? (1 + Math.floor(Math.random() * 6)) : d2);
       el1.classList.toggle('roll', k % 2 === 0);
       el2.classList.toggle('roll', k % 2 === 1);
       if (window.ValixisAudio) window.ValixisAudio.play('dice');
       await wait(85);
     }
     el1.classList.remove('roll'); el2.classList.remove('roll');
-    el1.textContent = d1; el2.textContent = d2;
+    drawDice(d1, d2);
 
     const steps = d1 + d2;
     log(`${p.name} rolled ${d1} + ${d2} = ${steps}! Driving...`);
@@ -454,36 +506,136 @@
       const box = document.getElementById(`tok-${p.pos}`);
       const lastTok = box && box.lastElementChild;
       if (lastTok) lastTok.classList.add('drive');
-      await wait(165);
+      await wait(155);
     }
 
     const tile = TILES[p.pos], st = state[p.pos];
     if (tile.type === 'prop') {
       if (st.owner === null) {
         log(`${p.name} landed on ${tile.name} ($${tile.price}).`);
-        if (p.isAI && p.cash >= tile.price + 120) {
-          p.cash -= tile.price; st.owner = p.id;
-          if (window.ValixisAudio) window.ValixisAudio.play('collect');
-          log(`${p.name} bought ${tile.name}!`);
+        if (!p.isAI) {
+          const maxRent = Math.round(tile.rent * (1 + 3 * 0.9));
+          const choice = await showPlaceCard({
+            title: tile.name,
+            tag: 'FIRST VISIT · UNOWNED',
+            color: tile.group,
+            rows: [
+              { label: 'Purchase Cost', value: `$${tile.price}` },
+              { label: 'Benefit (Base Rent)', value: `+$${tile.rent} / visit` },
+              { label: 'Max Tower Benefit', value: `+$${maxRent} (Lv.3)` },
+              { label: 'Tower Upgrade Cost', value: `-$${tile.upg} / level` }
+            ],
+            rule: 'Rule: Buy this place to own it. Any rival who lands here later must pay you rent!',
+            buttons: [
+              { label: `BUY ($${tile.price})`, value: 'buy', cls: 'btn green', disabled: p.cash < tile.price },
+              { label: 'PASS', value: 'pass', cls: 'btn ghost' }
+            ]
+          });
+          if (choice === 'buy' && p.cash >= tile.price) {
+            p.cash -= tile.price; st.owner = p.id;
+            if (window.ValixisAudio) window.ValixisAudio.play('collect');
+            log(`${p.name} bought ${tile.name} for $${tile.price}!`);
+          }
+        } else {
+          const buf = matchCfg.aiDiff === 'hard' ? 40 : (matchCfg.aiDiff === 'basic' ? 260 : 120);
+          const want = matchCfg.aiDiff === 'basic' ? Math.random() < 0.55 : true;
+          if (want && p.cash >= tile.price + buf) {
+            p.cash -= tile.price; st.owner = p.id;
+            if (window.ValixisAudio) window.ValixisAudio.play('collect');
+            log(`${p.name} bought ${tile.name}!`);
+          }
         }
       } else if (st.owner !== p.id) {
         const rent = Math.round(tile.rent * (1 + st.level * 0.9));
         const owner = players[st.owner];
+        if (!p.isAI) {
+          await showPlaceCard({
+            title: tile.name,
+            tag: `RENTED BY ${owner.name}`,
+            color: '#fb7185',
+            rows: [
+              { label: 'Owner', value: owner.name },
+              { label: 'Tower Level', value: st.level > 0 ? `Level ${st.level}` : 'Base' },
+              { label: 'Rent Loss', value: `-$${rent}` }
+            ],
+            rule: `Rule: This place is already owned by ${owner.name}. You must pay $${rent} rent!`,
+            buttons: [{ label: `PAY $${rent} RENT`, value: 'pay', cls: 'btn' }]
+          });
+        }
         adjustCash(p, -rent); owner.cash += rent;
         if (window.ValixisAudio) window.ValixisAudio.play('hit');
         log(`${p.name} paid $${rent} rent to ${owner.name} at ${tile.name}.`);
       } else {
+        const rent = Math.round(tile.rent * (1 + st.level * 0.9));
+        if (!p.isAI) {
+          const act = await showPlaceCard({
+            title: tile.name,
+            tag: 'YOUR DISTRICT',
+            color: '#4ade80',
+            rows: [
+              { label: 'Current Rent Income', value: `$${rent}` },
+              { label: 'Tower Level', value: `${st.level} / 3` },
+              { label: 'Upgrade Cost', value: st.level < 3 ? `$${tile.upg}` : 'MAXED' }
+            ],
+            rule: 'You already own this place! No rent due. Upgrade your tower to raise rent for rivals.',
+            buttons: [
+              ...(st.level < 3 ? [{ label: `UPGRADE ($${tile.upg})`, value: 'upg', cls: 'btn green', disabled: p.cash < tile.upg }] : []),
+              { label: 'CONTINUE', value: 'ok', cls: 'btn ghost' }
+            ]
+          });
+          if (act === 'upg') upgradeProp(p.pos);
+        }
         log(`${p.name} visited own district ${tile.name}.`);
       }
     } else if (tile.type === 'news') {
       const card = NEWS_CARDS[Math.floor(Math.random() * NEWS_CARDS.length)];
+      if (!p.isAI) {
+        await showPlaceCard({
+          title: 'MARKET NEWS',
+          tag: card.delta >= 0 ? 'BENEFIT' : 'LOSS',
+          color: card.delta >= 0 ? '#4ade80' : '#fb7185',
+          rows: [{ label: 'Cash Change', value: (card.delta >= 0 ? '+$' : '-$') + Math.abs(card.delta) }],
+          rule: card.text,
+          buttons: [{ label: 'CONTINUE', value: 'ok', cls: 'btn' }]
+        });
+      }
       adjustCash(p, card.delta); log(`MARKET NEWS (${p.name}): ${card.text}`);
     } else if (tile.type === 'grant') {
       const card = GRANT_CARDS[Math.floor(Math.random() * GRANT_CARDS.length)];
+      if (!p.isAI) {
+        await showPlaceCard({
+          title: 'CITY GRANT',
+          tag: card.delta >= 0 ? 'BENEFIT' : 'FEE',
+          color: card.delta >= 0 ? '#38bdf8' : '#fb7185',
+          rows: [{ label: 'Cash Change', value: (card.delta >= 0 ? '+$' : '-$') + Math.abs(card.delta) }],
+          rule: card.text,
+          buttons: [{ label: 'CONTINUE', value: 'ok', cls: 'btn' }]
+        });
+      }
       adjustCash(p, card.delta); log(`CITY GRANT (${p.name}): ${card.text}`);
     } else if (tile.type === 'tax') {
+      if (!p.isAI) {
+        await showPlaceCard({
+          title: tile.name,
+          tag: 'CITY LOSS',
+          color: '#fb7185',
+          rows: [{ label: 'Tax Amount', value: `-$${tile.amount}` }],
+          rule: `Rule: Landing on ${tile.name} requires paying $${tile.amount} to the city.`,
+          buttons: [{ label: `PAY $${tile.amount}`, value: 'ok', cls: 'btn' }]
+        });
+      }
       adjustCash(p, -tile.amount); log(`${p.name} paid $${tile.amount} ${tile.name}.`);
     } else if (tile.type === 'gotoaudit') {
+      if (!p.isAI) {
+        await showPlaceCard({
+          title: 'GO TO AUDIT HOLD',
+          tag: 'PENALTY',
+          color: '#f59e0b',
+          rows: [{ label: 'Penalty', value: 'Skip 1 Turn' }],
+          rule: 'Rule: Move directly to Audit Hold and miss your next turn.',
+          buttons: [{ label: 'OK', value: 'ok', cls: 'btn' }]
+        });
+      }
       p.pos = 8; p.skip = 1;
       if (window.ValixisAudio) window.ValixisAudio.play('capture');
       log(`${p.name} sent to AUDIT HOLD (1 turn)!`);
@@ -491,22 +643,14 @@
       log(`${p.name} landed on ${tile.name}.`);
     }
 
-    if (p.isAI) {
-      const own = TILES.map((t, i) => ({ t, i, s: state[i] })).filter((x) => x.s.owner === p.id && x.s.level < 3 && p.cash >= x.t.upg + 220);
+    if (p.isAI && matchCfg.aiDiff !== 'basic') {
+      const upgBuf = matchCfg.aiDiff === 'hard' ? 80 : 220;
+      const own = TILES.map((t, i) => ({ t, i, s: state[i] })).filter((x) => x.s.owner === p.id && x.s.level < 3 && p.cash >= x.t.upg + upgBuf);
       if (own.length) upgradeProp(own[0].i);
     }
 
     render();
-    if (!checkWinner() && p.isAI) setTimeout(nextTurn, 900);
-  }
-
-  function buyCurrent() {
-    const p = players[cur], t = TILES[p.pos], s = state[p.pos];
-    if (t.type !== 'prop' || s.owner !== null || p.cash < t.price) return;
-    p.cash -= t.price; s.owner = p.id;
-    beep(540, 0.1, 'triangle', 0.08);
-    log(`${p.name} bought ${t.name} for $${t.price}!`);
-    render();
+    if (!checkWinner() && p.isAI) setTimeout(nextTurn, 850);
   }
 
   function nextTurn() {
@@ -517,23 +661,13 @@
     if (players[cur].isAI) setTimeout(rollDice, 700);
   }
 
-  rollBtn.onclick = rollDice;
-  buyBtn.onclick = buyCurrent;
+  dicePad.onclick = () => { if (!dicePad.classList.contains('disabled')) rollDice(); };
   endBtn.onclick = nextTurn;
-  document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
-  document.querySelectorAll('.mode-btn').forEach((b) => {
-    b.onclick = () => {
-      mode = b.dataset.mode;
-      document.querySelectorAll('.mode-btn').forEach((x) => x.classList.toggle('sel', x === b));
-    };
-  });
-  document.getElementById('startBtn').onclick = () => initGame(mode);
-  document.getElementById('winAgainBtn').onclick = () => initGame(mode);
-  document.getElementById('shareWinBtn').onclick = async () => {
-    const txt = `I just played Skyline Baron — original business board game on VALIXIS Games! https://games.valixis.tech/skyline-baron/`;
-    try { if (navigator.share) { await navigator.share({ title: 'Skyline Baron', text: txt, url: 'https://games.valixis.tech/skyline-baron/' }); return; } } catch (e) {}
-    try { await navigator.clipboard.writeText(txt); document.getElementById('shareWinBtn').textContent = 'COPIED!'; } catch (e) {}
+  document.getElementById('newBtn').onclick = () => {
+    if (window.ValixisShell) ValixisShell.openSetup(SETUP_CFG);
   };
+  drawDice(1, 1);
+  window.SKYLINE_START = initGame;
 })();
 </script>
 
@@ -545,7 +679,26 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'skyline-baron',title:'City Tycoon',about:'Drive your car token around the city, buy districts, build sky towers, collect rent, and bankrupt rival tycoons!',rules:['Roll dice to move around the city districts.','Buy unowned districts, build sky towers, and collect rent from rivals.','Survive Market News & Audit Hold events and bankrupt all opponents to win!'],controls:'Tap ROLL DICE, BUY, and END TURN buttons.',tips:'Complete full color sets to unlock sky tower upgrades and massive rent!'});</script>
+<script>
+  var SETUP_CFG = {
+    minPlayers: 2,
+    maxPlayers: 4,
+    allowAI: true,
+    defaultPlayers: 2,
+    defaultAI: 1,
+    aiDiff: 'medium',
+    onStart: function (cfg) { if (window.SKYLINE_START) window.SKYLINE_START(cfg); }
+  };
+  if (window.ValixisShell) ValixisShell.init({
+    gameId: 'skyline-baron',
+    title: 'City Tycoon',
+    about: 'Roll the dice, buy city districts, build towers, and bankrupt rival players!',
+    rules: ['Tap the dotted dice to roll and move around the board.', 'When you land on an unowned place, a card pops up with its cost, benefits, and rules.', 'When you land on an owned place, pay rent to the owner or upgrade your own tower!'],
+    controls: 'Tap the dotted dice to roll, then use the place card buttons.',
+    tips: 'Keep enough cash on hand to survive landing on a rival’s upgraded district!',
+    setup: SETUP_CFG
+  });
+</script>
 
   <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
   <section id="valixis-game-guide" aria-label="Skyline Baron Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">

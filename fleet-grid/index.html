@@ -127,13 +127,16 @@
     return ships;
   }
 
-  function init() {
+  let aiDiff = 'medium';
+  function init(cfg) {
+    if (cfg && cfg.aiDiff) aiDiff = cfg.aiDiff;
     pBoard = makeBoard(); eBoard = makeBoard();
     pShips = placeFleet(pBoard); eShips = placeFleet(eBoard);
     over = false; aiTurn = false; aiTargets = []; shots = 0;
     document.getElementById('status').textContent = 'TAP THE ENEMY RADAR TO FIRE';
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'fleet_start');
+    if (window.gtag) gtag('event', 'fleet_start', { aiDiff });
   }
 
   function render() {
@@ -170,9 +173,21 @@
       if (eShips.every((s) => s.sunk)) {
         over = true;
         document.getElementById('status').textContent = `VICTORY IN ${shots} SHOTS!`;
-        if (window.ValixisAudio) window.ValixisAudio.play('win');
         if (window.gtag) gtag('event', 'fleet_win', { shots });
-        render(); return;
+        render();
+        if (window.ValixisShell) {
+          ValixisShell.showResult({
+            won: true,
+            title: 'VICTORY — FLEET SUNK!',
+            subtitle: `You sank all 5 enemy ships in ${shots} shots!`,
+            stats: [{ label: 'SHOTS', value: shots }, { label: 'AI MODE', value: aiDiff.toUpperCase() }],
+            primaryLabel: 'PLAY AGAIN',
+            onPrimary: () => init(),
+            secondaryLabel: 'EXIT',
+            onSecondary: () => { window.location.href = '../'; }
+          });
+        }
+        return;
       }
       document.getElementById('status').textContent = sh.sunk ? 'DIRECT HIT — SHIP SUNK!' : 'DIRECT HIT! FIRE AGAIN';
     } else {
@@ -187,28 +202,46 @@
   function aiFire() {
     if (over) return;
     let pick = null;
-    while (aiTargets.length) {
-      const [tr, tc] = aiTargets.shift();
-      if (tr >= 0 && tr < N && tc >= 0 && tc < N && !pBoard[tr][tc].shot) { pick = [tr, tc]; break; }
+    if (aiDiff !== 'basic') {
+      while (aiTargets.length) {
+        const [tr, tc] = aiTargets.shift();
+        if (tr >= 0 && tr < N && tc >= 0 && tc < N && !pBoard[tr][tc].shot) { pick = [tr, tc]; break; }
+      }
     }
     if (!pick) {
-      const avail = [];
-      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!pBoard[r][c].shot) avail.push([r, c]);
+      const avail = [], parity = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!pBoard[r][c].shot) {
+        avail.push([r, c]);
+        if ((r + c) % 2 === 0) parity.push([r, c]);
+      }
       if (!avail.length) return;
-      pick = avail[Math.floor(Math.random() * avail.length)];
+      const pool = (aiDiff === 'hard' && parity.length) ? parity : avail;
+      pick = pool[Math.floor(Math.random() * pool.length)];
     }
     const [r, c] = pick;
     const cell = pBoard[r][c]; cell.shot = true;
     if (cell.ship !== -1) {
       const sh = pShips[cell.ship]; sh.hits++;
       if (sh.hits === sh.len) sh.sunk = true;
-      else aiTargets.push([r-1,c],[r+1,c],[r,c-1],[r,c+1]);
+      else if (aiDiff !== 'basic') aiTargets.push([r-1,c],[r+1,c],[r,c-1],[r,c+1]);
       if (window.ValixisAudio) window.ValixisAudio.play(sh.sunk ? 'sink' : 'hit');
       if (pShips.every((s) => s.sunk)) {
         over = true; aiTurn = false;
         document.getElementById('status').textContent = 'FLEET LOST — TRY AGAIN';
-        if (window.ValixisAudio) window.ValixisAudio.play('lose');
-        render(); return;
+        render();
+        if (window.ValixisShell) {
+          ValixisShell.showResult({
+            won: false,
+            title: 'DEFEAT — FLEET LOST!',
+            subtitle: `The ${aiDiff.toUpperCase()} AI sank all 5 of your ships.`,
+            stats: [{ label: 'YOUR SHOTS', value: shots }, { label: 'AI MODE', value: aiDiff.toUpperCase() }],
+            primaryLabel: 'RETRY',
+            onPrimary: () => init(),
+            secondaryLabel: 'EXIT',
+            onSecondary: () => { window.location.href = '../'; }
+          });
+        }
+        return;
       }
       render();
       setTimeout(aiFire, 420);
@@ -220,12 +253,13 @@
     }
   }
 
-  document.getElementById('newBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init();
   document.getElementById('shareBtn').onclick = async () => {
     const txt = `Playing Fleet Grid — naval strategy board game on VALIXIS Games! https://games.valixis.tech/fleet-grid/`;
     try { if (navigator.share) { await navigator.share({ title: 'Fleet Grid', text: txt, url: 'https://games.valixis.tech/fleet-grid/' }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; setTimeout(() => { document.getElementById('shareBtn').textContent = 'SHARE'; }, 1500); } catch (e) {}
   };
+  window.FLEET_START = init;
   init();
 })();
 </script>
@@ -238,7 +272,7 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'fleet-grid',title:'Fleet Grid',about:'10×10 naval strategy battle against a hunt-and-target AI commander.',rules:['Your 5 ships (sizes 5, 4, 3, 3, 2) are deployed on YOUR FLEET.','Tap squares on ENEMY RADAR to fire salvos and locate hidden rival ships.','Sink all 5 enemy ships before the AI sinks yours!'],controls:'Tap any unexplored cell on the Enemy Radar grid.',tips:'Use a checkerboard firing pattern to find even the smallest 2-tile Patrol Boat fast!'});</script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'fleet-grid',title:'Fleet Grid',about:'10×10 naval strategy battle against an AI commander.',rules:['Your 5 ships are deployed on YOUR FLEET.','Tap squares on ENEMY RADAR to fire and locate hidden rival ships.','Sink all 5 enemy ships before the AI sinks yours!'],controls:'Tap any unexplored cell on the Enemy Radar grid.',tips:'Use a checkerboard firing pattern to find even the smallest 2-tile Patrol Boat fast!',setup:{minPlayers:2,maxPlayers:2,allowAI:true,defaultPlayers:2,defaultAI:1,aiDiff:'medium',onStart:function(c){if(window.FLEET_START)window.FLEET_START(c);}}});</script>
 
   <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
   <section id="valixis-game-guide" aria-label="Fleet Grid Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">

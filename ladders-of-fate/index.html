@@ -224,19 +224,29 @@
     });
   }
 
-  let mode = 'ai2', players = [], cur = 0, busy = false;
+  let matchCfg = { players: 2, aiCount: 1, aiDiff: 'medium' }, players = [], cur = 0, busy = false;
   const rollBtn = document.getElementById('rollBtn');
   const msgEl = document.getElementById('msg');
   const tokLayer = document.getElementById('tokLayer');
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function startGame(m) {
-    mode = m;
-    const is4 = m.endsWith('4'), ai = m.startsWith('ai');
-    players = Array.from({ length: is4 ? 4 : 2 }, (_, i) => ({
-      name: ai ? (i === 0 ? 'YOU' : `BOT ${i}`) : `PLAYER ${i + 1}`,
-      isAI: ai && i > 0, color: COLORS[i], solid: SOLID_COLORS[i], badge: BADGES[i], pos: 1
-    }));
+  function drawDie(v) {
+    const die = document.getElementById('die');
+    if (die) die.innerHTML = (window.ValixisShell && ValixisShell.dieSVG) ? ValixisShell.dieSVG(v, 36) : v;
+  }
+
+  function startGame(cfg = matchCfg) {
+    matchCfg = { ...cfg };
+    const count = Math.max(2, Math.min(4, cfg.players || 2));
+    const aiCount = Math.min(count - 1, cfg.aiCount !== undefined ? cfg.aiCount : 1);
+    const humanCount = count - aiCount;
+    players = Array.from({ length: count }, (_, i) => {
+      const isAI = i >= humanCount;
+      return {
+        name: isAI ? `AI ${i - humanCount + 1}` : (humanCount === 1 ? 'YOU' : `PLAYER ${i + 1}`),
+        isAI, color: COLORS[i], solid: SOLID_COLORS[i], badge: BADGES[i], pos: 1
+      };
+    });
     cur = 0; busy = false;
     tokLayer.innerHTML = '';
     players.forEach((p, i) => {
@@ -246,9 +256,11 @@
     });
     document.getElementById('setupModal').classList.add('hidden');
     document.getElementById('winModal').classList.add('hidden');
+    if (window.ValixisShell) ValixisShell.hideResult();
+    drawDie(1);
     msgEl.textContent = `${players[0].name}'s turn!`;
     render();
-    if (window.gtag) gtag('event', 'ladders_start', { mode });
+    if (window.gtag) gtag('event', 'ladders_start', { count, aiCount });
   }
 
   function render() {
@@ -275,13 +287,13 @@
     msgEl.textContent = `${p.name} is rolling...`;
 
     for (let k = 0; k < 8; k++) {
-      die.textContent = k < 7 ? (1 + Math.floor(Math.random() * 6)) : d;
+      drawDie(k < 7 ? (1 + Math.floor(Math.random() * 6)) : d);
       die.classList.toggle('roll', k % 2 === 0);
       if (window.ValixisAudio) window.ValixisAudio.play('dice');
       await wait(90);
     }
     die.classList.remove('roll');
-    die.textContent = d;
+    drawDie(d);
 
     const target = p.pos + d <= 100 ? p.pos + d : p.pos;
     if (target === p.pos) {
@@ -319,10 +331,18 @@
     }
 
     if (p.pos === 100) {
-      document.getElementById('winTitle').textContent = `${p.name} WINS!`;
-      document.getElementById('winDesc').textContent = `First to reach square 100!`;
-      document.getElementById('winModal').classList.remove('hidden');
-      if (window.ValixisAudio) window.ValixisAudio.play(pIdx === 0 ? 'win' : 'lose');
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: !p.isAI,
+          title: !p.isAI ? `${p.name} WINS!` : `${p.name} WINS — YOU LOST!`,
+          subtitle: 'First to reach square 100!',
+          stats: players.map((pl) => ({ label: pl.name, value: `SQ ${pl.pos}` })),
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => startGame(matchCfg),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
       return;
     }
 
@@ -334,16 +354,18 @@
   }
 
   rollBtn.onclick = roll;
-  document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
-  document.querySelectorAll('.mode-btn').forEach((b) => {
-    b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('.mode-btn').forEach((x) => x.classList.toggle('sel', x === b)); };
-  });
-  document.getElementById('startBtn').onclick = () => startGame(mode);
-  document.getElementById('againBtn').onclick = () => startGame(mode);
+  document.getElementById('newBtn').onclick = () => {
+    if (window.ValixisShell) ValixisShell.openSetup(LAD_SETUP);
+  };
+  document.getElementById('setupModal').classList.add('hidden');
   document.getElementById('shareBtn').onclick = async () => {
     const txt = `Playing Ladders & Vipers on VALIXIS Games! https://games.valixis.tech/ladders-of-fate/`;
     try { if (navigator.share) { await navigator.share({ title: 'Ladders & Vipers', text: txt, url: 'https://games.valixis.tech/ladders-of-fate/' }); return; } } catch (e) {}
     try { await navigator.clipboard.writeText(txt); document.getElementById('shareBtn').textContent = 'COPIED!'; } catch (e) {}
+  };
+  var LAD_SETUP = {
+    minPlayers: 2, maxPlayers: 4, allowAI: true, defaultPlayers: 2, defaultAI: 1, aiDiff: 'medium',
+    onStart: function (c) { startGame(c); }
   };
   if (window.ValixisShell) {
     window.ValixisShell.init({
@@ -357,9 +379,11 @@
         'Roll a 6 for an immediate bonus roll! You must land on 100 or under to finish.'
       ],
       controls: 'Tap ROLL DICE on your turn.',
-      tips: 'Watch out for square 99 — a viper waits right before the finish line!'
+      tips: 'Watch out for square 99 — a viper waits right before the finish line!',
+      setup: LAD_SETUP
     });
   }
+  startGame(matchCfg);
 })();
 </script>
 

@@ -1,23 +1,22 @@
 # Soul Ember — The Last Light
 
-A 3D dark-fantasy survival roguelite for desktop and mobile browsers. Every hero, monster, guardian, weapon and menu showcase is rendered as live articulated 3D geometry.
+A free 3D dark-fantasy wave & boss action roguelite for desktop and mobile browsers by VALIXIS Games. Zero downloads, no account required.
 
-- Eight heroes with distinct weapons, signatures, stats and three connected build branches
-- Two keyboard-first smart-target skills per hero, weapon-specific cast animations and responsive velocity-based movement
-- Eighteen faster monsters with individual attack scripts across three fallen sanctuaries
-- Three multi-phase guardians with unique pattern rotations, transitions and readable windups
-- A hidden deterministic combat director that adjusts pressure without secretly increasing damage
-- Physical rarity-coded drops, post-guardian merchants and a permanent gold-funded Armory
-- A complete three-guardian expedition followed by an optional endless ascension mode
-- Four rotating ascension laws, cross-region enemy mixes and steadily stronger guardian cycles
-- One hundred late-game echo ranks, repeatable merchant rites and a persistent milestone Chronicle
-- Automatic line-of-sight targeting, responsive movement, dodge invulnerability and wall-aware projectiles
-- Ten to thirteen core choices in the opening expedition, followed by long-form repeatable build growth
-- Local progression with a separate versioned save; no account is required
-- Original procedural music, ambience and combat audio generated entirely in the browser
-- Optional anonymous daily/weekly challenges when the backend is configured
+## Highlights
 
-From the repository root, run `npm run dev:soul-ember`, then open <http://127.0.0.1:8080>.
+- **8 playable heroes** with distinct weapons, active skills, signatures, and 3-rank evolving build branches (`Cinder Witch`, `Grave Knight`, and `Thorn Ranger` unlocked immediately)
+- **8 fallen worlds & 44 enemy archetypes** with **8 multi-phase World Guardians**, followed by infinite **Endless Rift Loops**
+- **Structured Wave → Mandatory Forge Gate → Story Interlude → Boss Level** loop that keeps pacing calm and forces strategic gear upgrades
+- **Viral Seeded Challenges**: shareable run-result PNG poster (`1200×630`), native mobile Share Sheet support, and `?seed=...&hero=...&mod=...` friend-challenge links
+- **Local Daily & Weekly Challenges** with deterministic UTC seeds and personal best records (zero server required)
+- **Playable Crypt Shrines**: interact (`F` or tap prompt) with Cursed Altars, Summon Stones, and Sacred Campfires across the 9-room dungeon
+- **Dual Performance Modes**: *Balanced Calm (Default)* and *Potato / Low-End (Max FPS)* with zero flicker/frame-skip, plus opt-in *High Visuals*
+- **Full Control & Accessibility Support**: WASD / Arrows, Gamepad, Mobile Landscape icon-only touch HUD, rebindable keys, colorblind palettes, high-contrast mode, and procedural Web Audio
 
-Run `npm test` for gameplay checks and `npm run build` for the production arcade output.
-See [REBUILD.md](REBUILD.md) for architecture, controls, online configuration and release limits.
+## Development
+
+From the repository root:
+
+- `npm run dev:soul-ember` — start local Vite dev server
+- `npm run test:soul-ember` — run the Soul Ember automated test suite
+- `npm run build` — build `soul-ember/dist/` (clean output via `emptyOutDir: true`) and assemble `site/`

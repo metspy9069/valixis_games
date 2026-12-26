@@ -4,9 +4,9 @@ export default defineConfig({
   base: "./",
   build: {
     outDir: "dist",
-    emptyOutDir: false,
+    emptyOutDir: true,
     assetsDir: "assets",
-    sourcemap: true,
+    sourcemap: false,
     minify: "terser",
     chunkSizeWarningLimit: 600,
     rollupOptions: {

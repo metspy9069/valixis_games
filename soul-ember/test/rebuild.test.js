@@ -3060,3 +3060,50 @@ test('Redesign: Full-color enemies everywhere (no farMaterial gray swap)', async
   assert(sceneSrc.includes('const far=false;'), 'Distance-based gray LOD disabled');
   assert(sceneSrc.includes('if(this.hitstop>0){this.hitstop=0;}'), 'Frame-skipping hitstop return removed');
 });
+
+test('Public Launch: challenge URL roundtrip, sanitization, and local daily challenge', async () => {
+  const { buildChallengeUrl, parseChallengeParams } = await import('../src/rebuild/share.js');
+  const { getDailyChallenge } = await import('../src/rebuild/content.js');
+  const url = buildChallengeUrl({ hero: 'grave', seed: 424242, modifier: 'glassEmber', targetWave: 9, targetScore: 15500 });
+  const parsed = parseChallengeParams(new URL(url).search);
+  assert.deepEqual(parsed, { seed: 424242, hero: 'grave', modifier: 'glassEmber', targetWave: 9, targetScore: 15500 });
+
+  // Invalid params sanitize safely
+  const bad = parseChallengeParams('?seed=77&hero=hacker&mod=exploit&wave=-5');
+  assert.equal(bad.hero, 'cinder');
+  assert.equal(bad.modifier, 'balanced');
+  assert.equal(bad.targetWave, 0);
+  assert.equal(parseChallengeParams('?seed=abc'), null);
+
+  // Local daily challenge is deterministic by UTC date
+  const d1 = getDailyChallenge(new Date('2026-12-26T00:00:00Z'));
+  const d2 = getDailyChallenge(new Date('2026-12-26T23:59:59Z'));
+  assert.deepEqual(d1, d2);
+  assert.equal(d1.id, '2026-12-26');
+});
+
+test('Public Launch: 3 starter heroes unlocked at 0 runs, all 8 reachable in <= 3 runs', () => {
+  const heroes = Object.values(HEROES);
+  assert.equal(heroes.filter(h => h.unlockRuns === 0).length, 3, 'Three starter heroes unlocked immediately');
+  assert(heroes.every(h => h.unlockRuns <= 3), 'All 8 heroes unlock within 3 runs');
+  const g = new Game({ hero: 'thorn', seed: 98765 });
+  assert.equal(g.seed, 98765, 'Run seed persisted on Game instance for sharing');
+});
+
+test('Public Launch: zero emojis, clean Vite config, single pointer binding, and icon-only mobile HUD', async () => {
+  const fs = await import('node:fs');
+  const mainSrc = fs.readFileSync(new URL('../src/rebuild/main.js', import.meta.url), 'utf8');
+  const htmlSrc = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const inputSrc = fs.readFileSync(new URL('../src/rebuild/input.js', import.meta.url), 'utf8');
+  const viteSrc = fs.readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8');
+  const cssSrc = fs.readFileSync(new URL('../src/rebuild/style.css', import.meta.url), 'utf8');
+
+  const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+  assert(!emojiRe.test(mainSrc), 'main.js must contain zero Unicode emojis');
+  assert(!emojiRe.test(htmlSrc), 'index.html must contain zero Unicode emojis');
+  assert(!mainSrc.includes('api('), 'main.js must not call broken 404 online API');
+  assert(viteSrc.includes('emptyOutDir: true'), 'vite.config.js must clean dist on rebuild');
+  assert(viteSrc.includes('sourcemap: false'), 'vite.config.js must disable public sourcemaps');
+  assert(!inputSrc.includes('document.addEventListener("pointerdown"'), 'Duplicate document pointerdown removed');
+  assert(cssSrc.includes('.btn-label{display:none!important}'), 'Mobile landscape hides button text labels for icon-only HUD');
+});

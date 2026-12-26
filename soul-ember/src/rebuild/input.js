@@ -60,8 +60,8 @@ export class Input {
       if (k === kb.ultimate) action("ultimate");
       if (k === "p" || k === "escape") action("pause");
       if (k === kb.shop || k === "tab") action("shop");
-      if (k === "f") action("fullscreen");
-      if (["1", "2", "3"].includes(k)) action("choice", Number(k) - 1);
+      if (k === "f") action("interact");
+      if (["1", "2", "3", "4"].includes(k)) action("choice", Number(k) - 1);
     });
 
     window.addEventListener("keyup", (e) =>
@@ -160,12 +160,6 @@ export class Input {
       window.addEventListener("pointerup", handlePointerUp);
       window.addEventListener("pointercancel", handlePointerUp);
     }
-    if (typeof document !== "undefined") {
-      document.addEventListener("pointerdown", handlePointerDown, { passive: true });
-      document.addEventListener("pointermove", handlePointerMove, { passive: true });
-      document.addEventListener("pointerup", handlePointerUp);
-      document.addEventListener("pointercancel", handlePointerUp);
-    }
     const currentPad = getPad();
     if (currentPad && typeof currentPad.addEventListener === "function") {
       currentPad.addEventListener("lostpointercapture", handlePointerUp);
@@ -182,14 +176,14 @@ export class Input {
     window.addEventListener("gamepadconnected", (e) => {
       this.isGamepad = true;
       const id = e.gamepad?.id ? e.gamepad.id.slice(0, 24) : "Controller";
-      action("toast", `🎮 Gamepad Connected: ${id}`);
+      action("toast", `Gamepad connected: ${id}`);
     });
 
     window.addEventListener("gamepaddisconnected", () => {
       this.isGamepad = false;
       this.gamepadVector = { x: 0, z: 0 };
       this.aimVector = null;
-      action("toast", "🎮 Gamepad Disconnected");
+      action("toast", "Gamepad disconnected");
     });
   }
 

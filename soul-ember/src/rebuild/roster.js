@@ -21,7 +21,8 @@ export const ASCENDED_WEAPONS = {
  bell: { id: 'doomsday-chime', name: 'Doomsday Chime', baseWeapon: 'Vesper bell', pattern: 'doomsdayWave', desc: 'Unleashes colossal resonant sonic waves that trigger secondary harmonic shockwaves across the chamber.', damageMult: 1.65, cooldownMult: 0.92 }
 };
 
-export const HEROES=Object.fromEntries(heroRows.map(([id,name,color,weapon,trait,ultName,pattern,damage,cooldown,hp,speed,branches],index)=>[id,{id,name,color,weapon,trait,ultName,pattern,damage,cooldown,hp,speed,branches,unlockRuns:index,initialXp:[75,90,75,80,85,90,85,90][index],soulYield:id==='plague'?1.25:1}]));
+const UNLOCK_RUNS=[0,0,0,1,1,2,2,3];
+export const HEROES=Object.fromEntries(heroRows.map(([id,name,color,weapon,trait,ultName,pattern,damage,cooldown,hp,speed,branches],index)=>[id,{id,name,color,weapon,trait,ultName,pattern,damage,cooldown,hp,speed,branches,unlockRuns:UNLOCK_RUNS[index]??0,initialXp:[75,90,75,80,85,90,85,90][index],soulYield:id==='plague'?1.25:1}]));
 export const REGIONS=[
  {name:'Ashen Cathedral',color:0xc78c5f,ground:0x282422},
  {name:'Drowned Catacombs',color:0x79a6a3,ground:0x1c2b2c},

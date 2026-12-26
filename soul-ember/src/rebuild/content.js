@@ -118,6 +118,17 @@ export const CHALLENGE_MODIFIERS={
  darknessDescends:{id:'darknessDescends',name:'Darkness Descends',desc:'View distance limited to a 6-meter torchlight circle.',torchRadius:6.0,rewardMult:1.45}
 };
 
+export function getDailyChallenge(date=new Date()){
+ const y=date.getUTCFullYear(),m=date.getUTCMonth()+1,d=date.getUTCDate();
+ const seed=y*10000+m*100+d;
+ const modKeys=['balanced','swarm',...Object.keys(CHALLENGE_MODIFIERS)];
+ const modId=modKeys[(y+m*3+d)%modKeys.length];
+ const heroes=['cinder','grave','thorn','frost','bone','storm','plague','bell'];
+ const hero=heroes[(y*7+m*11+d)%heroes.length];
+ const modInfo=CHALLENGE_MODIFIERS[modId]||{id:modId,name:modId==='swarm'?'Swarm Tide':'Standard Rite',desc:modId==='swarm'?'Faster wave spawns with boosted score.':'Classic balanced expedition rules.',rewardMult:modId==='swarm'?1.25:1.0};
+ return {id:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,seed,hero,modifier:modId,modifierInfo:modInfo,rewardGold:200};
+}
+
 export function getWeeklyChallenge(date=new Date()){
  const start=new Date(Date.UTC(date.getUTCFullYear(),0,1));
  const days=Math.floor((date-start)/86400000);

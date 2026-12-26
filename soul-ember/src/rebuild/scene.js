@@ -170,7 +170,7 @@ export class Scene{
  mat(color,style='cloth',glow=false){
   const key=`${color}/${style}/${glow}`;
   if(!this.materials.has(key)){
-   const values={cloth:[.88,.04],leather:[.72,.1],metal:[.28,.85],bone:[.65,.08],stone:[.85,.05],glass:[.12,.25],wood:[.75,.05],gold:[.15,.98]}[style]||[.8,.1];
+   const values={cloth:[.88,.04],leather:[.72,.1],metal:[.42,.38],bone:[.65,.08],stone:[.85,.05],glass:[.12,.25],wood:[.75,.05],gold:[.28,.35]}[style]||[.8,.1];
    const m=new T.MeshStandardMaterial({
     color,roughness:values[0],metalness:values[1],map:glow?null:this.texture,
     emissive:glow?color:0,emissiveIntensity:glow?2.2:0,
@@ -911,7 +911,7 @@ export class Scene{
 
   // Sync Entities, Corpses, Projectiles, Drops and Zones
   const seen=this._seenSet;seen.clear();const sync=(id,create,update)=>{seen.add(id);let obj=this.objects.get(id);if(!obj){obj=create();this.objects.set(id,obj);}update(obj);};
-  if(game&&this.hero){const asc=!!game?.player?.ascendedWeapon;sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(asc?0x38bdf8:0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.material=this.mat(asc?0x38bdf8:0xffd700,'glass',true);o.position.set(p.x,.06,p.z);o.scale.setScalar((asc?.96:.82)+Math.sin(clock*5)*.05);o.rotation.z=clock*(asc?2.4:1.4);});sync('hero-pointer',()=>{const g=new T.Group(),tip=new T.Mesh(this.geo.cone,this.mat(asc?0x7dd3fc:0xffe277,'glass',true));tip.rotation.x=Math.PI/2;tip.scale.set(.26,.34,.26);g.add(tip);return g;},o=>{const ang=Math.atan2(p.dx||0,p.dz||1);o.position.set(p.x+Math.sin(ang)*(asc?1.2:1.08),.12,p.z+Math.cos(ang)*(asc?1.2:1.08));o.rotation.set(0,ang,clock*4.5);});}
+  if(game&&this.hero){const asc=!!game?.player?.ascendedWeapon;sync('hero-shadow',()=>{const s=new T.Mesh(this.geo.decalDisk,this.decalMat(0x050806,.42));s.scale.setScalar(.86);return s;},o=>{o.position.set(p.x,.045,p.z);});sync('hero-locator',()=>{const r=new T.Mesh(this.geo.ring,this.mat(asc?0x38bdf8:0xffd700,'glass',true));r.rotation.x=Math.PI/2;return r;},o=>{o.material=this.mat(asc?0x38bdf8:0xffd700,'glass',true);o.position.set(p.x,.065,p.z);o.scale.setScalar((asc?.96:.82)+Math.sin(clock*5)*.05);o.rotation.z=clock*(asc?2.4:1.4);});sync('hero-pointer',()=>{const g=new T.Group(),tip=new T.Mesh(this.geo.cone,this.mat(asc?0x7dd3fc:0xffe277,'glass',true));tip.rotation.x=Math.PI/2;tip.scale.set(.26,.34,.26);g.add(tip);return g;},o=>{const ang=Math.atan2(p.dx||0,p.dz||1);o.position.set(p.x+Math.sin(ang)*(asc?1.2:1.08),.12,p.z+Math.cos(ang)*(asc?1.2:1.08));o.rotation.set(0,ang,clock*4.5);});}
   for(const e of game?.enemies||[]){
    if(Math.hypot(e.x-p.x,e.z-p.z)>36)continue;
    sync(e.id,()=>this.character(e.type),o=>this.animate(o,e,clock,low));

@@ -1,12 +1,12 @@
 export const HERO_MODELS={
  cinder:{kind:'humanoid',primary:0xa94f35,secondary:0x3a2422,metal:0x8b6945,head:'hood',weapon:'emberStaff',cape:true,scale:1.04,shotSide:.38},
- grave:{kind:'humanoid',primary:0x5b6060,secondary:0x292d2d,metal:0xa7a68e,head:'greatHelm',weapon:'greatsword',cape:true,armor:true,scale:1.12,shotSide:0},
+ grave:{kind:'humanoid',primary:0x86979e,secondary:0x3f4749,metal:0xd2d0ba,head:'greatHelm',weapon:'greatsword',cape:true,armor:true,scale:1.12,shotSide:0},
  thorn:{kind:'humanoid',primary:0x53653f,secondary:0x272f26,metal:0x8a744c,head:'hood',weapon:'longbow',cape:true,quiver:true,scale:1,shotSide:.22},
  frost:{kind:'humanoid',primary:0x7796a2,secondary:0x313d46,metal:0xb8cbd0,head:'crystalCrown',weapon:'frostStaff',cape:true,scale:1.02,shotSide:.36},
- bone:{kind:'humanoid',primary:0x746d58,secondary:0x302e29,metal:0xaaa184,head:'skullMask',weapon:'lantern',cape:true,bone:true,scale:1.04,shotSide:.34},
- storm:{kind:'humanoid',primary:0x59617e,secondary:0x252936,metal:0xb4bad0,head:'windswept',weapon:'twinSabers',cape:false,scale:.98,shotSide:0},
- plague:{kind:'humanoid',primary:0x62683d,secondary:0x292c23,metal:0x91885b,head:'plagueHat',weapon:'flasks',cape:true,scale:1.03,shotSide:.4},
- bell:{kind:'humanoid',primary:0x6f6046,secondary:0x302b24,metal:0xb19258,head:'bellHelm',weapon:'bellHammer',cape:true,armor:true,scale:1.12,shotSide:0},
+ bone:{kind:'humanoid',primary:0x978e74,secondary:0x3f3c35,metal:0xc8bf9f,head:'skullMask',weapon:'lantern',cape:true,bone:true,scale:1.04,shotSide:.34},
+ storm:{kind:'humanoid',primary:0x7c87ab,secondary:0x313749,metal:0xd2d8eb,head:'windswept',weapon:'twinSabers',cape:false,scale:.98,shotSide:0},
+ plague:{kind:'humanoid',primary:0x7f884f,secondary:0x34382c,metal:0xb4aa78,head:'plagueHat',weapon:'flasks',cape:true,scale:1.03,shotSide:.4},
+ bell:{kind:'humanoid',primary:0x9a855e,secondary:0x3e382f,metal:0xd6b772,head:'bellHelm',weapon:'bellHammer',cape:true,armor:true,scale:1.12,shotSide:0},
 };
 
 export const MONSTER_MODELS={

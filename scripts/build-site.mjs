@@ -60,7 +60,7 @@ for (const dir of ["soul-ember", "soul_ember"]) {
     writeFileSync(swPath, sw);
   }
 }
-for (const name of ["about", "privacy", "terms", "contact", "road-riot", "dev-tycoon", "dead-signal", "pulse-breaker", "signal-dash", "skyline-baron", "ladders-of-fate", "quad-connect", "tile-merge", "valixis-chess", "reversi-flip", "valixis-checkers", "neon-mines", "crown-cross", "memory-vault", "neon-snake", "tic-tac-arena", "valixis-sudoku", "fleet-grid", "five-stone", "dice-poker", "pebble-pit", "word-quest", "disc-spire", "nim-arena", "signal-toggle", "hex-slide", "simon-echo", "color-flood", "master-code", "peg-solitaire", "assets"])
+for (const name of ["about", "privacy", "terms", "contact", "road-riot", "dead-signal", "pulse-breaker", "signal-dash", "skyline-baron", "ladders-of-fate", "quad-connect", "tile-merge", "valixis-chess", "reversi-flip", "valixis-checkers", "neon-mines", "crown-cross", "memory-vault", "neon-snake", "tic-tac-arena", "valixis-sudoku", "fleet-grid", "five-stone", "dice-poker", "pebble-pit", "word-quest", "disc-spire", "nim-arena", "signal-toggle", "hex-slide", "simon-echo", "color-flood", "master-code", "peg-solitaire", "assets"])
   if (existsSync(join(root, name)))
     cpSync(join(root, name), join(out, name), {
       recursive: true,

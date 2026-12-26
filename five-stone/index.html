@@ -92,15 +92,20 @@
 <script>
 (() => {
   const N = 15, DIRS = [[1,0],[0,1],[1,1],[1,-1]];
-  let grid, turn, over = false, mode = 'ai', hist = [], winSet = new Set();
+  let grid, turn, over = false, mode = 'ai', aiDiff = 'medium', hist = [], winSet = new Set();
 
-  function init() {
+  function init(cfg) {
+    if (cfg) {
+      mode = cfg.aiCount === 0 ? 'pvp' : 'ai';
+      aiDiff = cfg.aiDiff || 'medium';
+    }
     grid = Array.from({ length: N }, () => Array(N).fill(0));
     turn = 1; over = false; hist = []; winSet = new Set();
     document.getElementById('status').textContent = 'BLACK TO MOVE';
     document.getElementById('endModal').classList.add('hidden');
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'fivestone_start', { mode });
+    if (window.gtag) gtag('event', 'fivestone_start', { mode, aiDiff });
   }
 
   function checkWin(r, c, p) {
@@ -139,20 +144,23 @@
   }
 
   function aiMove() {
-    let bestScore = -1, bestPt = [7, 7];
+    const candidates = [];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       if (grid[r][c] !== 0) continue;
-      // quick locality check
       let near = false;
       for (let dr = -2; dr <= 2 && !near; dr++) for (let dc = -2; dc <= 2 && !near; dc++) {
         const nr = r + dr, nc = c + dc;
         if (nr >= 0 && nr < N && nc >= 0 && nc < N && grid[nr][nc] !== 0) near = true;
       }
       if (!near && hist.length > 0) continue;
-      const sc = scorePoint(r, c, 2) * 1.1 + scorePoint(r, c, 1) + (7 - Math.abs(7 - r)) * 0.5 + (7 - Math.abs(7 - c)) * 0.5;
-      if (sc > bestScore) { bestScore = sc; bestPt = [r, c]; }
+      const sc = scorePoint(r, c, 2) * (aiDiff === 'hard' ? 1.2 : 1.05) + scorePoint(r, c, 1) + (7 - Math.abs(7 - r)) * 0.5 + (7 - Math.abs(7 - c)) * 0.5;
+      candidates.push({ r, c, sc });
     }
-    place(bestPt[0], bestPt[1]);
+    candidates.sort((a, b) => b.sc - a.sc);
+    if (!candidates.length) { place(7, 7); return; }
+    const pool = aiDiff === 'basic' ? Math.min(6, candidates.length) : (aiDiff === 'medium' ? Math.min(3, candidates.length) : 1);
+    const pick = candidates[Math.floor(Math.random() * pool)];
+    place(pick.r, pick.c);
   }
 
   function place(r, c) {
@@ -166,11 +174,21 @@
       winSet = new Set(w.map(([wr, wc]) => `${wr},${wc}`));
       const winName = turn === 1 ? 'BLACK' : 'WHITE';
       document.getElementById('status').textContent = `${winName} WINS!`;
-      document.getElementById('endTitle').textContent = `${winName} WINS!`;
-      document.getElementById('endSub').textContent = 'Connected 5 stones in a row!';
-      document.getElementById('endModal').classList.remove('hidden');
-      if (window.ValixisAudio) window.ValixisAudio.play(turn === 1 || mode === 'pvp' ? 'win' : 'lose');
-      render(); return;
+      render();
+      if (window.ValixisShell) {
+        const won = turn === 1 || mode === 'pvp';
+        ValixisShell.showResult({
+          won,
+          title: turn === 1 ? (mode === 'pvp' ? 'BLACK WINS!' : 'YOU WIN!') : (mode === 'pvp' ? 'WHITE WINS!' : 'AI WINS!'),
+          subtitle: 'Connected 5 stones in a row!',
+          stats: [{ label: 'MOVES', value: hist.length }, { label: 'MODE', value: mode === 'ai' ? `AI (${aiDiff.toUpperCase()})` : '2P LOCAL' }],
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => init(),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
     turn = turn === 1 ? 2 : 1;
     document.getElementById('status').textContent = turn === 1 ? 'BLACK TO MOVE' : (mode === 'ai' ? 'AI THINKING...' : 'WHITE TO MOVE');
@@ -204,16 +222,17 @@
     }
     turn = 1; winSet = new Set(); document.getElementById('status').textContent = 'BLACK TO MOVE'; render();
   };
-  document.getElementById('newBtn').onclick = init;
-  document.getElementById('againBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init();
+  document.getElementById('againBtn').onclick = () => init();
   document.querySelectorAll('[data-mode]').forEach((b) => {
     b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === b)); init(); };
   });
+  window.FS_START = init;
   init();
 })();
 </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'five-stone',title:'Five Stone',about:'Classic 15×15 Gomoku / Five-in-a-Row strategy board game vs AI or 2P local.',rules:['Black moves first. Take turns placing stones on intersections.','First player to align exactly 5 or more stones in a row (any direction) wins!'],controls:'Tap any empty intersection on the 15×15 board.',tips:'Build open-ended 3s and double threats so your opponent cannot block both!'});</script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'five-stone',title:'Five Stone',about:'Classic 15×15 Gomoku / Five-in-a-Row strategy board game vs AI or 2P local.',rules:['Black moves first. Take turns placing stones on intersections.','First player to align 5 or more stones in a row (any direction) wins!'],controls:'Tap any empty intersection on the 15×15 board.',tips:'Build open-ended 3s and double threats so your opponent cannot block both!',setup:{minPlayers:2,maxPlayers:2,allowAI:true,defaultPlayers:2,defaultAI:1,aiDiff:'medium',onStart:function(c){if(window.FS_START)window.FS_START(c);}}});</script>
 
   <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
   <section id="valixis-game-guide" aria-label="Five Stone Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">

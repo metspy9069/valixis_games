@@ -158,6 +158,8 @@
     cur = 0; dice = null; over = false;
     document.getElementById('setupModal').classList.add('hidden');
     document.getElementById('msg').textContent = `${players[0].name}'s turn — roll the dice!`;
+    const dieEl = document.getElementById('die');
+    if (dieEl) dieEl.innerHTML = (window.ValixisShell && ValixisShell.dieSVG) ? ValixisShell.dieSVG(1, 36) : '1';
     render();
     if (window.gtag) gtag('event', 'crown_cross_start', { mode });
   }
@@ -224,14 +226,15 @@
     const finalD = 1 + Math.floor(Math.random() * 6);
     const dieEl = document.getElementById('die');
     for (let k = 0; k < 7; k++) {
-      dieEl.textContent = k < 6 ? (1 + Math.floor(Math.random() * 6)) : finalD;
+      const dv = k < 6 ? (1 + Math.floor(Math.random() * 6)) : finalD;
+      dieEl.innerHTML = (window.ValixisShell && ValixisShell.dieSVG) ? ValixisShell.dieSVG(dv, 36) : dv;
       dieEl.classList.toggle('roll', k % 2 === 0);
       if (window.ValixisAudio) window.ValixisAudio.play('dice');
       await new Promise((r) => setTimeout(r, 85));
     }
     dieEl.classList.remove('roll');
     dice = finalD;
-    dieEl.textContent = dice;
+    dieEl.innerHTML = (window.ValixisShell && ValixisShell.dieSVG) ? ValixisShell.dieSVG(dice, 36) : dice;
     const valid = [0,1,2,3].filter((i) => canMove(p, i, dice));
     if (!valid.length) {
       document.getElementById('msg').textContent = `${p.name} rolled ${dice} — need a 6 to leave BASE!`;
@@ -242,7 +245,12 @@
     document.getElementById('msg').textContent = `${p.name} rolled ${dice}! Tap a glowing token T1–T4 to move.`;
     render();
     if (p.isAI) {
-      const best = valid.sort((a, b) => p.toks[b] - p.toks[a])[0];
+      let best = valid[0];
+      if (aiDiff === 'basic') {
+        best = valid[Math.floor(Math.random() * valid.length)];
+      } else {
+        best = valid.sort((a, b) => p.toks[b] - p.toks[a])[0];
+      }
       setTimeout(() => moveTok(best), 550);
     }
   }
@@ -271,8 +279,20 @@
     if (p.toks.every((s) => s === 52)) {
       over = true;
       document.getElementById('msg').textContent = `${p.name} WINS THE CROWN!`;
-      if (window.ValixisAudio) window.ValixisAudio.play(p.isAI ? 'lose' : 'win');
-      render(); return;
+      render();
+      if (window.ValixisShell) {
+        ValixisShell.showResult({
+          won: !p.isAI,
+          title: !p.isAI ? `${p.name} WINS THE CROWN!` : `${p.name} WINS — YOU LOST!`,
+          subtitle: 'All 4 tokens reached home safely!',
+          stats: players.map((pl) => ({ label: pl.name, value: `${pl.toks.filter((x) => x === 52).length}/4` })),
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => startCC(ccCfg),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
     if (!bonus) nextTurn();
     else { render(); if (p.isAI) setTimeout(roll, 650); }
@@ -285,12 +305,32 @@
     if (!over && players[cur].isAI) setTimeout(roll, 550);
   }
 
+  let aiDiff = 'medium', ccCfg = { players: 2, aiCount: 1, aiDiff: 'medium' };
+  function startCC(cfg = ccCfg) {
+    ccCfg = { ...cfg };
+    aiDiff = cfg.aiDiff || 'medium';
+    const count = Math.max(2, Math.min(4, cfg.players || 2));
+    const aiCount = Math.min(count - 1, cfg.aiCount !== undefined ? cfg.aiCount : 1);
+    const humanCount = count - aiCount;
+    const COLORS = ['#fbbf24', '#38bdf8', '#f43f5e', '#4ade80'];
+    const STARTS = [0, 26, 13, 39];
+    players = Array.from({ length: count }, (_, i) => {
+      const isAI = i >= humanCount;
+      return { id: i, name: isAI ? `AI ${i - humanCount + 1}` : (humanCount === 1 ? 'YOU' : `PLAYER ${i + 1}`), isAI, color: COLORS[i], start: STARTS[i], toks: [-1,-1,-1,-1] };
+    });
+    cur = 0; dice = null; over = false;
+    document.getElementById('setupModal').classList.add('hidden');
+    if (window.ValixisShell) ValixisShell.hideResult();
+    document.getElementById('msg').textContent = `${players[0].name}'s turn — roll the dice!`;
+    const dieEl = document.getElementById('die');
+    if (dieEl) dieEl.innerHTML = (window.ValixisShell && ValixisShell.dieSVG) ? ValixisShell.dieSVG(1, 36) : '1';
+    render();
+  }
+  window.CC_START = startCC;
   document.getElementById('rollBtn').onclick = roll;
-  document.getElementById('newBtn').onclick = () => document.getElementById('setupModal').classList.remove('hidden');
-  document.querySelectorAll('.mode').forEach((b) => {
-    b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('sel', x === b)); };
-  });
-  document.getElementById('startBtn').onclick = () => init(mode);
+  document.getElementById('newBtn').onclick = () => { if (window.ValixisShell) ValixisShell.openSetup(CC_SETUP); };
+  document.getElementById('setupModal').classList.add('hidden');
+  startCC(ccCfg);
 })();
 </script>
 
@@ -302,7 +342,16 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'crown-cross',title:'Crown & Cross',about:'Classic 4-player cross-and-circle race board game with safe star zones and bonus rolls.',rules:['Roll a 6 to launch a token onto the shared 52-tile track.','Land on an opponent outside a safe ★ zone to capture and send them back!','Roll a 6 or capture a rival for a bonus roll. First to get all 4 tokens home wins!'],controls:'Tap ROLL DICE, then tap any highlighted token.',tips:'Park tokens on ★ Safe Zones whenever rivals are right behind you.'});</script>
+<script>
+  var CC_SETUP = {
+    minPlayers: 2, maxPlayers: 4, allowAI: true, defaultPlayers: 2, defaultAI: 1, aiDiff: 'medium',
+    onStart: function (c) {
+      // Trigger start via newBtn-style reset or reload state
+      if (window.CC_START) window.CC_START(c);
+    }
+  };
+  if (window.ValixisShell) ValixisShell.init({gameId:'crown-cross',title:'Crown & Cross',about:'Classic 4-player cross-and-circle race board game with safe star zones and bonus rolls.',rules:['Roll a 6 to launch a token onto the shared 52-tile track.','Land on an opponent outside a safe ★ zone to capture and send them back!','Roll a 6 or capture a rival for a bonus roll. First to get all 4 tokens home wins!'],controls:'Tap ROLL DICE, then tap any highlighted token.',tips:'Park tokens on ★ Safe Zones whenever rivals are right behind you.',setup:CC_SETUP});
+</script>
 
   <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
   <section id="valixis-game-guide" aria-label="Crown Cross Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">

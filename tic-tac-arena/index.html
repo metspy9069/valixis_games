@@ -75,7 +75,7 @@
 <script>
 (() => {
   const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  let b, turn, over, mode = 'ai-easy', sx = 0, so = 0, sd = 0;
+  let b, turn, over, mode = 'ai-medium', sx = 0, so = 0, sd = 0;
 
   function check(board) {
     for (const line of WINS) {
@@ -100,9 +100,10 @@
   }
 
   function aiMove() {
-    if (mode === 'ai-easy' && Math.random() < 0.55) {
-      const avail = b.map((v, i) => v ? -1 : i).filter((i) => i >= 0);
-      if (avail.length) { play(avail[Math.floor(Math.random() * avail.length)]); return; }
+    const avail = b.map((v, i) => v ? -1 : i).filter((i) => i >= 0);
+    if (!avail.length) return;
+    if (mode === 'ai-basic' || (mode === 'ai-medium' && Math.random() < 0.4)) {
+      play(avail[Math.floor(Math.random() * avail.length)]); return;
     }
     let best = -99, idx = -1;
     for (let i = 0; i < 9; i++) {
@@ -113,9 +114,13 @@
     if (idx >= 0) play(idx);
   }
 
-  function init() {
+  function init(cfg) {
+    if (cfg) {
+      mode = cfg.aiCount === 0 ? 'pvp' : `ai-${cfg.aiDiff || 'medium'}`;
+    }
     b = Array(9).fill(''); turn = 'X'; over = false;
     document.getElementById('status').textContent = 'X TO MOVE';
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
     if (window.gtag) gtag('event', 'tictactoe_start', { mode });
   }
@@ -130,8 +135,21 @@
       if (res.winner === 'X') { sx++; document.getElementById('status').textContent = 'X WINS!'; }
       else if (res.winner === 'O') { so++; document.getElementById('status').textContent = 'O WINS!'; }
       else { sd++; document.getElementById('status').textContent = 'DRAW!'; }
-      if (window.ValixisAudio) window.ValixisAudio.play(res.winner === 'X' || mode === 'pvp' ? 'win' : 'lose');
-      render(res.line); return;
+      render(res.line);
+      if (window.ValixisShell) {
+        const won = res.winner === 'X' || (res.winner === 'O' && mode === 'pvp');
+        ValixisShell.showResult({
+          won: res.winner === 'D' ? true : won,
+          title: res.winner === 'D' ? 'MATCH DRAW!' : (res.winner === 'X' ? (mode === 'pvp' ? 'PLAYER X WINS!' : 'YOU WIN!') : (mode === 'pvp' ? 'PLAYER O WINS!' : 'AI WINS!')),
+          subtitle: res.winner === 'D' ? 'Well played by both sides!' : `${res.winner} connected 3 in a row.`,
+          stats: [{ label: 'X', value: sx }, { label: 'O', value: so }, { label: 'DRAW', value: sd }],
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => init(),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
     turn = turn === 'X' ? 'O' : 'X';
     document.getElementById('status').textContent = `${turn} TO MOVE`;
@@ -153,10 +171,11 @@
     document.getElementById('sd').textContent = sd;
   }
 
-  document.getElementById('newBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init();
   document.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.onclick = () => { mode = btn.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === btn)); init(); };
   });
+  window.TTT_START = init;
   init();
 })();
 </script>
@@ -169,7 +188,7 @@
     }
   </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'tic-tac-arena',title:'Tic-Tac Arena',about:'Classic 3×3 Noughts & Crosses against an unbeatable Minimax AI or 2P local.',rules:['X moves first. Take turns placing X or O in empty cells.','Align 3 of your marks horizontally, vertically, or diagonally to win!'],controls:'Tap any empty cell on the 3×3 grid.',tips:'Control the center square or corners to force a fork in 2P mode.'});</script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'tic-tac-arena',title:'Tic-Tac Arena',about:'Classic 3×3 Noughts & Crosses against AI or 2P local.',rules:['X moves first. Take turns placing X or O in empty cells.','Align 3 of your marks horizontally, vertically, or diagonally to win!'],controls:'Tap any empty cell on the 3×3 grid.',tips:'Control the center square or corners to force a fork in 2P mode.',setup:{minPlayers:2,maxPlayers:2,allowAI:true,defaultPlayers:2,defaultAI:1,aiDiff:'medium',onStart:function(c){if(window.TTT_START)window.TTT_START(c);}}});</script>
 
   <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
   <section id="valixis-game-guide" aria-label="Tic-Tac Arena Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">

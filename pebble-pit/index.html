@@ -88,13 +88,18 @@
 <script>
 (() => {
   // Indices: 0..5 P1 pits (bottom L->R), 6 P1 store (right), 7..12 P2 pits (top R->L), 13 P2 store (left)
-  let pits, turn, mode = 'ai', over = false, busy = false;
+  let pits, turn, mode = 'ai', aiDiff = 'medium', over = false, busy = false;
 
-  function init() {
+  function init(cfg) {
+    if (cfg) {
+      mode = cfg.aiCount === 0 ? 'pvp' : 'ai';
+      aiDiff = cfg.aiDiff || 'medium';
+    }
     pits = [4,4,4,4,4,4, 0, 4,4,4,4,4,4, 0];
     turn = 1; over = false; busy = false;
+    if (window.ValixisShell) ValixisShell.hideResult();
     render();
-    if (window.gtag) gtag('event', 'pebblepit_start', { mode });
+    if (window.gtag) gtag('event', 'pebblepit_start', { mode, aiDiff });
   }
 
   function sow(idx) {
@@ -133,8 +138,21 @@
       for (let i = 0; i < 6; i++) pits[i] = 0;
       for (let i = 7; i < 13; i++) pits[i] = 0;
       over = true;
-      if (window.ValixisAudio) window.ValixisAudio.play(pits[6] >= pits[13] ? 'win' : 'lose');
-      render(); return;
+      render();
+      if (window.ValixisShell) {
+        const won = pits[6] >= pits[13];
+        ValixisShell.showResult({
+          won: mode === 'pvp' ? true : won,
+          title: pits[6] > pits[13] ? (mode === 'pvp' ? 'PLAYER 1 WINS!' : 'YOU WIN!') : pits[13] > pits[6] ? (mode === 'pvp' ? 'PLAYER 2 WINS!' : 'AI WINS!') : 'MATCH DRAW!',
+          subtitle: `Final score: ${pits[6]} to ${pits[13]}.`,
+          stats: [{ label: mode === 'pvp' ? 'P1' : 'YOU', value: pits[6] }, { label: mode === 'pvp' ? 'P2' : 'AI', value: pits[13] }],
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => init(),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
 
     if (!extraTurn) turn = turn === 1 ? 2 : 1;
@@ -149,12 +167,15 @@
   function aiMove() {
     const valid = [7,8,9,10,11,12].filter((i) => pits[i] > 0);
     if (!valid.length) return;
-    // Prefer extra turn, then highest capture/stones
+    if (aiDiff === 'basic') {
+      sow(valid[Math.floor(Math.random() * valid.length)]);
+      return;
+    }
     let pick = valid[0], best = -1;
     for (const i of valid) {
       const end = (i + pits[i]) % 14;
       let sc = pits[i];
-      if (end === 13) sc += 20;
+      if (end === 13) sc += (aiDiff === 'hard' ? 25 : 18);
       if (end >= 7 && end <= 12 && pits[end] === 0 && pits[12 - end] > 0) sc += pits[12 - end] + 10;
       if (sc > best) { best = sc; pick = i; }
     }
@@ -206,15 +227,16 @@
     }
   }
 
-  document.getElementById('newBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init();
   document.querySelectorAll('[data-mode]').forEach((btn) => {
     btn.onclick = () => { mode = btn.dataset.mode; document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === btn)); init(); };
   });
+  window.PP_START = init;
   init();
 })();
 </script>
 <script src="../assets/js/valixis-arcade-shell.js"></script>
-<script>if(window.ValixisShell)ValixisShell.init({gameId:'pebble-pit',title:'Pebble Pit',about:'Ancient Mancala / Kalah sowing board game vs smart AI or 2P local.',rules:['Tap any pit on your bottom row to sow pebbles counter-clockwise.','Land your last pebble in your right-hand Store for an extra turn!','Land in an empty pit on your side to capture all pebbles in the opposite pit.'],controls:'Tap any non-empty pit on your side.',tips:'Count pebbles from the rightmost pits first to chain multiple extra turns!'});</script>
+<script>if(window.ValixisShell)ValixisShell.init({gameId:'pebble-pit',title:'Pebble Pit',about:'Ancient Mancala / Kalah sowing board game vs AI or 2P local.',rules:['Tap any pit on your bottom row to sow pebbles counter-clockwise.','Land your last pebble in your right-hand Store for an extra turn!','Land in an empty pit on your side to capture all pebbles in the opposite pit.'],controls:'Tap any non-empty pit on your side.',tips:'Count pebbles from the rightmost pits first to chain multiple extra turns!',setup:{minPlayers:2,maxPlayers:2,allowAI:true,defaultPlayers:2,defaultAI:1,aiDiff:'medium',onStart:function(c){if(window.PP_START)window.PP_START(c);}}});</script>
 
   <!-- Game Guide, Rules & Strategy (VALIXIS Games) -->
   <section id="valixis-game-guide" aria-label="Pebble Pit Guide &amp; Rules" style="max-width:860px;margin:28px auto 36px;padding:24px 22px;background:rgba(10,16,28,0.86);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:#94a3b8;font-family:Inter,system-ui,sans-serif;line-height:1.7;font-size:14px;position:relative;z-index:5;">

@@ -236,6 +236,15 @@
       .vx-res-card.lose .vx-res-btn { background: linear-gradient(90deg, #fb7185, #f59e0b); color: #0c060c; }
       .vx-res-sec-btn { cursor: pointer; width: 100%; border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 11px 16px; font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.1px; background: rgba(255,255,255,0.06); color: #e2e8f0; }
 
+      .vx-setup-sec { margin-bottom: 14px; text-align: left; }
+      .vx-setup-sec h3 { font: 800 10px/1 ui-monospace, monospace; letter-spacing: 1.5px; color: #fbbf24; margin-bottom: 8px; text-transform: uppercase; }
+      .vx-setup-row { display: flex; gap: 6px; flex-wrap: wrap; }
+      .vx-opt-btn { flex: 1; min-width: 72px; cursor: pointer; border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 10px 8px; font: 800 11px/1.2 ui-monospace, monospace; background: rgba(255,255,255,0.05); color: #cbd5e1; transition: all .15s; text-align: center; }
+      .vx-opt-btn.active { border-color: #38bdf8; background: rgba(56,189,248,0.18); color: #fff; box-shadow: 0 0 14px rgba(56,189,248,0.22); }
+      .vx-die { display: inline-grid; place-items: center; border-radius: 14px; background: linear-gradient(145deg, #ffffff, #e2e8f0); box-shadow: 0 6px 16px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(15,23,42,0.18); border: 2px solid rgba(255,255,255,0.9); transition: transform .15s; user-select: none; }
+      .vx-die.rolling { animation: vxDieRoll .38s ease-in-out infinite; }
+      @keyframes vxDieRoll { 0% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(-12deg) scale(1.08); } 50% { transform: rotate(10deg) scale(0.95); } 75% { transform: rotate(-6deg) scale(1.05); } 100% { transform: rotate(0deg) scale(1); } }
+
       .vx-guide-card { max-width: 760px; width: calc(100% - 24px); margin: 18px auto 14px; background: rgba(13, 22, 40, 0.9); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 14px; padding: 16px 18px; text-align: left; color: #e2e8f0; }
       .vx-guide-card h3 { font: 800 11px/1 ui-monospace, monospace; letter-spacing: 1.8px; color: #fbbf24; margin-bottom: 8px; }
       .vx-guide-card p { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 8px; }
@@ -334,21 +343,124 @@
     `;
     document.body.appendChild(modal);
 
+    let firstInfoDismiss = true;
     const openModal = () => { modal.classList.remove('hidden'); ValixisAudio.play('click'); };
     const closeModal = () => {
       modal.classList.add('hidden');
       ValixisAudio.unlock();
       ValixisAudio.play('click');
+      if (firstInfoDismiss && cfg.setup) {
+        firstInfoDismiss = false;
+        openSetupModal(cfg.setup);
+      } else {
+        firstInfoDismiss = false;
+      }
     };
     infoBtn.onclick = openModal;
     modal.querySelector('#vxInfoClose').onclick = closeModal;
     modal.querySelector('#vxInfoPlay').onclick = closeModal;
     modal.onclick = (e) => { if (e.target === modal) closeModal(); };
 
+    if (cfg.setup) {
+      const setupBtn = document.createElement('button');
+      setupBtn.type = 'button';
+      setupBtn.className = 'vx-icon-btn';
+      setupBtn.id = 'vxSetupBtn';
+      setupBtn.title = 'Players & AI Mode';
+      setupBtn.innerHTML = '<span>👥</span><span class="vx-btn-label">SETUP</span>';
+      setupBtn.onclick = () => { ValixisAudio.play('click'); openSetupModal(cfg.setup); };
+      wrap.insertBefore(setupBtn, infoBtn);
+    }
+
     // Auto-display tutorial popup on game open (unless explicitly disabled)
     if (cfg.autoShowRules !== false) {
       modal.classList.remove('hidden');
+    } else if (cfg.setup) {
+      openSetupModal(cfg.setup);
     }
+  }
+
+  function openSetupModal(setupCfg) {
+    injectStyles();
+    let modal = document.getElementById('vxSetupModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'vxSetupModal';
+      modal.className = 'vx-info-backdrop hidden';
+      modal.innerHTML = `
+        <div class="vx-info-card" role="dialog" aria-modal="true" aria-label="Match Setup">
+          <div class="vx-info-head">
+            <h2>MATCH SETUP</h2>
+            <button type="button" class="vx-info-close" id="vxSetupClose" aria-label="Close">✕</button>
+          </div>
+          <div id="vxSetupBody"></div>
+          <button type="button" class="vx-info-play" id="vxSetupGo">START MATCH</button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+    const minP = setupCfg.minPlayers || 2;
+    const maxP = setupCfg.maxPlayers || 2;
+    let players = setupCfg.players || setupCfg.defaultPlayers || minP;
+    let aiCount = setupCfg.aiCount !== undefined ? setupCfg.aiCount : (setupCfg.defaultAI !== undefined ? setupCfg.defaultAI : 1);
+    let aiDiff = setupCfg.aiDiff || 'medium';
+
+    const body = modal.querySelector('#vxSetupBody');
+    function drawSetup() {
+      if (aiCount >= players) aiCount = Math.max(0, players - 1);
+      let html = '';
+      if (maxP > minP) {
+        html += `<div class="vx-setup-sec"><h3>NUMBER OF PLAYERS</h3><div class="vx-setup-row">`;
+        for (let p = minP; p <= maxP; p++) {
+          html += `<button type="button" class="vx-opt-btn${players === p ? ' active' : ''}" data-p="${p}">${p} PLAYERS</button>`;
+        }
+        html += `</div></div>`;
+      }
+      if (setupCfg.allowAI !== false) {
+        html += `<div class="vx-setup-sec"><h3>AI OPPONENTS</h3><div class="vx-setup-row">`;
+        for (let a = 0; a < players; a++) {
+          const label = a === 0 ? `0 AI (ALL HUMAN)` : `${a} AI`;
+          html += `<button type="button" class="vx-opt-btn${aiCount === a ? ' active' : ''}" data-a="${a}">${label}</button>`;
+        }
+        html += `</div></div>`;
+      }
+      if (setupCfg.allowAI !== false && aiCount > 0) {
+        html += `<div class="vx-setup-sec"><h3>AI DIFFICULTY</h3><div class="vx-setup-row">`;
+        [['basic', 'BASIC'], ['medium', 'MEDIUM'], ['hard', 'HARD']].forEach(([k, lbl]) => {
+          html += `<button type="button" class="vx-opt-btn${aiDiff === k ? ' active' : ''}" data-d="${k}">${lbl}</button>`;
+        });
+        html += `</div></div>`;
+      }
+      body.innerHTML = html;
+      body.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => {
+        players = Number(b.dataset.p);
+        if (aiCount >= players) aiCount = players - 1;
+        ValixisAudio.play('click');
+        drawSetup();
+      });
+      body.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+        aiCount = Number(b.dataset.a);
+        ValixisAudio.play('click');
+        drawSetup();
+      });
+      body.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => {
+        aiDiff = b.dataset.d;
+        ValixisAudio.play('click');
+        drawSetup();
+      });
+    }
+    drawSetup();
+    modal.querySelector('#vxSetupClose').onclick = () => modal.classList.add('hidden');
+    modal.querySelector('#vxSetupGo').onclick = () => {
+      modal.classList.add('hidden');
+      ValixisAudio.unlock();
+      ValixisAudio.play('click');
+      setupCfg.players = players;
+      setupCfg.aiCount = aiCount;
+      setupCfg.aiDiff = aiDiff;
+      if (setupCfg.onStart) setupCfg.onStart({ players, aiCount, aiDiff });
+    };
+    modal.classList.remove('hidden');
   }
 
   function ensureResultModal() {
@@ -430,6 +542,22 @@
     hideResult() {
       const modal = document.getElementById('vxResultModal');
       if (modal) modal.classList.add('hidden');
+    },
+    openSetup(setupCfg) {
+      openSetupModal(setupCfg);
+    },
+    dieSVG(val, size = 48, dotColor = '#0f172a') {
+      const v = Math.max(1, Math.min(6, Number(val) || 1));
+      const coords = {
+        1: [[50, 50]],
+        2: [[28, 28], [72, 72]],
+        3: [[28, 28], [50, 50], [72, 72]],
+        4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+        5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+        6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+      }[v];
+      const dots = coords.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="10.5" fill="${dotColor}"/>`).join('');
+      return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="Die ${v}">${dots}</svg>`;
     }
   };
 })();

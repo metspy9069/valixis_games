@@ -236,21 +236,37 @@
     if (!allMoves(b, turn).length) {
       over = true;
       const winner = turn === 1 ? 'BLACK' : 'RED';
-      document.getElementById('endTitle').textContent = `${winner} WINS!`;
-      document.getElementById('endSub').textContent = winner === 'RED' ? 'Superior diagonal tactics!' : 'The Pro AI outmaneuvered you!';
-      document.getElementById('endModal').classList.remove('hidden');
-      if (window.ValixisAudio) window.ValixisAudio.play(winner === 'RED' || mode === 'pvp' ? 'win' : 'lose');
+      render();
+      if (window.ValixisShell) {
+        const won = winner === 'RED' || mode === 'pvp';
+        ValixisShell.showResult({
+          won,
+          title: winner === 'RED' ? (mode === 'pvp' ? 'RED WINS!' : 'YOU WIN!') : (mode === 'pvp' ? 'BLACK WINS!' : 'AI WINS!'),
+          subtitle: winner === 'RED' ? 'Superior diagonal tactics!' : 'The AI outmaneuvered you!',
+          stats: [{ label: 'MODE', value: mode === 'ai' ? `AI (${aiDiff.toUpperCase()})` : '2P LOCAL' }],
+          primaryLabel: 'PLAY AGAIN',
+          onPrimary: () => init(),
+          secondaryLabel: 'EXIT',
+          onSecondary: () => { window.location.href = '../'; }
+        });
+      }
+      return;
     }
     render();
     if (!over && mode === 'ai' && turn === 2) setTimeout(aiMove, 380);
   }
 
+  let aiDiff = 'medium';
   function aiMove() {
     const list = allMoves(b, 2);
     if (!list.length) { over = true; render(); return; }
+    if (aiDiff === 'basic') {
+      execMove(list[Math.floor(Math.random() * list.length)]); return;
+    }
+    const depth = aiDiff === 'hard' ? 3 : 1;
     let best = -Infinity, chosen = list[0];
     for (const m of list) {
-      const val = alphabeta(applySim(b, m), 3, -Infinity, Infinity, false) + Math.random() * 0.25;
+      const val = alphabeta(applySim(b, m), depth, -Infinity, Infinity, false) + Math.random() * 0.25;
       if (val > best) { best = val; chosen = m; }
     }
     execMove(chosen);
@@ -304,23 +320,32 @@
     document.getElementById('endModal').classList.add('hidden');
     render();
   };
-  document.getElementById('newBtn').onclick = init;
-  document.getElementById('againBtn').onclick = init;
+  document.getElementById('newBtn').onclick = () => init();
+  document.getElementById('againBtn').onclick = () => init();
   document.querySelectorAll('.mode').forEach((btn) => {
     btn.onclick = () => { mode = btn.dataset.mode; document.querySelectorAll('.mode').forEach((x) => x.classList.toggle('active', x === btn)); init(); };
   });
   if (window.ValixisShell) {
     window.ValixisShell.init({
       gameId: 'valixis-checkers',
-      title: 'VALIXIS Checkers Pro',
-      about: 'Classic 8×8 tournament Checkers with forced captures, multi-jumps, crowned Kings, and a 4-ply Alpha-Beta Pro AI.',
+      title: 'VALIXIS Checkers',
+      about: 'Classic 8×8 tournament Checkers with forced captures, multi-jumps, and crowned Kings.',
       rules: [
         'Move diagonally forward one square onto dark tiles.',
         'Captures are mandatory! Jump over an adjacent enemy piece to capture it — chain multi-jumps in one turn!',
         'Reach the opposite back row to crown a King (♛), which can move & capture backward too.'
       ],
       controls: 'Tap a piece to highlight legal moves/jumps, then tap the target square.',
-      tips: 'Keep your back-row guard intact as long as possible to stop your opponent from crowning Kings!'
+      tips: 'Keep your back-row guard intact as long as possible to stop your opponent from crowning Kings!',
+      setup: {
+        minPlayers: 2, maxPlayers: 2, allowAI: true, defaultPlayers: 2, defaultAI: 1, aiDiff: 'medium',
+        onStart: (c) => {
+          mode = c.aiCount === 0 ? 'pvp' : 'ai';
+          aiDiff = c.aiDiff || 'medium';
+          if (window.ValixisShell) ValixisShell.hideResult();
+          init();
+        }
+      }
     });
   }
   init();

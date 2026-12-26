@@ -1,0 +1,26 @@
+{
+  "name": "Road Riot 3D | VALIXIS Games",
+  "short_name": "Road Riot",
+  "description": "Free browser-native 3D arcade highway racer. Drift at 300+ KM/H, hit stunt ramps, trigger kinetic EMPs, and challenge friends.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#060911",
+  "theme_color": "#060911",
+  "categories": ["games", "racing", "action"],
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

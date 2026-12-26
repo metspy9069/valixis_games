@@ -23,8 +23,7 @@ import {
   buildLowPolyVehicleMesh
 } from './traffic.js';
 import { progression, ACHIEVEMENTS } from './progression.js';
-
-import { shop } from './shop.js';
+import { escapeHtml, buildSocialShareCopy, shareOrDownloadRaceCard } from './shareCard.js';
 import { NPCCar } from './npcCar.js';
 import { PedestrianManager } from './pedestrians.js';
 import { loadJSON } from './utils/loadJSON.js';
@@ -541,7 +540,22 @@ class RoadRiotGame {
 
       // Network Modal
       networkModal: document.querySelector('#network-modal'),
-      networkCloseBtn: document.querySelector('#network-close-btn')
+      networkCloseBtn: document.querySelector('#network-close-btn'),
+
+      // Public Launch: Onboarding, Rival Challenge, PWA & Viral Share UI
+      firstRunHint: document.querySelector('#first-run-hint'),
+      mobileInterceptorCluster: document.querySelector('#mobile-interceptor-cluster'),
+      challengeBanner: document.querySelector('#challenge-banner'),
+      challengeBannerText: document.querySelector('#challenge-banner-text'),
+      challengeAcceptBtn: document.querySelector('#challenge-accept-btn'),
+      installPwaBtn: document.querySelector('#install-pwa-btn'),
+      menuCustomizeToggle: document.querySelector('#menu-customize-toggle'),
+      runPbDelta: document.querySelector('#run-pb-delta'),
+      driverHandleInput: document.querySelector('#driver-handle-input'),
+      shareCardBtn: document.querySelector('#share-card-btn'),
+      challengeFriendBtn: document.querySelector('#challenge-friend-btn'),
+      shareWhatsappBtn: document.querySelector('#share-whatsapp-btn'),
+      shareXBtn: document.querySelector('#share-x-btn')
     };
   }
 
@@ -1550,6 +1564,8 @@ class RoadRiotGame {
     this.ui.pauseModal?.classList.add('hidden');
     this.ui.gameoverModal?.classList.add('hidden');
     this.ui.hud?.classList.add('hidden');
+    this.ui.mobileInterceptorCluster?.classList.add('hidden');
+    this.ui.firstRunHint?.classList.add('hidden');
     this.ui.checkpointBanner?.classList.add('hidden');
     this.ui.overlayRedAlert?.classList.add('hidden');
     this.ui.draftingContainer?.classList.add('hidden');
@@ -1911,6 +1927,21 @@ class RoadRiotGame {
         try { btn.setPointerCapture?.(ev.pointerId); } catch (e) {}
         this.touchTracker.pressButton(ev.pointerId, key);
         this.triggerHapticChannel('touch_tap', { vibratePattern: 16, durationMs: 18, cooldownMs: 50 });
+        if (key === 'KeyQ') {
+          this.deploySpikeStrip();
+          btn.classList.add('is-pressed');
+          return;
+        }
+        if (key === 'KeyE' && this.gameMode === 'INTERCEPTOR') {
+          this.toggleSiren();
+          btn.classList.add('is-pressed');
+          return;
+        }
+        if (key === 'KeyF') {
+          this.triggerKineticEmp();
+          btn.classList.add('is-pressed');
+          return;
+        }
         this.keys.add(key);
         btn.classList.add('is-pressed');
       };
@@ -2203,6 +2234,117 @@ class RoadRiotGame {
     this.ui.btnCloudSyncNow?.addEventListener('click', async () => {
       const res = await progression.syncToCloud('manual');
       this.toast(res.synced ? 'CLOUD PROFILE SYNCED!' : 'SAVED LOCALLY (OFFLINE QUEUED)', res.synced ? 'green' : 'cyan');
+    });
+
+    // Public Launch: Mobile Quick-Play toggle, Challenge Accept, PWA Install & Viral Share actions
+    this.ui.menuCustomizeToggle?.addEventListener('click', () => {
+      const expanded = this.ui.menuModal?.classList.toggle('mobile-quick-play') === false;
+      this.ui.menuCustomizeToggle.textContent = expanded ? 'HIDE OPTIONS' : 'MODES & CARS';
+    });
+
+    this.ui.challengeAcceptBtn?.addEventListener('click', () => {
+      this.gameMode = 'ENDLESS';
+      this.startCountdown();
+    });
+
+    this._deferredInstallPrompt = null;
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        this._deferredInstallPrompt = e;
+        this.ui.installPwaBtn?.classList.remove('hidden');
+      });
+    }
+    this.ui.installPwaBtn?.addEventListener('click', async () => {
+      if (!this._deferredInstallPrompt) return;
+      this._deferredInstallPrompt.prompt();
+      const choice = await this._deferredInstallPrompt.userChoice;
+      this._deferredInstallPrompt = null;
+      this.ui.installPwaBtn?.classList.add('hidden');
+      if (choice?.outcome === 'accepted' && window.ValixisTelemetry) {
+        window.ValixisTelemetry.trackEvent?.('pwa_installed', { gameId: 'road-riot' });
+      }
+    });
+
+    this.ui.driverHandleInput?.addEventListener('change', (e) => {
+      const saved = progression.setDriverHandle(e.target.value);
+      e.target.value = saved;
+    });
+
+    const getLastRunSharePayload = () => {
+      const s = progression.activeRunStats;
+      const carId = this.player?.currentVehicleId || progression.data.selectedVehicle || 'apex';
+      const car = VEHICLE_ROSTER[carId] || {};
+      const handle = progression.setDriverHandle(this.ui.driverHandleInput?.value || progression.getDriverHandle());
+      const rank = progression.getRank(this.distance);
+      const shareUrl = progression.generateShareUrl(this.distance, this.score, handle, carId);
+      const copy = buildSocialShareCopy({
+        distance: this.distance,
+        score: this.score,
+        topSpeed: s.topSpeed,
+        carName: car.name || 'Valixis Apex GT',
+        mode: this.gameMode,
+        shareUrl
+      });
+      return {
+        shareUrl,
+        copy,
+        cardData: {
+          distance: this.distance,
+          score: this.score,
+          topSpeed: s.topSpeed,
+          nearMisses: s.nearMisses,
+          rankTitle: rank.title,
+          rankColor: rank.color,
+          driverName: handle,
+          carName: car.name || 'VALIXIS APEX GT',
+          biome: this.world?.currentTheme || 'MIDNIGHT',
+          mode: this.gameMode,
+          previewSrc: this._getPreviewPath(carId)
+        }
+      };
+    };
+
+    this.ui.shareCardBtn?.addEventListener('click', async () => {
+      const { shareUrl, cardData } = getLastRunSharePayload();
+      const res = await shareOrDownloadRaceCard(cardData, shareUrl);
+      if (res.method === 'native_share') this.toast('SCORE CARD SHARED!', 'green');
+      else if (res.method === 'download') this.toast('CARD SAVED + LINK COPIED!', 'green');
+      else if (res.method === 'failed') this.toast('COULD NOT GENERATE CARD', 'red');
+      window.ValixisTelemetry?.trackEvent?.('share_click', { gameId: 'road-riot', channel: 'card_' + res.method });
+    });
+
+    this.ui.challengeFriendBtn?.addEventListener('click', async () => {
+      const { shareUrl, copy } = getLastRunSharePayload();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Road Riot 3D Challenge', text: copy, url: shareUrl });
+          this.toast('CHALLENGE SHARED!', 'green');
+          window.ValixisTelemetry?.trackEvent?.('share_click', { gameId: 'road-riot', channel: 'challenge_native' });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        this.toast('CHALLENGE LINK COPIED!', 'green');
+      } catch (e) {
+        this.toast('LINK READY: ' + shareUrl.slice(0, 40), 'gold');
+      }
+      window.ValixisTelemetry?.trackEvent?.('share_click', { gameId: 'road-riot', channel: 'challenge_copy' });
+    });
+
+    this.ui.shareWhatsappBtn?.addEventListener('click', () => {
+      const { copy } = getLastRunSharePayload();
+      window.open(`https://wa.me/?text=${encodeURIComponent(copy)}`, '_blank', 'noopener');
+      window.ValixisTelemetry?.trackEvent?.('share_click', { gameId: 'road-riot', channel: 'whatsapp' });
+    });
+
+    this.ui.shareXBtn?.addEventListener('click', () => {
+      const { copy } = getLastRunSharePayload();
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(copy)}`, '_blank', 'noopener');
+      window.ValixisTelemetry?.trackEvent?.('share_click', { gameId: 'road-riot', channel: 'x' });
     });
 
     this.ui.sliderVolEngine?.addEventListener('input', e => {
@@ -2771,6 +2913,10 @@ class RoadRiotGame {
     this.activeChallenge = challenge || null;
     if (challenge) {
       this.world.setChallengeTarget(challenge.distance, challenge.name);
+      if (this.ui.challengeBanner && this.ui.challengeBannerText) {
+        this.ui.challengeBannerText.textContent = `CHALLENGE: BEAT ${challenge.name.toUpperCase()}'S ${challenge.distance.toLocaleString()}M RUN (+1,000 CR BONUS)`;
+        this.ui.challengeBanner.classList.remove('hidden');
+      }
       setTimeout(() => {
         this.toast(`CHALLENGE: Beat ${challenge.name}'s mark at ${challenge.distance}m!`, 'gold');
       }, 1000);
@@ -2950,6 +3096,23 @@ class RoadRiotGame {
     this.ui.pauseModal?.classList.add('hidden');
     this.ui.hud?.classList.remove('hidden');
     this.ui.mobileControls?.classList.remove('hidden');
+    this.ui.mobileInterceptorCluster?.classList.toggle('hidden', this.gameMode !== 'INTERCEPTOR');
+    this._runStartedAt = Date.now();
+    if ((progression.data.totalRuns || 0) === 0 && this.ui.firstRunHint) {
+      this.ui.firstRunHint.classList.remove('hidden');
+      clearTimeout(this._firstRunHintTimer);
+      this._firstRunHintTimer = setTimeout(() => {
+        this.ui.firstRunHint?.classList.add('hidden');
+      }, 3700);
+    }
+    window.ValixisTelemetry?.trackEvent?.('run_start', {
+      gameId: 'road-riot',
+      mode: this.gameMode,
+      biome: this.world?.currentTheme || 'midnight',
+      vehicle: this.player?.currentVehicleId || 'apex',
+      tier: this.tierConfig?.id || 'mid',
+      challenged: Boolean(this.activeChallenge)
+    });
     if (this.turntableMesh) this.turntableMesh.visible = false;
     this.ui.countdownOverlay.classList.remove('show');
     this.distance = 0;
@@ -3052,12 +3215,36 @@ class RoadRiotGame {
       }
     }
 
+    const previousBestDist = progression.data.bestDistance || 0;
+    const handle = progression.getDriverHandle();
     progression.activeRunStats.distance = this.distance;
     progression.activeRunStats.score = this.score;
     progression.recordRunEnd();
     if (this.gameMode === 'ENDLESS') {
-      progression.recordEndlessLeaderboard(this.distance, this.score, 'You', this.player.currentVehicleId);
+      progression.recordEndlessLeaderboard(this.distance, this.score, handle, this.player.currentVehicleId);
     }
+    if (this.ui.driverHandleInput) {
+      this.ui.driverHandleInput.value = progression.data.driverHandle || '';
+    }
+    if (this.ui.runPbDelta) {
+      this.ui.runPbDelta.classList.remove('hidden', 'behind');
+      const delta = Math.floor(this.distance - previousBestDist);
+      if (this.distance > previousBestDist && this.distance > 10) {
+        this.ui.runPbDelta.textContent = previousBestDist > 0 ? `NEW PERSONAL BEST! +${delta.toLocaleString()}M` : 'FIRST RUN COMPLETE — SET A NEW RECORD!';
+      } else {
+        this.ui.runPbDelta.classList.add('behind');
+        this.ui.runPbDelta.textContent = `${Math.max(1, Math.floor(previousBestDist - this.distance)).toLocaleString()}M TO BEAT PERSONAL BEST`;
+      }
+    }
+    window.ValixisTelemetry?.trackEvent?.('run_end', {
+      gameId: 'road-riot',
+      mode: this.gameMode,
+      distance: Math.floor(this.distance),
+      score: Math.floor(this.score),
+      topSpeed: Math.round(progression.activeRunStats.topSpeed),
+      isWinner: Boolean(isWinner),
+      durationSec: this._runStartedAt ? Math.round((Date.now() - this._runStartedAt) / 1000) : 0
+    });
 
     this.ui.runDist.textContent = `${Math.floor(this.distance)}m`;
     this.ui.runScore.textContent = this.score.toLocaleString();
@@ -3094,6 +3281,8 @@ class RoadRiotGame {
     }
 
     this.ui.hud.classList.add('hidden');
+    this.ui.mobileInterceptorCluster?.classList.add('hidden');
+    this.ui.firstRunHint?.classList.add('hidden');
     this.ui.gameoverModal.classList.remove('hidden');
   }
 
@@ -3492,13 +3681,13 @@ class RoadRiotGame {
       </div>
     `;
 
-    // Day 26: Global Speed Trap & Endless Leaderboards Panel
+    // Day 26: Local Records & Rival Benchmarks Panel (HTML-escaped driver names)
     const lb = progression.getLeaderboardTelemetry();
-    const topNeon = (lb.speedTrap?.neon || []).slice(0, 3).map((e, i) => `<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>#${i + 1} ${e.driver}</span><span style="color:#00d9ff;">${e.speedKmh} KM/H</span></div>`).join('');
-    const topEndless = (lb.endless || []).slice(0, 3).map((e, i) => `<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>#${i + 1} ${e.driver}</span><span style="color:#ffb800;">${e.distance.toLocaleString()}m</span></div>`).join('');
+    const topNeon = (lb.speedTrap?.neon || []).slice(0, 3).map((e, i) => `<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>#${i + 1} ${escapeHtml(e.driver)}</span><span style="color:#00d9ff;">${Math.round(Number(e.speedKmh) || 0)} KM/H</span></div>`).join('');
+    const topEndless = (lb.endless || []).slice(0, 3).map((e, i) => `<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>#${i + 1} ${escapeHtml(e.driver)}</span><span style="color:#ffb800;">${Math.floor(Number(e.distance) || 0).toLocaleString()}m</span></div>`).join('');
     const leaderboardHtml = `
       <div id="leaderboards-panel" style="margin-top:12px; padding:12px; background:rgba(0,0,0,0.35); border-radius:10px; border:1px solid rgba(0,217,255,0.2); font-family:var(--font-mono); font-size:10px; color:#e2e8f0;">
-        <div style="font-weight:800; color:#00d9ff; letter-spacing:1.2px; margin-bottom:6px;">GLOBAL LEADERBOARDS (NEON TRAP / ENDLESS)</div>
+        <div style="font-weight:800; color:#00d9ff; letter-spacing:1.2px; margin-bottom:6px;">LOCAL RECORDS &amp; BENCHMARKS (NEON / ENDLESS)</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
           <div>${topNeon}</div>
           <div>${topEndless}</div>
@@ -3714,9 +3903,10 @@ class RoadRiotGame {
 
     if (this.state !== 'RUNNING') return;
 
-    // Tactical EMP Cooldown & Triggers
+    // Tactical EMP Cooldown & Triggers (E is reserved for Police Siren in INTERCEPTOR mode)
     if (this.empCooldown > 0) this.empCooldown -= dt;
-    if (this.keys.has('KeyE') || this.keys.has('e') || this.keys.has('E') || this.keys.has('KeyF')) {
+    const empNonInterceptor = this.gameMode !== 'INTERCEPTOR' && (this.keys.has('KeyE') || this.keys.has('e') || this.keys.has('E'));
+    if (this.keys.has('KeyF') || this.keys.has('f') || this.keys.has('F') || empNonInterceptor) {
       this.triggerKineticEmp();
     }
 
@@ -4110,7 +4300,7 @@ class RoadRiotGame {
         }
         audio.play('speed_trap');
         const trapCr = progression.recordEconomyEvent('speedTrap', 1);
-        progression.recordSpeedTrapLeaderboard(this.world.currentBiome || 'neon', kmh, 'You', this.player.currentVehicleId);
+        progression.recordSpeedTrapLeaderboard(this.world.currentBiome || 'neon', kmh, progression.getDriverHandle(), this.player.currentVehicleId);
         this.toast(`📸 RADAR SPEED TRAP: ${Math.round(kmh)} KM/H! +350 PTS (+${trapCr} CR)`, 'gold');
         this.score += 350 * this.multiplier;
         this.increaseHeat(1);

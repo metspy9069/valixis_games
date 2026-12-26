@@ -30,7 +30,6 @@ class RoadAudioEngine {
       collision: './assets/audio/crash.mp3',
       pickup: './assets/audio/pickup.mp3',
       engine: './assets/audio/engine-natural.mp3',
-      engine_ogg: './assets/audio/engine.ogg',
       boost_pad: './assets/audio/boost_pad.mp3',
       booster: './assets/audio/boost_pad.mp3',
       ramp_launch: './assets/audio/ramp_launch.mp3',
@@ -196,7 +195,7 @@ class RoadAudioEngine {
         const decoded = await this.ctx.decodeAudioData(ab);
         for (const k of keys) {
           this.buffers[k] = decoded;
-          if ((k === 'engine' || k === 'engine_ogg') && this.isEngineRunning && !this.engineSampleNode) {
+          if (k === 'engine' && this.isEngineRunning && !this.engineSampleNode) {
             this.startEngineSample();
           }
         }
@@ -209,7 +208,7 @@ class RoadAudioEngine {
 
   startEngineSample() {
     if (!this.ctx || this.engineSampleNode) return;
-    const buf = this.buffers['engine'] || this.buffers['engine_ogg'];
+    const buf = this.buffers['engine'];
     if (!buf) return;
 
     try {
@@ -681,7 +680,7 @@ class RoadAudioEngine {
     const now = this.ctx.currentTime;
 
     // Lazily mount supercar audio sample if decoding completed during run
-    if (!this.engineSampleNode && (this.buffers['engine'] || this.buffers['engine_ogg']) && this.isEngineRunning) {
+    if (!this.engineSampleNode && this.buffers['engine'] && this.isEngineRunning) {
       this.startEngineSample();
     }
 

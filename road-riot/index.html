@@ -5,20 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Road Riot 3D | VALIXIS Games</title>
-  <meta name="description" content="Road Riot 3D - High-octane arcade highway combat racer by VALIXIS Games. Thread near misses, drift at 300+ KM/H, unleash missiles & EMPs, and challenge your friends.">
+  <meta name="description" content="Road Riot 3D - Free browser-native 3D arcade highway racer by VALIXIS Games. Drift at 300+ KM/H, hit stunt ramps, trigger kinetic EMPs, master 5 race modes, and challenge friends.">
   <meta name="theme-color" content="#060911">
   <link rel="canonical" href="https://games.valixis.tech/road-riot/">
+  <link rel="manifest" href="./manifest.json">
 
   <!-- Open Graph & Twitter Card -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="VALIXIS Games">
-  <meta property="og:title" content="Road Riot 3D — Next-Gen Arcade Highway Racer">
-  <meta property="og:description" content="High-octane browser-native 3D combat racing by VALIXIS Games. Zero downloads, pure hyperspeed.">
+  <meta property="og:title" content="Road Riot 3D — Instant Browser Highway Racer">
+  <meta property="og:description" content="Drift at 300+ KM/H, hit stunt ramps, unleash kinetic EMPs, and challenge friends — zero downloads, free in your browser.">
   <meta property="og:url" content="https://games.valixis.tech/road-riot/">
   <meta property="og:image" content="https://games.valixis.tech/assets/logos/road-riot-title.jpg">
+  <meta property="og:image:width" content="1376">
+  <meta property="og:image:height" content="768">
+  <meta property="og:image:alt" content="Road Riot 3D neon supercar racing on a cyberpunk highway">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Road Riot 3D — Next-Gen Arcade Highway Racer">
-  <meta name="twitter:description" content="High-octane browser-native 3D combat racing by VALIXIS Games. Zero downloads, pure hyperspeed.">
+  <meta name="twitter:title" content="Road Riot 3D — Instant Browser Highway Racer">
+  <meta name="twitter:description" content="Drift at 300+ KM/H, hit stunt ramps, unleash kinetic EMPs, and challenge friends — zero downloads, free in your browser.">
   <meta name="twitter:image" content="https://games.valixis.tech/assets/logos/road-riot-title.jpg">
   <script type="application/ld+json">
   {
@@ -27,7 +31,7 @@
     "name": "Road Riot 3D",
     "url": "https://games.valixis.tech/road-riot/",
     "image": "https://games.valixis.tech/assets/logos/road-riot-title.jpg",
-    "description": "High-octane 3D arcade highway combat racer in your browser with drifting, missiles, EMPs, and zero downloads.",
+    "description": "Free browser-native 3D arcade highway racer featuring drifting, nitro overdrive, kinetic EMPs, stunt ramps, 5 race modes, and shareable friend challenges.",
     "genre": ["Racing", "Action", "Arcade"],
     "gamePlatform": ["Web Browser", "Desktop", "Mobile"],
     "applicationCategory": "Game",
@@ -50,11 +54,7 @@
         gtag('js', new Date());
         gtag('config', 'G-9SGCBYSRYB');
         gtag('config', 'GTM-KTXSRLWK');
-        const a = document.createElement('script');
-        a.async = true;
-        a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6059224677913709';
-        a.crossOrigin = 'anonymous';
-        document.head.appendChild(a);
+        // AdSense paused for public launch window: zero intrusive overlays & smoother Potato/mobile FPS
       }, 1500);
     }, { once: true });
   </script>
@@ -69,7 +69,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="./css/style.css">
-  <link rel="stylesheet" href="./css/shop.css">
 </head>
 <body>
   <!-- Film grain SVG overlay removed for Potato & Mid-Range PC GPU compositor performance -->
@@ -81,7 +80,7 @@
       <div class="preloader-branding">
         <div class="preloader-pill">VALIXIS HIGH-PERFORMANCE ENGINE</div>
         <h1 class="preloader-title">ROAD RIOT 3D</h1>
-        <div class="preloader-subtitle">DRACO GEOMETRY &bull; KTX2 GPU STREAMING PIPELINE</div>
+        <div class="preloader-subtitle">INSTANT 3D HIGHWAY ENGINE &bull; DRACO STREAMING</div>
       </div>
       <div class="preloader-track">
         <div id="preloader-progress-bar" class="preloader-fill" style="width: 0%;">
@@ -373,11 +372,17 @@
       </div>
     </footer>
 
+    <!-- One-time First-Run Controls Hint -->
+    <div id="first-run-hint" class="first-run-hint hidden" role="status">
+      <span class="hint-desktop">&larr; &rarr; STEER &bull; S DRIFT &bull; SPACE NITRO &bull; F EMP</span>
+      <span class="hint-mobile">TAP &lsaquo; &rsaquo; TO STEER &bull; NITRO &bull; BRAKE &bull; EMP</span>
+    </div>
+
     <!-- Desktop Controls Hint -->
-    <div id="controls-hint">A / D or &larr; / &rarr;: STEER &bull; S or &darr;: BRAKE &amp; DRIFT &bull; SPACE / SHIFT: NITRO &bull; F: KINETIC EMP &bull; E: SIREN (PATROL)</div>
+    <div id="controls-hint">A / D or &larr; / &rarr;: STEER &bull; S or &darr;: BRAKE &amp; DRIFT &bull; SPACE / SHIFT: NITRO &bull; F: KINETIC EMP &bull; Q / E: SPIKES &amp; SIREN (PATROL)</div>
 
     <!-- Mobile Touch Controls (Inside #hud so hidden in Menu/Garage/GameOver) -->
-    <div id="mobile-controls" class="joystick-mode">
+    <div id="mobile-controls" class="buttons-mode">
       <div id="touch-joystick-zone" class="touch-joystick-zone" aria-label="Virtual Steering Joystick">
         <div id="virtual-joystick-base" class="virtual-joystick-base idle">
           <div class="virtual-joystick-crosshair"></div>
@@ -388,9 +393,13 @@
         <button class="touch-btn" data-key="ArrowLeft" aria-label="Steer Left">&lsaquo;</button>
         <button class="touch-btn" data-key="ArrowRight" aria-label="Steer Right">&rsaquo;</button>
       </div>
+      <div id="mobile-interceptor-cluster" class="touch-cluster touch-interceptor-cluster hidden">
+        <button class="touch-btn interceptor-touch-btn" data-key="KeyQ" aria-label="Deploy Spike Strips">SPIKE</button>
+        <button class="touch-btn interceptor-touch-btn" data-key="KeyE" aria-label="Toggle Police Siren">SIREN</button>
+      </div>
       <div id="touch-action-cluster" class="touch-cluster">
         <button class="touch-btn brake-btn" data-key="ArrowDown" aria-label="Brake and Drift">BRAKE</button>
-        <button class="touch-btn emp-touch-btn" data-key="KeyE" aria-label="Kinetic EMP">⚡ EMP</button>
+        <button class="touch-btn emp-touch-btn" data-key="KeyF" aria-label="Kinetic EMP">⚡ EMP</button>
         <button class="touch-btn boost-btn" data-key=" " aria-label="Boost">NITRO</button>
       </div>
     </div>
@@ -399,7 +408,13 @@
   <!-- ========================================================= -->
   <!-- 3D SPATIAL MAIN MENU & VEHICLE SHOWCASE HUD               -->
   <!-- ========================================================= -->
-  <div id="menu-modal" class="menu-spatial-hud">
+  <div id="menu-modal" class="menu-spatial-hud mobile-quick-play">
+    <!-- Incoming Rival Challenge Banner (shown only when ?challenge= is present) -->
+    <div id="challenge-banner" class="challenge-banner hidden" role="alert">
+      <div class="challenge-banner-text" id="challenge-banner-text">RIVAL CHALLENGE ACTIVE</div>
+      <button id="challenge-accept-btn" class="challenge-accept-btn">ACCEPT CHALLENGE</button>
+    </div>
+
     <!-- Top HUD Navigation Bar -->
     <header class="menu-top-bar glass-panel">
       <div class="menu-brand-group">
@@ -421,6 +436,7 @@
       </div>
 
       <div class="menu-top-actions">
+        <button id="install-pwa-btn" class="btn-secondary install-pwa-btn hidden" title="Install Road Riot 3D App">INSTALL</button>
         <div class="menu-credits-badge">
           <span class="cr-symbol">CR</span> <span id="menu-coins">0</span> CREDITS
         </div>
@@ -607,6 +623,7 @@
 
       <!-- Start Race Launch Trigger -->
       <div class="menu-launch-cluster">
+        <button id="menu-customize-toggle" class="btn-secondary mobile-customize-toggle" type="button">MODES &amp; CARS</button>
         <button id="start-btn" class="btn-primary start-race-btn">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
           <span class="launch-text">START RACE</span>
@@ -908,7 +925,7 @@
             <span class="setting-label">MOTION BLUR / SPEED LINES</span>
             <button id="toggle-motion-blur" class="setting-toggle active">ON</button>
           </div>
-          <div class="setting-row">
+          <div class="setting-row hidden">
             <span class="setting-label">CLOUD PROFILE SYNC</span>
             <button id="btn-cloud-sync-now" class="setting-toggle active">SYNC NOW</button>
           </div>
@@ -1002,6 +1019,7 @@
           <div class="run-rank-banner">
             <div style="font-family:var(--font-mono); font-size:9px; letter-spacing:2px; color:#8fa0b5;">OFFICIAL DRIVER LICENSE CLASSIFICATION</div>
             <div id="run-rank" class="rank-tier-title">HIGHWAY OUTLAW</div>
+            <div id="run-pb-delta" class="run-pb-delta hidden"></div>
           </div>
 
           <!-- Stats Grid -->
@@ -1044,6 +1062,20 @@
 
           <!-- Post-Race Economy & Career Pass Breakdown -->
           <div id="gameover-career-breakdown" style="margin-top:12px; padding:12px; background:rgba(0,255,136,0.07); border:1px solid rgba(0,255,136,0.22); border-radius:10px; font-family:var(--font-mono); font-size:10px; color:#e2e8f0;">
+          </div>
+
+          <!-- Viral Challenge & Social Share Card Bar -->
+          <div class="viral-share-panel">
+            <div class="viral-share-header">
+              <span class="viral-share-title">CHALLENGE A FRIEND</span>
+              <input id="driver-handle-input" class="driver-handle-input" type="text" maxlength="16" placeholder="YOUR CALLSIGN" aria-label="Driver callsign">
+            </div>
+            <div class="viral-share-actions">
+              <button id="share-card-btn" class="share-action-btn primary" type="button">SHARE CARD PNG</button>
+              <button id="challenge-friend-btn" class="share-action-btn accent" type="button">COPY CHALLENGE LINK</button>
+              <button id="share-whatsapp-btn" class="share-action-btn whatsapp" type="button">WHATSAPP</button>
+              <button id="share-x-btn" class="share-action-btn xpost" type="button">POST ON X</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1125,19 +1157,35 @@
       }
     }
   </script>
-  <script type="module" src="./js/shop.js"></script>
   <script type="module" src="./js/game.js"></script>
   <!-- VALIXIS Unified Telemetry -->
   <script src="../assets/js/valixis-telemetry.js"></script>
   <script>
     if (window.ValixisTelemetry) {
       window.ValixisTelemetry.init({ gameId: 'road-riot', gameName: 'Road Riot 3D' });
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const utm = params.get('utm_source') || params.get('ref') || '';
+        const hasChallenge = params.has('challenge');
+        if (utm || hasChallenge) {
+          window.ValixisTelemetry.trackEvent?.('launch_attribution', {
+            gameId: 'road-riot',
+            utm_source: utm.slice(0, 32),
+            challenged: hasChallenge
+          });
+        }
+      } catch (e) {}
     }
-    document.getElementById('play-btn')?.addEventListener('click', () => {
+    document.getElementById('start-btn')?.addEventListener('click', () => {
       if (window.ValixisTelemetry) {
         window.ValixisTelemetry.startGame('road-riot', 'Road Riot 3D');
       }
     });
+    if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }, { once: true });
+    }
   </script>
 </body>
 </html>

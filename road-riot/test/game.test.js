@@ -27,6 +27,7 @@ import {
   clampRunTelemetryBounds
 } from '../js/progression.js';
 import { audio } from '../js/audio.js';
+import { escapeHtml, buildSocialShareCopy } from '../js/shareCard.js';
 import {
   PlayerCar,
   VEHICLE_ROSTER,
@@ -3637,6 +3638,65 @@ test('Day 28: Profile handle sanitization strips XSS/HTML payloads and enforces 
   assert.equal(sanitizeProfileHandle('<script>alert(1)</script>Racer'), 'scriptalert(1)sc');
   assert.equal(sanitizeProfileHandle('   "Ghost\'s & <Racer>"  '), 'Ghosts Racer');
   assert.equal(sanitizeProfileHandle(''), 'Rival');
+});
+
+// ============================================================================
+// Public Launch Readiness, Viral Share & Hygiene Regression Tests
+// ============================================================================
+
+test('Public Launch: escapeHtml neutralizes XSS characters', () => {
+  assert.equal(escapeHtml('<img src=x onerror="alert(1)"> & \'test\''), '&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; &#39;test&#39;');
+});
+
+test('Public Launch: buildSocialShareCopy emits engaging share copy with URL', () => {
+  const copy = buildSocialShareCopy({
+    distance: 4280,
+    score: 54000,
+    topSpeed: 312.4,
+    carName: 'Valixis Apex GT',
+    mode: 'ENDLESS',
+    shareUrl: 'https://games.valixis.tech/road-riot/?challenge=4280'
+  });
+  assert.ok(!copy.includes('Telemetry:'), 'Must not use dry Telemetry prefix');
+  assert.ok(copy.includes('312 KM/H'));
+  assert.ok(copy.includes('4,280m'));
+  assert.ok(copy.includes('Valixis Apex GT'));
+  assert.ok(copy.includes('https://games.valixis.tech/road-riot/?challenge=4280'));
+});
+
+test('Public Launch: driverHandle sanitizes and propagates to share URL & text', () => {
+  const pm = new ProgressionManager();
+  const saved = pm.setDriverHandle('<b>NitroKing</b>');
+  assert.equal(saved, 'bNitroKingb');
+  const shareText = pm.getShareText(2500, 32000, 298, null, 'venom');
+  assert.ok(shareText.includes('car=venom'));
+  assert.ok(shareText.includes('name=bNitroKingb'));
+  assert.ok(!shareText.includes('Telemetry:'));
+});
+
+test('Public Launch: index.html telemetry, PWA manifest, share UI, and mobile keybind hygiene', () => {
+  const html = fs.readFileSync('road-riot/index.html', 'utf8');
+  assert.ok(html.includes("getElementById('start-btn')"), 'Telemetry must bind #start-btn');
+  assert.ok(!html.includes("getElementById('play-btn')"), 'Broken #play-btn reference removed');
+  assert.ok(!html.includes('shop.js'), 'Legacy shop.js removed from index.html');
+  assert.ok(!html.includes('shop.css'), 'Legacy shop.css removed from index.html');
+  assert.ok(!html.includes('adsbygoogle.js'), 'AdSense removed for launch window');
+  assert.ok(!/missiles/i.test(html), 'No misleading missile copy');
+  assert.ok(html.includes('manifest.json'), 'PWA manifest linked');
+  assert.ok(html.includes('data-key="KeyF"'), 'Mobile EMP uses KeyF');
+  assert.ok(html.includes('id="mobile-interceptor-cluster"'), 'Mobile Interceptor tactical cluster present');
+  assert.ok(html.includes('id="share-card-btn"') && html.includes('id="challenge-friend-btn"'));
+  assert.ok(html.includes('id="challenge-banner"'));
+});
+
+test('Public Launch: manifest.json, sw.js exist and duplicate dead assets are deleted', () => {
+  const manifest = JSON.parse(fs.readFileSync('road-riot/manifest.json', 'utf8'));
+  assert.equal(manifest.short_name, 'Road Riot');
+  assert.ok(fs.existsSync('road-riot/sw.js'));
+  assert.ok(!fs.existsSync('road-riot/assets/player-ferrari.glb'));
+  assert.ok(!fs.existsSync('road-riot/assets/player.glb'));
+  assert.ok(!fs.existsSync('road-riot/assets/road-riot-title.jpg'));
+  assert.ok(!fs.existsSync('road-riot/assets/audio/engine.ogg'));
 });
 
 

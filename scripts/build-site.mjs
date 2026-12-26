@@ -46,11 +46,19 @@ for (const dir of ["soul-ember", "soul_ember"]) {
           .map((f) => `./assets/${f}`)
       : [];
     const precache = ["./", "./index.html", "./manifest.json", ...assetFiles];
+    let totalBytes = 0;
     const hasher = createHash("sha256");
     for (const rel of precache) {
       hasher.update(rel);
       const fp = join(out, dir, rel === "./" ? "index.html" : rel.slice(2));
-      if (existsSync(fp)) hasher.update(readFileSync(fp));
+      if (existsSync(fp)) {
+        const buf = readFileSync(fp);
+        totalBytes += buf.length;
+        hasher.update(buf);
+      }
+    }
+    if (totalBytes > 2 * 1024 * 1024) {
+      throw new Error(`SW precache budget exceeded for ${dir}: ${(totalBytes / 1024 / 1024).toFixed(2)} MB (limit 2.00 MB)`);
     }
     const hash = hasher.digest("hex").slice(0, 12);
     let sw = readFileSync(swPath, "utf8");
@@ -64,14 +72,41 @@ for (const name of ["about", "privacy", "terms", "contact", "road-riot", "dev-ty
   if (existsSync(join(root, name)))
     cpSync(join(root, name), join(out, name), {
       recursive: true,
-      filter: (source) =>
-        !basename(source).startsWith(".") &&
-        basename(source) !== "node_modules",
+      filter: (source) => {
+        const name = basename(source);
+        if (name.startsWith(".") || name === "node_modules") return false;
+        const normalized = source.replace(/\\/g, "/");
+        if (normalized.includes("/road-riot/tools") || normalized.includes("/road-riot/test")) return false;
+        return true;
+      },
     });
 // Road Riot imports the local Three.js distribution; keep its existing URLs working.
 cpSync(join(root, "node_modules/three"), join(out, "node_modules/three"), {
   recursive: true,
 });
+// Build-hash Road Riot's Service Worker precache list for instant repeat loads.
+const rrSwPath = join(out, "road-riot", "sw.js");
+if (existsSync(rrSwPath)) {
+  const rrJsDir = join(out, "road-riot", "js");
+  const rrCssDir = join(out, "road-riot", "css");
+  const jsFiles = existsSync(rrJsDir)
+    ? readdirSync(rrJsDir).filter((f) => f.endsWith(".js") && f !== "shop.js").map((f) => `./js/${f}`)
+    : [];
+  const cssFiles = existsSync(rrCssDir)
+    ? readdirSync(rrCssDir).filter((f) => f.endsWith(".css") && f !== "shop.css").map((f) => `./css/${f}`)
+    : [];
+  const precache = ["./", "./index.html", "./manifest.json", ...jsFiles, ...cssFiles];
+  const hasher = createHash("sha256");
+  for (const rel of precache) {
+    hasher.update(rel);
+    const fp = join(out, "road-riot", rel === "./" ? "index.html" : rel.slice(2));
+    if (existsSync(fp)) hasher.update(readFileSync(fp));
+  }
+  const hash = hasher.digest("hex").slice(0, 12);
+  let sw = readFileSync(rrSwPath, "utf8");
+  sw = sw.replace("__BUILD_HASH__", hash).replace("__PRECACHE_ASSETS__", JSON.stringify(precache));
+  writeFileSync(rrSwPath, sw);
+}
 // Build-hash Dead Signal's Service Worker precache list for heavy-load caching.
 const dsSwPath = join(out, "dead-signal", "sw.js");
 if (existsSync(dsSwPath)) {

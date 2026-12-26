@@ -4097,3 +4097,339 @@ html, body {
     transform: none;
   }
 }
+
+/* ========================================================= */
+/* PUBLIC LAUNCH: VIRAL SHARE, CHALLENGE, ONBOARDING & PWA   */
+/* ========================================================= */
+.first-run-hint {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(4, 12, 24, 0.88);
+  border: 1px solid rgba(0, 217, 255, 0.55);
+  color: #e2f9ff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: hintFade 3.6s ease forwards;
+}
+.first-run-hint .hint-mobile { display: none; }
+@media (max-width: 768px), (pointer: coarse) {
+  .first-run-hint .hint-desktop { display: none; }
+  .first-run-hint .hint-mobile { display: inline; }
+}
+@keyframes hintFade {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.challenge-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(255, 184, 0, 0.2), rgba(255, 42, 133, 0.22));
+  border: 1px solid rgba(255, 184, 0, 0.65);
+  pointer-events: auto;
+}
+.challenge-banner-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffea8a;
+  letter-spacing: 0.8px;
+}
+.challenge-accept-btn {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 14px;
+  background: linear-gradient(135deg, #ffb800, #ff6a00);
+  color: #090c14;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.install-pwa-btn {
+  padding: 6px 12px;
+  font-size: 10px;
+  border-color: rgba(0, 255, 136, 0.55);
+  color: #00ff88;
+}
+
+.mobile-customize-toggle {
+  display: none;
+  padding: 10px 14px;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+}
+
+@media (max-width: 768px) {
+  .mobile-customize-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+  .menu-spatial-hud .menu-top-bar {
+    flex-wrap: nowrap;
+    padding: 8px 10px;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .menu-spatial-hud .menu-brand-group img {
+    height: 36px !important;
+    max-width: 150px !important;
+    margin: 0 !important;
+  }
+  .menu-spatial-hud .brand-eyebrow,
+  .menu-spatial-hud .menu-sub-motto,
+  .menu-spatial-hud .menu-center-controls,
+  .menu-spatial-hud .menu-hub-btn {
+    display: none !important;
+  }
+  .menu-spatial-hud .menu-top-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .menu-spatial-hud .menu-credits-badge {
+    padding: 5px 8px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .menu-spatial-hud.mobile-quick-play #menu-left-card,
+  .menu-spatial-hud.mobile-quick-play #menu-right-card,
+  .menu-spatial-hud.mobile-quick-play .menu-left-card,
+  .menu-spatial-hud.mobile-quick-play .menu-right-card,
+  .menu-spatial-hud.mobile-quick-play .menu-biome-cluster {
+    display: none !important;
+  }
+  .menu-spatial-hud.mobile-quick-play .menu-middle-row {
+    flex: 1 1 auto;
+    min-height: 45dvh;
+    pointer-events: none;
+  }
+  .menu-spatial-hud .menu-launch-cluster,
+  .menu-spatial-hud.mobile-quick-play .menu-launch-cluster {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+/* Keep Game Over + Viral Share Card fully above the fold on 1280x720 and mobile */
+#gameover-modal .modal-dialog {
+  max-width: 740px !important;
+  max-height: 96dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 20px;
+}
+#gameover-modal .modal-header {
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+}
+#gameover-modal .modal-header h2 {
+  font-size: 26px !important;
+}
+#gameover-modal .modal-body {
+  padding: 0;
+  overflow-y: auto;
+}
+#gameover-modal .driver-card {
+  padding: 12px 14px;
+}
+#gameover-modal .run-rank-banner {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+#gameover-modal .rank-tier-title {
+  font-size: 22px;
+}
+#gameover-modal .run-stats-grid {
+  gap: 8px;
+}
+#gameover-modal .run-stat-cell {
+  padding: 6px 8px;
+}
+#gameover-modal .run-stat-cell .val {
+  font-size: 18px;
+}
+#gameover-modal #gameover-career-breakdown {
+  margin-top: 6px !important;
+  padding: 7px 10px !important;
+}
+#gameover-modal .viral-share-panel {
+  margin-top: 8px;
+  padding: 9px 10px;
+}
+#gameover-modal .viral-share-header {
+  margin-bottom: 7px;
+}
+#gameover-modal .modal-footer {
+  padding-top: 8px;
+  margin-top: 6px;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+#gameover-modal .modal-footer .btn-secondary,
+#gameover-modal .modal-footer .btn-primary {
+  padding: 9px 14px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  #gameover-modal .modal-dialog {
+    padding: 12px 14px;
+    width: calc(100vw - 16px);
+  }
+  #gameover-modal .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  #gameover-modal .modal-footer > div {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px !important;
+    width: 100%;
+  }
+  #gameover-modal #restart-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  #gameover-modal .modal-footer > a {
+    text-align: center;
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}
+
+/* Prevent desktop menu clipping when challenge banner is visible */
+.menu-spatial-hud .menu-left-card,
+.menu-spatial-hud .menu-right-card {
+  max-height: calc(100dvh - 210px);
+}
+
+.touch-interceptor-cluster {
+  position: fixed;
+  right: 12px;
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+.touch-interceptor-cluster.hidden {
+  display: none !important;
+}
+.touch-btn.interceptor-touch-btn {
+  width: 54px;
+  height: 54px;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 2px solid #00f0ff;
+  color: #e2f9ff;
+}
+
+.run-pb-delta {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #00ff88;
+}
+.run-pb-delta.behind {
+  color: #94a3b8;
+}
+
+.viral-share-panel {
+  margin-top: 12px;
+  padding: 12px;
+  background: rgba(0, 217, 255, 0.06);
+  border: 1px solid rgba(0, 217, 255, 0.28);
+  border-radius: 10px;
+}
+.viral-share-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.viral-share-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: #00f0ff;
+}
+.driver-handle-input {
+  background: rgba(4, 12, 24, 0.9);
+  border: 1px solid rgba(0, 217, 255, 0.4);
+  border-radius: 6px;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 5px 10px;
+  width: 150px;
+  text-transform: uppercase;
+}
+.viral-share-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 560px) {
+  .viral-share-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.share-action-btn {
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 9px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.share-action-btn.primary {
+  background: linear-gradient(135deg, #00d9ff, #0088ff);
+  border-color: #7dffe3;
+  color: #04111a;
+}
+.share-action-btn.accent {
+  background: rgba(255, 184, 0, 0.16);
+  border-color: rgba(255, 184, 0, 0.6);
+  color: #ffea8a;
+}
+.share-action-btn.whatsapp {
+  background: rgba(37, 211, 102, 0.18);
+  border-color: rgba(37, 211, 102, 0.55);
+  color: #86efac;
+}
+.share-action-btn.xpost {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #f8fafc;
+}

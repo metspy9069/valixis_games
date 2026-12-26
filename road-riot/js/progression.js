@@ -276,6 +276,7 @@ export class ProgressionManager {
   getDefaultData() {
     return {
       coins: 300, // Default base starter
+      driverHandle: '',
       highScore: 0,
       bestDistance: 0,
       bestTopSpeed: 0,
@@ -805,13 +806,29 @@ export class ProgressionManager {
     const params = new URLSearchParams(window.location.search);
     const challenge = params.get('challenge');
     const name = params.get('name') || 'Rival';
+    const score = params.get('score');
+    const car = params.get('car') || 'apex';
     if (challenge && !isNaN(parseInt(challenge, 10))) {
+      let decodedName = name;
+      try { decodedName = decodeURIComponent(name); } catch (e) {}
       return {
-        distance: parseInt(challenge, 10),
-        name: decodeURIComponent(name).slice(0, 16)
+        distance: Math.max(100, Math.min(ANTI_CHEAT_BOUNDS.maxDistanceMetersPerRun, parseInt(challenge, 10))),
+        score: score && !isNaN(parseInt(score, 10)) ? Math.max(0, Math.min(ANTI_CHEAT_BOUNDS.maxScorePerRun, parseInt(score, 10))) : 0,
+        car: String(car).replace(/[^a-z0-9_-]/gi, '').slice(0, 16) || 'apex',
+        name: sanitizeProfileHandle(decodedName)
       };
     }
     return null;
+  }
+
+  getDriverHandle() {
+    return sanitizeProfileHandle(this.data.driverHandle || 'Driver');
+  }
+
+  setDriverHandle(raw) {
+    this.data.driverHandle = sanitizeProfileHandle(raw);
+    this.save();
+    return this.data.driverHandle;
   }
 
   generateShareUrl(distance, score, name = 'Rival', vehicleId = 'apex') {
@@ -860,8 +877,11 @@ export class ProgressionManager {
     };
   }
 
-  getShareText(distance, score, topSpeed) {
-    return `Telemetry: ${Math.floor(distance)}m at ${Math.round(topSpeed)} KM/H in Road Riot 3D (VALIXIS Motorsports). Beat my record: ${this.generateShareUrl(distance, score)}`;
+  getShareText(distance, score, topSpeed, name = null, vehicleId = null) {
+    const driver = name || this.getDriverHandle();
+    const car = vehicleId || this.data.selectedVehicle || 'apex';
+    const url = this.generateShareUrl(distance, score, driver, car);
+    return `I just hit ${Math.round(topSpeed)} KM/H and ${Math.floor(distance).toLocaleString()}m in Road Riot 3D! Think you can beat my run? Play free in your browser: ${url}`;
   }
 }
 
